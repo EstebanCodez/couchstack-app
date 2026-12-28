@@ -7,6 +7,7 @@ import { awake } from "./checks/awake.js";
 import { library } from "./checks/library.js";
 import { logins } from "./checks/logins.js";
 import { names } from "./checks/names.js";
+import { risky } from "./checks/risky.js";
 import { sites } from "./checks/sites.js";
 import { sizes } from "./checks/sizes.js";
 import { vpn } from "./checks/vpn.js";
@@ -18,7 +19,7 @@ import { vpn } from "./checks/vpn.js";
 //   look   looks, and changes nothing. Gives back null when all is well, or what's wrong. With later: true in it when that can wait
 //   fix    only when we can fix it: does that, and nothing else
 const checks = [
-  ...logins, ...connections, vpn, ...folders, drives, ...sizes, names, awake, sites, library, ...complaints,
+  ...logins, ...connections, vpn, ...folders, drives, ...sizes, names, awake, risky, sites, library, ...complaints,
 ];
 
 export async function runCheckup(stack) {

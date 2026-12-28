@@ -31,6 +31,12 @@ const known = {
   ],
   DownloadClientCheck: ["APP can't download anything.", "It has no program for that, or that one is closed.", "Look in APP, under Settings > Download Clients."],
   IndexerSearchCheck: ["APP has no sites to search.", "Without one, nothing you add can be found.", "Add one in Prowlarr, or in APP under Settings > Indexers. Which ones is up to you."],
+  IndexerNoDefinitionCheck: [
+    "APP dropped a site that you use.",
+    "APP says: SAYS The site can be gone, or not safe anymore. You may still get files from it, so delete it.",
+    "In APP, open Indexers and click that site. Then click Delete.",
+    "Do Radarr and Sonarr still have it, under Settings > Indexers? Then delete it there too.",
+  ],
   allDown: ["None of your search sites answer APP.", "So it can't find anything right now. Is your internet on? Then it's probably them. It keeps trying by itself, so look again tomorrow."],
   IndexerStatusCheck: ["Some search sites don't answer APP.", "It keeps trying by itself. Look again tomorrow."],
   IndexerLongTermStatusCheck: ["Some search sites haven't answered APP for hours.", "The sites may be having problems. That often passes.", "Look at them in Prowlarr, under Indexers."],
@@ -76,7 +82,7 @@ export const complaints = ["radarr", "sonarr", "prowlarr"].map((type) => ({
     const pile = urgent.length ? urgent : list; // what can wait never hides what can't
     const one = pile.find(wordsFor) ?? pile[0];
     const words = wordsFor(one) ?? ["APP reports a problem.", `It says: ${withoutKeys(one.message)}`];
-    const [wrong, why, ...steps] = [...words, "You can read more in APP, under System > Status."].map((text) => text.replaceAll("APP", app.name));
+    const [wrong, why, ...steps] = [...words, "You can read more in APP, under System > Status."].map((text) => text.replaceAll("APP", app.name).replace("SAYS", () => withoutKeys(one.message)));
     return { later: canWait(one), wrong, why, open: app, steps };
   },
 }));

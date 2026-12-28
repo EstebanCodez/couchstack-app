@@ -100,7 +100,7 @@ setInterval(() => {
 }, 1000);
 
 // Things that are often wrong on a real PC. The check-up has to find them.
-const { radarr, sonarr, jellyfin } = world.setup;
+const { radarr, sonarr, prowlarr, jellyfin } = world.setup;
 const breaks = {
   login: () => (radarr.login = false),
   link: () => (radarr.links[0].fields.find((box) => box.name === "apiKey").value = "an old key"),
@@ -109,6 +109,8 @@ const breaks = {
   onedrive: () => (jellyfin.folders[1] = (sonarr.folders = ["C:\\Users\\YOU\\OneDrive\\TV"])[0]),
   library: () => (jellyfin.skipped = [jellyfin.folders.flat().at(-1)]),
   sites: () => (sonarr.sites = []),
+  dropped: () => prowlarr.complaints.push({ source: "IndexerNoDefinitionCheck", type: "error", message: "Indexers have no definition and will not work: Example. Please remove and (or) re-add to Prowlarr." }),
+  files: () => (world.network.excluded_file_names_enabled = false),
   sleep: () => (world.sleepsAfter = 5), // like a new Windows 11
 };
 
@@ -143,7 +145,8 @@ const commands = {
   dead: () => Object.assign(world.list.at(-1) ?? {}, { stage: "downloading", percent: 40, dead: true, said: undefined }),
   watching: (state) => (world.watching = state === "on"),
   full: () => (world.freeSpace = 5 * 1024 ** 3),
-  break: (what) => (what === "all" ? Object.keys(breaks) : [what]).forEach((one) => breaks[one]?.()),
+  // These two only break when you ask for them by name.
+  break: (what) => (what === "all" ? Object.keys(breaks).filter((one) => !["dropped", "files"].includes(one)) : [what]).forEach((one) => breaks[one]?.()),
   forget: () => {
     world.setup.qbittorrent.keys = 0; // like most people's: nobody made a key in there yet
     return startOurs([]);

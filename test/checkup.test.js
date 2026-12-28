@@ -25,7 +25,7 @@ async function startGood(t) {
 test("a good setup: everything is ok, and nothing is a false alarm", async (t) => {
   const { ask } = await startGood(t);
   const { answer } = await ask("/api/checkup", {});
-  assert.equal(answer.length, 22);
+  assert.equal(answer.filter((one) => one.id !== "risky").length, 22);
   assert.deepEqual(answer.filter((one) => one.status !== "ok"), []);
 });
 
@@ -497,7 +497,7 @@ test("no key for qBittorrent or Jellyfin yet: it says what it couldn't look at",
     const { ask } = await startAll(t, { without });
     const { answer } = await ask("/api/checkup", {});
     const about = answer.filter((one) => one.why?.startsWith(`${name} isn't connected`));
-    assert.deepEqual(about.map((one) => one.id), skipped);
+    assert.deepEqual(about.map((one) => one.id).filter((id) => id !== "risky"), skipped);
     for (const one of about) assert.equal(one.status, "unknown", one.id);
   }
 });

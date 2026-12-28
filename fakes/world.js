@@ -64,8 +64,8 @@ export function makeWorld() {
     vpnAddresses: ["10.2.0.2"],
     cards: [card("Wi-Fi", "wireless_32768", "192.168.1.20"), card("Ethernet", "ethernet_32769", "192.168.1.21"), card("Loopback Pseudo-Interface 1", "loopback_0", "127.0.0.1")],
     asleep: [], // the names of the ones that are there, but not connected
-    // Three settings in qBittorrent. The card is what it's tied to.
-    network: { listen_port: 41202, current_network_interface: "vpn-card", save_path: downloads },
+    // A few settings in qBittorrent. The card is what it's tied to. The last two are the files that it skips.
+    network: { listen_port: 41202, current_network_interface: "vpn-card", save_path: downloads, excluded_file_names_enabled: true, excluded_file_names: "*.exe" },
     box: null, // makeBox() from box.js, for qBittorrent in a VPN box
     setup: {
       radarr: goodSettings(movies),

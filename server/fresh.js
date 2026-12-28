@@ -267,10 +267,13 @@ async function looksThere({ radarr, sonarr, jellyfin }) {
 
 // The check-up knows how to connect them, and how to keep downloads small. So press its buttons. Did you have the app
 // already? Then how big a download may be is up to you, and so are your folders and their names.
-const upToYou = { "sizes-radarr": "radarr", "sizes-sonarr": "sonarr", names: "sonarr", "folder-radarr": "radarr", "folder-sonarr": "sonarr" };
+const upToYou = { "sizes-radarr": "radarr", "sizes-sonarr": "sonarr", names: "sonarr", "folder-radarr": "radarr", "folder-sonarr": "sonarr", risky: "qbittorrent" };
 
 async function pressTheButtons({ stack, ours }) {
   let left;
+  // Is qBittorrent still tied to no card? Then it's one of ours, also when your PC restarted in between.
+  const settings = stack.qbittorrent && (await ask(stack.qbittorrent, "/api/v2/app/preferences").catch(() => null));
+  if (settings?.current_network_interface === noCard) ours.add("qbittorrent");
   // Some of them started a minute ago, and then they can be too busy to answer. So go round until it's all right.
   const goRound = async () => {
     left = [];
