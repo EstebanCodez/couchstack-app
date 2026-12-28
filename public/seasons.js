@@ -1,5 +1,5 @@
 // The window where you pick the seasons of a show.
-import { ask, say } from "./ask.js";
+import { ask, loading, say } from "./ask.js";
 import { refresh } from "./asked.js";
 
 const picker = document.querySelector("#picker");
@@ -15,7 +15,7 @@ export async function pickSeasons(item, button) {
   show = { ...item, button }; // a copy. Open the same show twice, and it's still two different windows
   const mine = show;
   title.textContent = item.title;
-  seasons.textContent = "One moment...";
+  loading(seasons, "Loading...");
   say(problemLine, "");
   addButton.disabled = true;
   addButton.textContent = "Add";
@@ -25,9 +25,9 @@ export async function pickSeasons(item, button) {
     const list = await ask(`/api/seasons?show=${item.number}`);
     if (show !== mine) return; // you closed this one and opened another
     seasons.replaceChildren(...list.map(makeLine));
-    if (!list.length) return say(problemLine, "There are no seasons yet. Try again later.");
+    if (!list.length) return say(problemLine, "No seasons are available yet. Try again later.");
     const first = seasons.querySelector("input:enabled");
-    if (!first) return say(problemLine, "You asked for all of them already."); // so there's nothing to add
+    if (!first) return say(problemLine, "All seasons are already added."); // so there's nothing to add
     addButton.disabled = false;
     first.focus(); // so you can go on with the keyboard
   } catch (problem) {

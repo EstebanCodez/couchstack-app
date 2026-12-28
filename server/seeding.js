@@ -76,7 +76,7 @@ export function makeSeeding({ stack, settings, save }) {
 
   async function pick({ stop, goSlow }) {
     if (stop !== undefined) {
-      if (!Object.hasOwn(stops, stop)) throw new Problem("I don't know that one. Load this page again.", 400);
+      if (!Object.hasOwn(stops, stop)) throw new Problem("That setting isn't available. Reload this page.", 400);
       const { time, ratio } = stops[stop];
       await change(need(stack), {
         max_seeding_time_enabled: Boolean(time), max_seeding_time: time ?? -1,

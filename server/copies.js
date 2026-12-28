@@ -40,7 +40,7 @@ function describe({ title, size, seeders, quality, languages = [], rejections = 
     bytes: size, // for the order
     size: inBytes(size),
     seeders: seeders ?? null,
-    warning: seeders === 0 ? "Nobody shares it right now, so it won't download." : warningFor(rejections),
+    warning: seeders === 0 ? "Nobody is sharing it right now, so it won't download." : warningFor(rejections),
   };
 }
 
@@ -158,7 +158,7 @@ async function blameSites(app, forget) {
 async function find(stack, kind, number) {
   const words = kinds[kind];
   const app = stack[words?.type];
-  if (!app) throw new Problem("I don't know that app yet. Connect it first, under Apps.", 400);
+  if (!app) throw new Problem("That app isn't connected yet. Connect it under Apps first.", 400);
   const [item] = await ask(app, `/api/v3/${words.list}?${words.number}=${number}`);
   if (!item) throw new Problem(`It isn't in ${app.name} anymore.`, 400);
   return { app, words, item };
@@ -174,7 +174,7 @@ export function makeCopies(stack) {
     const wanted = await find(stack, kind, number);
     const { app, words, item } = wanted;
     const seasons = kind === "show" ? seasonsOf(item) : [];
-    if (kind === "show" && !seasons.length) throw new Problem("You haven't asked for a season of this one yet. Find it under Search, and press Add.", 400);
+    if (kind === "show" && !seasons.length) throw new Problem("You haven't added a season of this show yet. Find it under Search and press Add.", 400);
     if (kind === "show" && !seasons.some((one) => one.number === season)) season = (seasons.find((one) => one.missing) ?? seasons[0]).number;
 
     const key = `${kind} ${number} ${season || 0}`;
@@ -208,26 +208,26 @@ export function makeCopies(stack) {
     const mine = await find(stack, kind, number);
     const { app, words, item } = mine;
     const list = lists.get(`${kind} ${number} ${season || 0}`);
-    const tooOld = new Problem("This list is too old. Press Look again, and pick one from the new list.", 400);
+    const tooOld = new Problem("This list is out of date. Press Search again, and pick one from the new list.", 400);
     if (list?.at !== at || Date.now() - at > 28 * minute) throw tooOld; // Radarr throws its own list away after half an hour
     const release = (await list.found)[id];
     if (!release || !isUsable(release, mine)) throw tooOld;
 
     const downloads = await lookNow(stack, mine); // before we ask for the new one, or that one is in here too
-    if (namesOf(downloads).includes(release.title)) throw new Problem("You're already getting that one.", 400);
+    if (namesOf(downloads).includes(release.title)) throw new Problem("That copy is already downloading.", 400);
     await checkSize(app, item, release.size);
     try {
       await ask(app, "/api/v3/release", { method: "POST", send: { guid: release.guid, indexerId: release.indexerId }, seconds: 90 });
     } catch (problem) {
       if (/in cache/.test(problem.message)) throw tooOld;
-      if (/from indexer failed/.test(problem.message)) throw new Problem("I can't get that one. The site doesn't have it anymore, or it's in qBittorrent already. Pick another one.", 400);
+      if (/from indexer failed/.test(problem.message)) throw new Problem("Can't download that copy. The site doesn't have it anymore, or it's already in qBittorrent. Pick another one.", 400);
       throw problem;
     }
     const mineNow = await ask(app, `/api/v3/${words.history}?${words.id}=${item.id}`).then(newestPick, () => null);
     picks.set(`${kind} ${number}`, { at: Date.now(), id: mineNow?.downloadId });
     downloads.delete(mineNow?.downloadId); // whatever happens, never stop the one that you picked
     const goesOn = await stopOld(stack, mine, downloads, release);
-    return { coming: namesOf(downloads), words: goesOn ? "Getting it now. The other one keeps downloading too." : "Getting it now." };
+    return { coming: namesOf(downloads), words: goesOn ? "Download started. The other copy keeps downloading too." : "Download started." };
   }
 
   // Radarr needs a few seconds before a new download is on its list, and Sonarr never puts one on it that it had before.
@@ -245,12 +245,12 @@ export function makeCopies(stack) {
     }
     const app = row.kind === "movie" ? "Radarr" : "Sonarr";
     const isHere = row.state === "ready";
-    if (!isGoing) return { ...row, looked: undefined, words: isHere ? "You can watch it. The copy that you picked is on its way." : "Getting the copy that you picked.", state: isHere ? "ready" : "waiting", second: true };
+    if (!isGoing) return { ...row, looked: undefined, words: isHere ? "Ready to watch. The copy you picked is downloading." : "Downloading the copy you picked.", state: isHere ? "ready" : "waiting", second: true };
     const now = describeDownload({ app, lines: [{ downloadId: mine.id }], downloads, paused });
     return { ...row, looked: undefined, ...(isHere ? secondWords(now) : now), second: true };
   }
 
-  // Did couchstack start again while one like that comes in? Sonarr's diary still knows what you picked. Asked once.
+  // Did Couchstack start again while one like that comes in? Sonarr's diary still knows what you picked. Asked once.
   async function recall() {
     const { sonarr } = stack;
     if (!sonarr || recalled === sonarr.address) return;

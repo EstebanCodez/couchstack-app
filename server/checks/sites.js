@@ -23,7 +23,7 @@ export const sites = {
         open: prowlarr,
         steps: [
           "In Prowlarr, open Indexers and click Add Indexer. Which ones is up to you.",
-          "Is there one already? Then it's switched off. Click its wrench and check the Enable box.",
+          "If there's one already, it's switched off. Click its wrench and check the Enable box.",
         ],
       };
     }
@@ -31,9 +31,9 @@ export const sites = {
     const names = empty.map((app) => app.name);
     return {
       wrong: `${names.join(" and ")} can't search anywhere.`,
-      why: `Your search sites are in Prowlarr, and it sends them to Radarr and Sonarr. That didn't happen here, so no ${things} get found.`,
-      button: "Send them over",
-      says: `Does another card say that Prowlarr can't get into ${names.join(" or ")}? Then do that one first. Is this card still here after that? Then none of your sites has ${things}. In Prowlarr, open Indexers and click Add Indexer, to add one that does.`,
+      why: `Your search sites are in Prowlarr, and it sends them to Radarr and Sonarr. That didn't happen here, so no ${things} are found.`,
+      button: "Sync sites",
+      says: `If another card says that Prowlarr can't get into ${names.join(" or ")}, fix that one first. If this card is still here after that, none of your sites has ${things}. In Prowlarr, open Indexers and click Add Indexer, to add one that does.`,
     };
   },
 

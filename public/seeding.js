@@ -1,5 +1,5 @@
 // The window behind the button Seeding: what you share, when it stops, and going slow while somebody's watching.
-import { ask, onPhone, say } from "./ask.js";
+import { ask, loading, onPhone, say } from "./ask.js";
 
 const box = document.querySelector("#share");
 const button = document.querySelector("#seeding");
@@ -11,7 +11,7 @@ button.hidden = onPhone;
 button.addEventListener("click", () => {
   known = null;
   part("#choices").hidden = true;
-  part("#now").textContent = "One moment...";
+  loading(part("#now"), "Loading...");
   box.showModal();
   load();
 });
@@ -51,14 +51,14 @@ function showSave() {
 function show({ stop, goSlow, isSlow, knowsJellyfin, speed, ownRules, list }) {
   const many = `${list.length} download${list.length === 1 ? "" : "s"}`;
   part("#now").textContent = !list.length ? "Nothing is seeding right now."
-    : `Right now you share ${many}, at ${speed} a second.${isSlow ? " That's slow, because somebody's watching." : ""}`;
+    : `Seeding ${many} at ${speed}/s${isSlow ? ", slowed down while somebody's watching" : ""}.`;
   part("#own-rules").hidden = !ownRules;
   part("#own-rules").textContent = `${ownRules} of your downloads also ${ownRules === 1 ? "has its" : "have their"} own rule from Radarr, Sonarr or you. Whichever comes first stops the seeding.`;
   part("[value=own]").hidden = stop !== "own"; // you can't pick this one here, only keep it
   part("#slow").checked = goSlow;
   part(".tick").hidden = !knowsJellyfin;
   part("#who").hidden = !list.length;
-  part("#who summary").textContent = `See what you share (${list.length})`;
+  part("#who summary").textContent = `Active seeding (${list.length})`;
   part("#who ul").replaceChildren(...list.map(makeRow));
   part("#choices").hidden = false;
   showSave();
@@ -66,7 +66,7 @@ function show({ stop, goSlow, isSlow, knowsJellyfin, speed, ownRules, list }) {
 
 function makeRow({ title, gave }) {
   const row = document.createElement("li");
-  const words = [title, gave ? `${gave} given back` : "nothing given back yet"];
+  const words = [title, gave ? `${gave} uploaded` : "0 B uploaded"];
   row.append(...words.map((text) => Object.assign(document.createElement("span"), { textContent: text })));
   return row;
 }

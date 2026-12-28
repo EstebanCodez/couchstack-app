@@ -27,7 +27,7 @@ const files = [
   "index.html", "setup.html", "checkup.html", "phones.html", "style.css", "icon.svg", "icon.png", "couchstack.webmanifest",
   "page.js", "ask.js", "search.js", "seasons.js", "asked.js", "newer.js", "setup.js", "checkup.js", "phones.js",
   "fresh.html", "fresh.js", "vpn.html", "vpn.js", "about.html", "theme.js",
-  "library.html", "library.js", "menu.js", "seeding.js", "copies.html", "copies.js",
+  "library.html", "library.js", "menu.js", "seeding.js", "copies.html", "copies.js", "keep.js",
 ];
 
 // port is the number of its door. Everything on the first two lines comes from settings.js.
@@ -116,7 +116,7 @@ export function start({
   const door = makeDoor({ files, home, jobs, refuse: (req) => refuse(req, namesOf(door)) });
   door.listen(port, "127.0.0.1"); // only this PC can knock
   door.on("error", ({ code }) => {
-    console.error(`Port ${port} is taken (${code}). Stop couchstack in your other window with Ctrl+C. No other window? Then another program has it. Close that one, or restart your PC.`);
+    console.error(`Port ${port} is taken (${code}). Stop Couchstack in your other window with Ctrl+C. If there's no other window, another program is using it. Close that one, or restart your PC.`);
     process.exit(1);
   });
   door.on("close", forPhones.close);

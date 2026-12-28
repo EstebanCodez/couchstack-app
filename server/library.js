@@ -33,7 +33,7 @@ export async function readLibrary(stack, host) {
   if (pages.value) {
     for (const item of items) item.link = pages.value.get(`${item.kind} ${item.number}`) ?? pages.value.get(`${item.kind} ${item.folder}`) ?? null;
   }
-  const without = { movies: "your movies aren't on this page", shows: "your shows aren't on this page", pages: "there's no button to watch" };
+  const without = { movies: "your movies aren't listed here", shows: "your shows aren't listed here", pages: "there's no button to watch" };
   const notes = Object.entries({ movies, shows, pages })
     .filter(([, answer]) => answer.reason)
     .map(([what, answer]) => ({ title: `Right now, ${without[what]}`, words: answer.reason.message }));
@@ -94,7 +94,7 @@ export async function remove(stack, kind, number) {
     // The last word means: do you have a list from the internet in there that adds movies by itself? Then it can't bring this one back.
     await ask(app, `/api/v3/${words.list}/${item.id}?deleteFiles=${isItsOwn}&${words.exclude}=true`, { method: "DELETE" });
   } catch (problem) {
-    throw new Problem(`Only part of it got deleted. Wait a minute, and press Delete it again. What went wrong: ${problem.message}`);
+    throw new Problem(`Only part of it got deleted. Wait a minute, and press Delete again. What went wrong: ${problem.message}`);
   }
   unfinished.delete(key);
   if (kind === "show") for (const { hash } of going) thrownOut.add(hash);
@@ -103,11 +103,11 @@ export async function remove(stack, kind, number) {
 
   function howItWent() {
     const size = inBytes(bytes);
-    if (staying.length) return " from your library. Its download has more in it than this, so that one stays in qBittorrent. You get the space back when the rest is gone too.";
+    if (staying.length) return " from your library. Its download contains more than this, so it stays in qBittorrent. You get the space back when the rest is deleted too.";
     if (bins.app) return `. It's in ${app.name}'s recycle bin now, so you get the ${size} back when that's emptied.`;
     if (bins.qbittorrent && going.length) return `. Its download is in your PC's Recycle Bin now, so you get the ${size} back when you empty that.`;
-    if (!qbittorrent) return ". qBittorrent isn't connected here. Is the download still in qBittorrent? Then delete it there too, or you don't get the space back.";
-    if (!hasDiary) return `. ${app.name} doesn't know where it came from. Is it still in qBittorrent? Then delete it there too, or you don't get the space back.`;
+    if (!qbittorrent) return ". qBittorrent isn't connected. If the download is still in qBittorrent, delete it there too, or you won't get the space back.";
+    if (!hasDiary) return `. ${app.name} doesn't know which download it came from. If it's still in qBittorrent, delete it there too, or you won't get the space back.`;
     return bytes ? `, and you have ${size} back.` : "."; // nothing of it was here yet
   }
 }
@@ -139,7 +139,7 @@ async function deleteFiles(mine, files, qbittorrent, torrents) {
     const isWhole = left.length === files.length && problem.what !== "slow";
     if (isWhole) await Promise.allSettled([lookFor(item.monitored), tell(qbittorrent, "start", running)]);
     if (problem.what !== "broken") throw problem;
-    const help = "Is somebody watching it, or is it open in another program? Stop it there, and try again.";
+    const help = "If somebody is watching it, or it's open in another program, close it there and try again.";
     if (isWhole) throw new Problem(`${app.name} can't delete it. ${help}`);
     throw new Problem(`${files.length - left.length} of the ${files.length} files are gone, and ${app.name} can't delete the rest. ${help}`);
   }
@@ -160,10 +160,10 @@ export async function bringBack({ sonarr, qbittorrent }) {
 async function find(stack, kind, number) {
   const words = kinds[kind];
   const app = stack[words?.type];
-  if (!app) throw new Problem("I don't know that app yet. Connect it first, under Apps.", 400);
+  if (!app) throw new Problem("That app isn't connected yet. Connect it under Apps first.", 400);
   const all = await ask(app, `/api/v3/${words.list}`);
   const item = all.find((one) => one[words.number] === number);
-  if (!item) throw new Problem(`It isn't in ${app.name} anymore. Load this page again.`, 400);
+  if (!item) throw new Problem(`It isn't in ${app.name} anymore. Reload this page.`, 400);
   return { app, words, item };
 }
 

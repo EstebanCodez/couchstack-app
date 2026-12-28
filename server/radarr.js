@@ -33,7 +33,7 @@ export async function addMovie(radarr, number) {
     pickFolder(radarr),
     pickProfile(radarr),
   ]);
-  if (!movie) throw new Problem("Radarr doesn't know that movie.", 400);
+  if (!movie) throw new Problem("Radarr can't find that movie.", 400);
 
   const send = {
     tmdbId: number,
@@ -103,9 +103,9 @@ export function posterOf(item) {
 // The first folder with plenty of room, or else the one with the most. One in OneDrive only when there's no other.
 export async function pickFolder(app) {
   const all = await ask(app, "/api/v3/rootfolder");
-  if (!all.length) throw new Problem(`${app.name} doesn't know where to put this. In ${app.name}, open Settings > Media Management, click Add Root Folder, and pick a folder. Then try again.`, 400);
+  if (!all.length) throw new Problem(`${app.name} has no folder to put this in. In ${app.name}, open Settings > Media Management, click Add Root Folder, and pick a folder. Then try again.`, 400);
   const open = all.filter((folder) => folder.accessible !== false);
-  if (!open.length) throw new Problem(`${app.name} can't open ${all[0].path}. Is it on a drive that you plug in? Plug it in, and try again. Did you move that folder, or give it another name? Then put it back.`, 400);
+  if (!open.length) throw new Problem(`${app.name} can't open ${all[0].path}. If it's on an external drive, plug it in and try again. If you moved or renamed that folder, put it back.`, 400);
   const safe = open.filter((folder) => !/[\\/]OneDrive/i.test(folder.path));
   const good = safe.length ? safe : open;
   return good.find((folder) => folder.freeSpace > plenty) ?? good.sort((a, b) => b.freeSpace - a.freeSpace)[0];

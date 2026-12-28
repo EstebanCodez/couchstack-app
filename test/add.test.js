@@ -40,7 +40,7 @@ test("a movie that won't fit is refused before it's on the list", async (t) => {
   const { ask, world } = await startAll(t);
   world.freeSpace = 3 * GB;
   const { answer } = await ask("/api/add", nosferatu);
-  assert.match(answer.error, /^Your C: drive is nearly full: 3 GB left\. I keep \d+ GB free for Windows, and this movie can take 4 GB\. So make \d+ GB of room first\./);
+  assert.match(answer.error, /^Your C: drive is nearly full: 3 GB left\. Couchstack keeps \d+ GB free for Windows, and this movie can take 4 GB\. Free up \d+ GB first\./);
   assert.equal(world.list.length, 0);
 });
 
@@ -64,7 +64,7 @@ test("a full drive without a letter, like in a container, or on another one than
     world.setup.radarr.folders = [folder];
     return (await ask("/api/add", nosferatu)).answer.error;
   };
-  assert.match(await add("d:\\movies"), /^Your D: drive is nearly full: 3 GB left\. I keep \d+ GB free, and/);
+  assert.match(await add("d:\\movies"), /^Your D: drive is nearly full: 3 GB left\. Couchstack keeps \d+ GB free, and/);
   assert.match(await add("/data/movies"), /^The drive with \/data\/movies is nearly full: 3 GB left\./);
 });
 
@@ -94,10 +94,10 @@ test("two drives: the first one with plenty of room, or else the one with the mo
 
 test("when it can't add something, it says why", async (t) => {
   const { ask, world } = await startAll(t);
-  assert.equal((await ask("/api/add", { kind: "movie", number: 1 })).answer.error, "Radarr doesn't know that movie.");
-  assert.equal((await ask("/api/add", { ...beyond, number: 1 })).answer.error, "Sonarr doesn't know that show.");
+  assert.equal((await ask("/api/add", { kind: "movie", number: 1 })).answer.error, "Radarr can't find that movie.");
+  assert.equal((await ask("/api/add", { ...beyond, number: 1 })).answer.error, "Sonarr can't find that show.");
   world.setup.radarr.folders = []; // like a brand-new Radarr
-  assert.match((await ask("/api/add", nosferatu)).answer.error, /^Radarr doesn't know where to put this\. .* Add Root Folder/);
+  assert.match((await ask("/api/add", nosferatu)).answer.error, /^Radarr has no folder to put this in\. .* Add Root Folder/);
   assert.equal(world.list.length, 0);
 });
 
@@ -107,7 +107,7 @@ test("a mistake in our own code: you get a sentence, and everything else keeps g
   world.setup.radarr.profiles = []; // nobody thought of that
   const { number, answer } = await ask("/api/add", nosferatu);
   assert.equal(number, 500);
-  assert.match(answer.error, /^Something broke inside /);
+  assert.match(answer.error, /^Something went wrong in /);
   assert.equal((await ask("/api/search?q=nosferatu")).number, 200);
 });
 
@@ -218,7 +218,7 @@ test("a season that won't fit is refused, and the show is off the list again", a
   const { ask, world } = await startAll(t);
   world.freeSpace = 37 * GB;
   const { answer } = await ask("/api/add", beyond);
-  assert.match(answer.error, /^Your C: drive .* 37 GB left\. .* these episodes can take 38 GB\. So make \d+ GB of room first\./);
+  assert.match(answer.error, /^Your C: drive .* 37 GB left\. .* these episodes can take 38 GB\. Free up \d+ GB first\./);
   assert.equal(world.list.length, 0);
 });
 

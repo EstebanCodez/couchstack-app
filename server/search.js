@@ -16,7 +16,7 @@ export async function search({ radarr, sonarr }, words) {
   // Is only one of the two connected? Then nobody looked for the other half, and an empty page has to say so.
   if (!found.length && !problems.length && !(radarr && sonarr)) {
     const [kind, others, app] = radarr ? ["movie", "shows", "Sonarr"] : ["show", "movies", "Radarr"];
-    problems.push(`No ${kind} with that name. Looking for ${others} too? Then connect ${app} on your PC, under Apps.`);
+    problems.push(`No ${kind} with that name. To search for ${others} too, connect ${app} on your PC, under Apps.`);
   }
   return { found, problems };
 }

@@ -33,7 +33,7 @@ function tooFull(app, folder, needs, folders) {
   const what = app.type === "radarr" ? "this movie" : "these episodes";
   const short = inGB(needs) + inGB(keepFree) - Math.floor(folder.freeSpace / GB);
   const help = isFull(app, folder, folders) ? ' On your PC, "Setup" shows you how.' : "";
-  return new Problem(`${howFull(folder)} I keep ${kept}, and ${what} can take ${inGB(needs)} GB. So make ${short} GB of room first.${help}`, 400);
+  return new Problem(`${howFull(folder)} Couchstack keeps ${kept}, and ${what} can take ${inGB(needs)} GB. Free up ${short} GB first.${help}`, 400);
 }
 
 const inGB = (bytes) => Math.ceil(bytes / GB);
@@ -58,7 +58,7 @@ async function checkGiants(app, item, minutes, free) {
   const noLimits = await picksGiants(app);
   if (free === undefined && !noLimits) return; // nobody knows how much is free. With limits on, that's fine
 
-  const left = free === undefined ? "" : ` Your drive has ${Math.floor(free / GB)} GB left, and I keep ${inGB(keepFree)} GB free. So one like that doesn't fit.`;
+  const left = free === undefined ? "" : ` Your drive has ${Math.floor(free / GB)} GB left, and Couchstack keeps ${inGB(keepFree)} GB free, so a file like that won't fit.`;
   const help = noLimits ? 'On your PC, open "Setup" and press Set limits.' : await fixProfile(app, profile);
   throw new Problem(`${app.name} may pick giant files for this, up to ${inGB(needs)} GB.${left} ${help} Then try again.`, 400);
 }

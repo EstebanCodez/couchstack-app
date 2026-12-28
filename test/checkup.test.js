@@ -121,8 +121,8 @@ test("your downloads run on another PC? Then this one may sleep", async () => {
 
 test("an app on another PC doesn't come back when you restart this one", () => {
   const at = (type, address) => wakeUp({ type, name: type, address });
-  assert.match(at("radarr", "http://localhost:7878"), /give it two minutes\. Still the same\? Restart your PC,/);
-  assert.match(at("radarr", "http://192.168.1.20:7878"), /Restart the PC it runs on,/);
+  assert.match(at("radarr", "http://localhost:7878"), /give it two minutes\. If that doesn't help, restart your PC\./);
+  assert.match(at("radarr", "http://192.168.1.20:7878"), /restart the PC it runs on\./);
   assert.match(at("qbittorrent", "http://192.168.1.20:8080"), /^Open it on the PC it runs on\./);
 });
 
@@ -145,7 +145,7 @@ test("the new folder is on the list, and the movies still point to the old one: 
   world.gone = "C:\\data\\media\\movies"; // a drive that isn't there comes first
   const drive = await look("folder-radarr");
   assert.match(drive.wrong, /can't open C:/);
-  assert.match(drive.steps[0], /Plug it in/); // nearly always that's all. The rest stays shut
+  assert.match(drive.steps[0], /plug it in/); // nearly always that's all. The rest stays shut
   assert.match(drive.more.steps.join(" "), /Edit Movies.*Move the Files Myself.*Jellyfin/);
 });
 
@@ -185,7 +185,7 @@ test("one drive is full and there's room on the other: fine for movies. A show s
   world.freeIn["E:\\movies"] = 500 * GB; // now all is well, and only what's on C already has a problem
   put(world, movie(world, "Nosferatu"), { wanted: true, folder: "C:\\movies" });
   const again = (await ask("/api/look", { kind: "movie", number: 653 })).answer.error;
-  assert.match(again, /^Your C: drive is nearly full: 3 GB left\..* GB of room first\.$/);
+  assert.match(again, /^Your C: drive is nearly full: 3 GB left\..* Free up \d+ GB first\.$/);
   assert.equal((await look("folder-radarr")).status, "ok");
 });
 
@@ -208,10 +208,10 @@ test("a movie of two hours doesn't fit: Add sends you to the check-up, and that 
   const { wrong, why, steps, app, address, more } = await look("folder-radarr");
   assert.equal(wrong, "Your C: drive is nearly full: 3 GB left.");
   assert.ok(error.startsWith(wrong));
-  const [forAdd, onCard] = [error, why].map((words) => Number(words.match(/ake (\d+) GB of room/)[1]));
+  const [forAdd, onCard] = [error, why].map((words) => Number(words.match(/ree up (\d+) GB/)[1]));
   assert.ok(onCard >= forAdd, "do what the card says, and the movie fits");
   assert.deepEqual([app, address], ["Storage", "ms-settings:storagesense"]);
-  assert.match(steps[2], /Is Downloads checked\? Uncheck it/); // or your own files are gone
+  assert.match(steps[2], /Make sure Downloads is unchecked/); // or your own files are gone
   assert.match(more.steps.join(" "), /10080 minutes.*Stop torrent|Seeding.*after a week/);
   assert.equal((await look("folder-sonarr")).wrong, wrong); // the page makes one card of those two
 
@@ -227,7 +227,7 @@ test("a movie of two hours doesn't fit: Add sends you to the check-up, and that 
   const elsewhere = nearlyFull({ type: "radarr", address: "http://192.168.1.20:7878" }, folder, [folder]);
   for (const other of [await look("folder-radarr"), elsewhere]) {
     assert.equal(other.address ?? other.open, undefined);
-    assert.doesNotMatch(other.steps.join(" "), /Storage|Not enough/);
+    assert.doesNotMatch(other.steps.join(" "), /Storage|not enough/);
   }
 });
 
@@ -268,7 +268,7 @@ test("a library in the folder of another library stays empty. Say so, without a 
 
   // A name that starts the same isn't inside. That one was empty, and then looking again does help.
   Object.assign(world.setup.jellyfin, { folders: ["C:\\data\\tv", "C:\\data\\tv2"], skipped: ["C:\\data\\tv2"] });
-  assert.equal((await look("library")).button, "Look again");
+  assert.equal((await look("library")).button, "Scan again");
 
   // A whole drive ends with a slash already.
   Object.assign(world.setup.jellyfin, { folders: ["D:\\", "D:\\tv"], skipped: ["D:\\tv"] });
@@ -313,7 +313,7 @@ test("no limits? Then a movie counts as a giant file, and it says which button f
   world.setup.radarr.profiles[1].items[2].allowed = true; // Remux
   for (const { number, answer } of [await add(), await look()]) {
     assert.equal(number, 400);
-    assert.match(answer.error, /^Radarr may pick giant files for this, up to 206 GB\. Your drive has 200 GB left, and I keep \d+ GB free\. So one like that doesn't fit\. On your PC, open "Setup" and press Set limits\. Then try again\.$/);
+    assert.match(answer.error, /^Radarr may pick giant files for this, up to 206 GB\. Your drive has 200 GB left, and Couchstack keeps \d+ GB free, so a file like that won't fit\. On your PC, open "Setup" and press Set limits\. Then try again\.$/);
   }
   assert.equal(world.list.length, 1);
   assert.equal(old.times, undefined, "nobody started looking");
@@ -537,7 +537,7 @@ test("one slow search site, and a real problem too: the real one is on the card,
   }
 });
 
-test("no qBittorrent in couchstack, and Radarr can't download: its own list says so", async (t) => {
+test("no qBittorrent in Couchstack, and Radarr can't download: its own list says so", async (t) => {
   const { ask, world } = await startAll(t, { without: "qbittorrent" });
   world.setup.radarr.complaints = [{ source: "DownloadClientCheck", message: "No download client is available" }];
   const card = (await ask("/api/checkup", {})).answer.find((one) => one.id === "complaints-radarr");
@@ -546,7 +546,7 @@ test("no qBittorrent in couchstack, and Radarr can't download: its own list says
   const asked = put(world, movie(world, "Nosferatu"), { stage: "downloading", percent: 40 });
   const row = async () => (await ask("/api/status")).answer.asked[0];
   const { words, state } = await row();
-  assert.match(words, /^qBittorrent has this one\. .* connect qBittorrent on your PC/);
+  assert.match(words, /^Sent to qBittorrent\. .* connect qBittorrent on your PC/);
   assert.equal(state, "waiting");
   asked.said = "Not enough free space"; // Radarr knows what's wrong, so then you see that
   assert.deepEqual([(await row()).words, (await row()).state], ["Your drive is full. Free up space and it'll continue.", "stuck"]);
@@ -568,7 +568,7 @@ test("you don't use Sonarr? Then it's not in the check-up, and searching still w
   assert.deepEqual(answer.filter((one) => /sonarr/i.test(one.id + one.name)), []);
   assert.equal((await ask("/api/search?q=nosferatu")).answer.found.length, 1);
   const { problems } = (await ask("/api/search?q=phantom empire")).answer; // that's a show, and nobody looked for those
-  assert.match(problems[0], /^No movie with that name\. Looking for shows too\? Then connect Sonarr/);
+  assert.match(problems[0], /^No movie with that name\. To search for shows too, connect Sonarr/);
   assert.equal((await ask("/api/status")).answer.lights.length, 5);
 });
 
@@ -632,7 +632,7 @@ test("Windows doesn't let us make that folder: it says so, and nothing has chang
   putInCloud(world);
   t.mock.method(console, "error", () => {}); // the real reason goes to the log
   t.mock.method(pc, "makeFolder", async () => { throw new Error("EPERM"); });
-  assert.match((await press("folder-radarr")).error, /^Windows doesn't let me make C:\\data\\media\\movies\./);
+  assert.match((await press("folder-radarr")).error, /^Couldn't make C:\\data\\media\\movies\./);
   assert.deepEqual([world.setup.radarr.folders, world.setup.jellyfin.folders[0]], [[cloud], cloud]);
 });
 

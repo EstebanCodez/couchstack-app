@@ -27,11 +27,11 @@
   </header>
 
   <main>
-    <h2 id="title" tabindex="-1" aria-live="polite">Looking on this PC...</h2>
+    <h2 id="title" tabindex="-1" aria-live="polite">Scanning this PC...</h2>
     <p id="message"></p>
 
     <form id="fresh" autocomplete="off" spellcheck="false" hidden>
-      <p>couchstack works with five free programs. This gets them from their own makers, sets them up, and connects them to each other.</p>
+      <p>Couchstack works with five free programs. This downloads them from their official sources, sets them up, and connects them to each other.</p>
       <ul>
         <li><a href="https://radarr.video" target="_blank">Radarr</a> finds movies.</li>
         <li><a href="https://sonarr.tv" target="_blank">Sonarr</a> finds shows.</li>
@@ -49,22 +49,22 @@
       <label class="tick"><input type="checkbox" required> I know that qBittorrent also shares what it downloads with other people, and that what I share is my own responsibility. I accept the programs' own licenses too.</label>
       <div class="buttons">
         <button aria-describedby="asks">Set it all up</button>
-        <p id="asks">Windows asks one time if winget.exe may make changes. That's the part of Windows that gets programs, also when it says "Publisher: Unknown". Click Yes.</p>
-        <p class="soft">It takes a few minutes, and you can keep using your PC. Leave couchstack open until it's done. From then on, all five start with your PC.</p>
+        <p id="asks">Windows asks one time if winget.exe may make changes. That's the part of Windows that installs programs, also when it says "Publisher: Unknown". Click Yes.</p>
+        <p class="soft">It takes a few minutes, and you can keep using your PC. Leave Couchstack open until it's done. After that, all five start with your PC.</p>
       </div>
       <p class="problem" role="alert" hidden></p>
     </form>
 
     <ul id="steps" class="lights"></ul>
     <ol id="left" hidden>
-      <li><a class="button" href="vpn.html">Pick your VPN</a><br>A new qBittorrent downloads nothing until you do.</li>
+      <li><a class="button" href="vpn.html">Pick your VPN</a><br>A new qBittorrent doesn't download anything until you do.</li>
       <li><a class="button quiet" href="http://localhost:9696" target="_blank">Open Prowlarr</a><br>Go to Indexers there, click Add Indexer, and pick the sites you want to search. Without one, nothing can be found.</li>
-      <li><a class="button quiet" href="checkup.html">Setup</a><br>It says if anything is still wrong.</li>
-      <li>Do you want to watch on your TV? <a href="setup.html">Apps</a> says how, at the bottom.</li>
+      <li><a class="button quiet" href="checkup.html">Setup</a><br>It shows if anything still needs fixing.</li>
+      <li>To watch on your TV, see the bottom of <a href="setup.html">Apps</a>.</li>
     </ol>
     <details id="old" hidden>
-      <summary>One of them doesn't take my name and password</summary>
-      <p>Did you have that app before today? Then it still wants the old ones. Don't know those anymore? Uninstall it, and open this page again. Does Jellyfin ask if you want to keep its data folder? Say No, or the old password stays. Then it forgets what you watched, but your movies stay.</p>
+      <summary>An app doesn't accept your name and password</summary>
+      <p>If you had that app before today, it still uses the old name and password. If you don't remember them, uninstall the app and open this page again. If Jellyfin asks to keep its data folder, click No, or the old password stays. Jellyfin then forgets what you watched, but your movies stay.</p>
     </details>
     <p><button id="retry" hidden>Try again</button></p>
     <p id="ready" hidden><button id="halfway" class="quiet">It stopped halfway</button></p>

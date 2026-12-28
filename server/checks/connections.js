@@ -16,11 +16,11 @@ function twoOfThem(from, to, other) {
   const { host } = new URL(to.address);
   return {
     wrong: `${from.name} uses another ${to.name}, at ${other.address}.`,
-    why: `The VPN light only looks at the one at ${host}. So downloads in the other one can go around your VPN without a warning.`,
+    why: `The VPN light only looks at the one at ${host}. Downloads in the other one can go around your VPN without a warning.`,
     open: from,
     steps: [
-      `Is ${host} the right one? In ${from.name}, open Settings > Download Clients and click on "${other.name}". Uncheck Enable, and save. Then look again.`,
-      `Is ${other.address} the right one? Then give this page that address and its key, under Apps.`,
+      `If ${host} is the right one, open ${from.name}, Settings > Download Clients and click on "${other.name}". Uncheck Enable, and save. Then press Check again.`,
+      `If ${other.address} is the right one, enter that address and its key under Apps.`,
     ],
   };
 }

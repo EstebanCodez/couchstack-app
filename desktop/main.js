@@ -28,7 +28,7 @@ app.whenReady().then(open).catch((error) => {
   // There's no PowerShell window to read this in, so say it in a box. The rest goes in the log.
   console.error(error);
   const log = path.join(app.getPath("logs"), "couchstack.log");
-  dialog.showErrorBox("couchstack couldn't start", `Your movies and your apps are fine. Restart your PC, then open couchstack again.\n\nStill the same? What went wrong is in ${log}\n\n${error.message}`);
+  dialog.showErrorBox("Couchstack couldn't start", `Your movies and apps are fine. Restart your PC, then open Couchstack again.\n\nIf it keeps happening, the details are in ${log}\n\n${error.message}`);
   app.exit(1);
 });
 
@@ -125,7 +125,7 @@ const quietly = "--quietly";
 
 function makeTray(home, quit) {
   const made = new Tray(icon.resize({ width: 32 }));
-  made.setToolTip("couchstack");
+  made.setToolTip("Couchstack");
   made.on("click", show);
   made.setContextMenu(Menu.buildFromTemplate([
     { label: "Open", click: show },
@@ -133,7 +133,7 @@ function makeTray(home, quit) {
     { label: "Phones", click: () => win.loadURL(`${home}/phones.html`).then(show) },
     { type: "separator" },
     {
-      label: "Start when I sign in",
+      label: "Start with Windows",
       type: "checkbox",
       enabled: app.isPackaged, // not installed yet? Then this would start an empty window every morning
       checked: app.getLoginItemSettings().executableWillLaunchAtLogin,

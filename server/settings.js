@@ -79,7 +79,7 @@ async function readList(folder, name, empty) {
   try {
     return JSON.parse(text);
   } catch (error) {
-    console.error(`${name} is damaged, so I start without it. The old one is called ${name}.broken now.`, error.message);
+    console.error(`${name} is damaged, so Couchstack starts without it. The old one is now called ${name}.broken.`, error.message);
     await rename(path.join(folder, name), path.join(folder, `${name}.broken`));
     return empty;
   }
@@ -95,7 +95,7 @@ export async function writeWhole(folder, name, contents) {
     await swap(`${file}.new`, file);
   } catch (error) {
     if (error.code !== "ENOSPC") throw error; // that's Node's name for a full drive
-    throw new Problem("The drive with Windows on it is full, so I can't save this. In Windows, open Settings > System > Storage, and click Temporary files. Is Downloads checked? Uncheck it, because that's the Windows folder with your own files. Do you still want something from the Recycle Bin? Uncheck that too. Click Remove files, then try again.");
+    throw new Problem("Couldn't save this, because the drive with Windows on it is full. In Windows, open Settings > System > Storage, and click Temporary files. Make sure Downloads is unchecked, because that's the folder with your own files. If you still want something from the Recycle Bin, uncheck that too. Click Remove files, then try again.");
   }
 }
 

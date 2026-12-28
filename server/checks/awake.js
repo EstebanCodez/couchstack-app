@@ -12,7 +12,7 @@ export const awake = {
     if (!minutes) return null;
     return {
       wrong: `This PC falls asleep after ${amount(minutes)}.`,
-      why: "Then your downloads stop, and your TV and your phone can't find it anymore.",
+      why: "When it does, downloads stop, and your TV and phone can't find it.",
       button: "Keep it awake",
       says: "It stays on while it's plugged in. The screen still turns off, and a laptop still sleeps when you close it.",
     };

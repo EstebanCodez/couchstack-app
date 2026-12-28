@@ -9,9 +9,9 @@ async function look(click) {
     await (click ? ask("/api/update", {}) : ask("/api/newer")).catch(() => ({}));
   link.href = place ?? "";
   if (!canInstall) say(link, version && `Version ${version} is out`);
-  else say(link, problem && "Get it yourself");
+  else say(link, problem && "Download it yourself");
 
-  const words = { getting: `Getting it, ${percent}%`, opening: "Opening again" };
+  const words = { getting: `Downloading update (${percent}%)`, opening: "Restarting..." };
   say(button, canInstall && (words[step] ?? (problem ? `${problem}. Try again` : "New update available")));
   if (step) setTimeout(look, 1000);
 }

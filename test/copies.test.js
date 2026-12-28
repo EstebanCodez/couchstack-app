@@ -31,7 +31,7 @@ test("the list says what you want to know, the good ones first", async (t) => {
     ["1080p web", "H.265", null, null],
     ["4K Remux", "H.265", null, "Not a quality that you asked for."],
     ["1080p Blu-ray", "H.264", "German", "Not in the language that you asked for."],
-    ["1080p web", "H.265", null, "Nobody shares it right now, so it won't download."],
+    ["1080p web", "H.265", null, "Nobody is sharing it right now, so it won't download."],
     ["720p Blu-ray", "H.264", null, "Not a quality that you asked for."],
   ], "and a whole disc isn't on it, because Radarr can't use that");
 });
@@ -81,7 +81,7 @@ test("nothing found is an empty list. Something that isn't there says so", async
   world.copies = [];
   assert.deepEqual((await look()).answer.copies, []);
   assert.equal((await ask("/api/copies", { kind: "movie", number: 19 })).answer.error, "It isn't in Radarr anymore.");
-  assert.match((await ask("/api/copies", { kind: "constructor", number: 19 })).answer.error, /^I don't know that app yet/);
+  assert.match((await ask("/api/copies", { kind: "constructor", number: 19 })).answer.error, /^That app isn't connected yet/);
 });
 
 test("a show: a season, or one episode of it", async (t) => {
@@ -106,7 +106,7 @@ test("nothing found because no site works: say that, and look for real the next 
   const { world, look } = await begin(t);
   world.copies = [];
   world.setup.radarr.complaints = [{ source: "IndexerSearchCheck", type: "error", message: "No indexers available" }];
-  assert.match((await look()).answer.error, /^Radarr can't look for it, because none of its search sites work/);
+  assert.match((await look()).answer.error, /^Radarr can't search, because none of its search sites work/);
   delete world.copies;
   assert.equal((await look()).answer.copies.length, 6);
 });
@@ -127,7 +127,7 @@ test("only the seasons that you asked for, or that you have", async (t) => {
   const mine = put(world, show(world, "One Step Beyond"), { wanted: true, seasons: [1] });
   assert.deepEqual((await ask("/api/copies", beyond)).answer.seasons.map((one) => one.number), [1]);
   mine.seasons = [];
-  assert.match((await ask("/api/copies", beyond)).answer.error, /^You haven't asked for a season/);
+  assert.match((await ask("/api/copies", beyond)).answer.error, /^You haven't added a season/);
 });
 
 test("the page has the same menu as the others", async () => {

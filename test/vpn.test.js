@@ -99,7 +99,7 @@ test("you pick one that isn't on the list, or not anymore: it says so, and chang
   const pick = async (card) => {
     const { number, answer } = await ask("/api/vpn", { card });
     assert.equal(number, 400, card);
-    assert.match(answer.error, /That one is gone\. Is your VPN on\?/);
+    assert.match(answer.error, /That VPN is gone\. Make sure it's on/);
   };
   for (const card of [undefined, "", "wireless_32768", "not-picked-yet"]) await pick(card);
   world.vpn = false; // you turned it off while you were looking at the list
@@ -114,6 +114,6 @@ test("no qBittorrent yet, or one in a VPN box: then there's nothing to pick", as
     const answers = [await none.ask("/api/vpn", send), await box.ask("/api/vpn", send)];
     assert.deepEqual(answers.map((one) => one.number), [400, 400]);
     assert.match(answers[0].answer.error, /qBittorrent isn't connected yet/);
-    assert.match(answers[1].answer.error, /You have a VPN box/);
+    assert.match(answers[1].answer.error, /Your VPN box already does this/);
   }
 });

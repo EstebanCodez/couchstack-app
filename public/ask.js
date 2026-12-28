@@ -16,11 +16,11 @@ export async function ask(address, send, seconds = 35) {
   try {
     reply = await fetch(address, options);
   } catch {
-    if (onPhone) throw new Error("Your PC isn't answering. Is it awake, is couchstack open on it, and is this phone still paired?", { cause: "lost" });
-    throw new Error("couchstack isn't running. Open it, then try again.");
+    if (onPhone) throw new Error("Can't reach your PC. Make sure it's awake, Couchstack is open on it, and this phone is still paired.", { cause: "lost" });
+    throw new Error("Couchstack isn't running. Open it, then try again.");
   }
   const answer = await reply.json().catch(() => null); // Tailscale answers for a PC that doesn't, but with nothing in it
-  if (!answer) throw new Error("Your PC is on, but couchstack isn't. Open it there.");
+  if (!answer) throw new Error("Your PC is on, but Couchstack isn't running. Open it there.");
   if (!reply.ok) throw new Error(answer.error);
   return answer;
 }
@@ -38,6 +38,15 @@ export function copy(id) {
 export function say(element, text) {
   element.textContent = text ?? "";
   element.hidden = !text;
+}
+
+// "Loading..." that goes softer and brighter, so you see that it's still busy. The next text takes its place.
+export function loading(element, words) {
+  const text = document.createElement("span");
+  text.className = "busy";
+  text.textContent = words;
+  element.replaceChildren(text);
+  element.hidden = false;
 }
 
 // Show a poster. When there isn't one, or it doesn't load, the empty box stays.

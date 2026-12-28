@@ -131,7 +131,7 @@ test("your PC restarts halfway, five times: press again, and it does what's left
     await begin();
     await stopped;
     await restart();
-    await ask("/api/find", {}); // couchstack opens on Apps, and that one saves what it finds
+    await ask("/api/find", {}); // Couchstack opens on Apps, and that one saves what it finds
     assert.equal(world.network.save_path, "D:\\data\\downloads"); // from its first second on, and never somewhere on C:
   }
   assert.deepEqual(await press(), []);
@@ -226,7 +226,7 @@ test("Radarr keeps stopping: it says so, and goes on with the others", async (t)
     return fetch(address, options);
   });
   const [first, ...others] = await press();
-  assert.equal(first, "Set up Radarr: Something keeps going wrong inside it. Restart your PC, then try again.");
+  assert.equal(first, "Set up Radarr: It keeps running into a problem. Restart your PC, then try again.");
   assert.equal(others.length, 1); // and that one is about its links
   assert.deepEqual(world.setup.sonarr.who, you);
 });
@@ -247,9 +247,9 @@ test("it couldn't get one of the five: it says which one, sets up the others, an
   const { mock } = t.mock.method(pc, "install");
   mock.mockImplementationOnce((types) => install(types.filter((type) => type !== "prowlarr")));
   assert.deepEqual(await press(), [
-    "Get the programs: I couldn't get Prowlarr. A download can stop halfway, so try again first. Still the same? Check your internet, and the room on your C: drive. Then update App Installer in the Microsoft Store. Do you have it already, in another folder? Open it, and try again. Still nothing? Install it yourself, from its own website.",
+    "Get the programs: Couldn't install Prowlarr. A download can stop halfway, so try again first. If that doesn't help, check your internet and the free space on your C: drive, and update App Installer in the Microsoft Store. If you already have one of these in another folder, open it and try again. You can also install them yourself, from their own websites.",
     "Set up Prowlarr: It isn't on this PC yet.",
-    "Connect them to each other: This one needs all five apps first. Did something go wrong above? Fix that, then try again.",
+    "Connect them to each other: This needs all five apps first. Fix any problem above, then try again.",
   ]);
   assert.deepEqual((await look()).missing, ["Prowlarr"]);
   assert.deepEqual(await press(), []);
@@ -273,9 +273,9 @@ test("the apps you had already stay the way you like them", async (t) => {
   const yours = () => structuredClone({ radarr: { ...radarr, links: [] }, sonarr: { ...sonarr, links: [] }, qbittorrent, jellyfin, network: world.network });
   const before = yours();
   assert.deepEqual(await press(), [
-    "Set up qBittorrent: You had this one already, with a password of its own. Open Apps and connect it there. Then come back, and try again.",
-    "Set up Jellyfin: You had this one already, with a password of its own. Open Apps and connect it there. Then come back, and try again.",
-    "Connect them to each other: This one needs all five apps first. Did something go wrong above? Fix that, then try again.",
+    "Set up qBittorrent: You already had this app, with its own password. Connect it under Apps, then come back and try again.",
+    "Set up Jellyfin: You already had this app, with its own password. Connect it under Apps, then come back and try again.",
+    "Connect them to each other: This needs all five apps first. Fix any problem above, then try again.",
   ]);
   assert.deepEqual(yours(), before);
 
@@ -393,7 +393,7 @@ test("while it's busy you see how far it is, and a second click gets a no", asyn
 
   const clicks = await Promise.all([begin(), begin()]);
   assert.deepEqual(clicks.map((one) => one.number).sort(), [200, 400]);
-  assert.equal(clicks.find((one) => one.number === 400).answer.error, "It's busy already.");
+  assert.equal(clicks.find((one) => one.number === 400).answer.error, "It's already running.");
 
   await two.promise;
   t.mock.timers.tick(1000);
@@ -439,7 +439,7 @@ test("Sonarr can't see which versions there are: it stays old, so its link to qB
   rush(t);
   world.noUpdates = true;
   const [first, ...others] = await press();
-  assert.match(first, /^Connect them to each other: This didn't work yet: Sonarr to qBittorrent.* "Setup" says more\.$/);
+  assert.match(first, /^Connect them to each other: Not finished yet: Sonarr to qBittorrent.* Open Setup for more\.$/);
   assert.deepEqual(others, []);
   world.noUpdates = false;
   assert.deepEqual(await press(), []);
@@ -493,7 +493,7 @@ test("a Jellyfin from last year still has the password from then: it says so, an
   const { ask, press, world } = await startEmpty(t);
   const { jellyfin } = world.setup;
   Object.assign(jellyfin, { isNew: false, who: longAgo, folders: ["D:\\data"] });
-  const advice = /^Set up Jellyfin: It was on this PC before, .* Fill those in under Apps, next to Jellyfin\. .* Uninstall Jellyfin\./;
+  const advice = /^Set up Jellyfin: It was on this PC before, .* Enter them under Apps, next to Jellyfin\. .* uninstall Jellyfin /;
   assert.match((await press())[0], advice);
   assert.match((await press())[0], advice); // you did nothing in between, so it says all of that again
 
@@ -511,7 +511,7 @@ test("qBittorrent opens too late, and then you fill in another password: once yo
   assert.match((await press())[0], /^Set up qBittorrent: Its web page doesn't open\./);
   mock.restore();
   await open("qbittorrent");
-  assert.match((await press({ password: "another one" }))[0], /^Set up qBittorrent: You had this one already, with a password of its own\. Open Apps and connect it there\./);
+  assert.match((await press({ password: "another one" }))[0], /^Set up qBittorrent: You already had this app, with its own password\. Connect it under Apps/);
   await ask("/api/connect", { type: "qbittorrent", address: world.addresses.qbittorrent, key: "pretend-key" });
   assert.deepEqual(await press({ password: "another one" }), []);
   assert.deepEqual([world.setup.qbittorrent.who, world.network.save_path], [you, "D:\\data\\downloads"]);
@@ -529,7 +529,7 @@ test("you had qBittorrent last year, it opens too late, and then you make a typo
   assert.match((await press())[0], /^Set up qBittorrent: Its web page doesn't open\./);
   mock.restore();
   await pc.open("qbittorrent");
-  assert.match((await press({ password: "correcthorsr" }))[0], /^Set up qBittorrent: You had this one already, /);
+  assert.match((await press({ password: "correcthorsr" }))[0], /^Set up qBittorrent: You already had this app, /);
   assert.deepEqual(await press(), []);
   assert.deepEqual(world.setup.qbittorrent.who, you);
 });
@@ -561,7 +561,7 @@ test("your own qBittorrent is older than 5.2, so it has no keys: it says what to
   const { press, world } = await startEmpty(t, ["radarr"]);
   Object.assign(world.setup.qbittorrent, { isOld: true, keys: 0 });
   const before = structuredClone(world.network);
-  assert.match((await press())[0], /^Set up qBittorrent: You had this one already, /); // an old one says no in another way
+  assert.match((await press())[0], /^Set up qBittorrent: You already had this app, /); // an old one says no in another way
   world.setup.qbittorrent.who = you;
   assert.match((await press())[0], /^Set up qBittorrent: It's too old to have a key\. Update qBittorrent first/);
   assert.deepEqual(world.network, before);
@@ -621,7 +621,7 @@ test("it can't make folders on the drive you picked: it says so before Windows g
   t.mock.method(pc, "makeFolders", async () => { throw new Error("EPERM: operation not permitted, mkdir 'D:\\data'"); }, { times: 1 });
   const { number, answer } = await begin();
   assert.equal(number, 400);
-  assert.match(answer.error, /folders on drive D:.* pick another drive\./);
+  assert.match(answer.error, /folders on drive D:.* pick another drive,/);
   assert.equal((await look()).busy, false);
   assert.equal(mock.callCount(), 0);
   assert.deepEqual(await press({ drive: "C:" }), []);

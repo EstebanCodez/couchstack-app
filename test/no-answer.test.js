@@ -11,7 +11,7 @@ const words = (download) => describe({
 }).words;
 
 test("nobody answers for half an hour: look at your VPN, then start qBittorrent again", () => {
-  assert.match(words({ time_active: 1800 }), /^No details yet after 30 minutes\. On your PC, look on the VPN page first\. .* File > Exit/);
+  assert.match(words({ time_active: 1800 }), /^No details yet after 30 minutes\. On your PC, check the VPN page first\. .* File > Exit/);
 });
 
 test("the first ten minutes it's only getting the details", () => {

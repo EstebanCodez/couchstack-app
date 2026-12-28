@@ -30,14 +30,14 @@ export async function lookOnce({ gluetun, qbittorrent }, engine) {
     // Did you stop one yourself? Then it stays off.
     for (const name of ["gluetun", "qbittorrent"]) {
       if (await engine.isStopped(name)) {
-        return { light: off(`${name} is stopped`, "Press start next to it in Docker Desktop when you want it back.") };
+        return { light: off(`${name} is stopped`, "To use it again, press start next to it in Docker Desktop.") };
       }
     }
 
     // 1. The dead room. Gluetun came back with a new network, and qBittorrent is still sitting in the old one.
     if (box > tenant) {
       await engine.restart("qbittorrent");
-      say("The VPN box had restarted, so I restarted qBittorrent too.");
+      say("The VPN box restarted, so qBittorrent was restarted too.");
       return { light: cantTell, repaired: true };
     }
   } catch {
@@ -55,7 +55,7 @@ export async function lookOnce({ gluetun, qbittorrent }, engine) {
   if (settings && inside && inside !== here && isParked(settings, port)) {
     const right = { current_network_interface: card, ...(port && { listen_port: port }) };
     await ask(qbittorrent, "/api/v2/app/setPreferences", { method: "POST", form: { json: JSON.stringify(right) } });
-    say("qBittorrent was still parked, so I gave it its port back.");
+    say("qBittorrent was still parked, so it got its port back.");
     return { light: cantTell, repaired: true };
   }
   return { light: vpnLight({ here, inside, settings, port }) };

@@ -8,9 +8,9 @@ const known = {
   RemotePathMappingCheck: [
     "APP can't see the folder where qBittorrent puts its downloads.",
     "So finished downloads never get to your library.",
-    "In qBittorrent, open Tools > Options > Downloads, and look at Default Save Path. Is that folder gone? Make it again, with the same name.",
-    "Is it there, and does it start with C:\\Users? APP often can't look in there. Make a folder like C:\\data\\downloads, and pick that one.",
-    "Is qBittorrent in the VPN box? Then leave that path alone, and look at Remote Path Mappings in APP, under Settings > Download Clients.",
+    "In qBittorrent, open Tools > Options > Downloads, and look at Default Save Path. If that folder is gone, make it again with the same name.",
+    "If it's there and starts with C:\\Users, APP often can't open it. Make a folder like C:\\data\\downloads, and pick that one.",
+    "If qBittorrent is in the VPN box, leave that path alone, and look at Remote Path Mappings in APP, under Settings > Download Clients.",
   ],
   DownloadClientRootFolderCheck: [
     "Downloads land right in APP's own folder.",
@@ -35,10 +35,10 @@ const known = {
     "APP dropped a site that you use.",
     "APP says: SAYS The site can be gone, or not safe anymore. You may still get files from it, so delete it.",
     "In APP, open Indexers and click that site. Then click Delete.",
-    "Do Radarr and Sonarr still have it, under Settings > Indexers? Then delete it there too.",
+    "If Radarr and Sonarr still have it, under Settings > Indexers, delete it there too.",
   ],
-  allDown: ["None of your search sites answer APP.", "So it can't find anything right now. Is your internet on? Then it's probably them. It keeps trying by itself, so look again tomorrow."],
-  IndexerStatusCheck: ["Some search sites don't answer APP.", "It keeps trying by itself. Look again tomorrow."],
+  allDown: ["None of your search sites answer APP.", "It can't find anything right now. If your internet works, the problem is probably on their side. It keeps trying by itself, so check again tomorrow."],
+  IndexerStatusCheck: ["Some search sites don't answer APP.", "It keeps trying by itself. Check again tomorrow."],
   IndexerLongTermStatusCheck: ["Some search sites haven't answered APP for hours.", "The sites may be having problems. That often passes.", "Look at them in Prowlarr, under Indexers."],
 };
 // Some of your sites are down? Then it's a warning, and the others still work. When it's all of them, it's an error.

@@ -28,17 +28,17 @@
 
   <main>
     <h2>Apps</h2>
-    <p id="message" role="status">Looking on this PC...</p>
-    <p class="soft">Never heard of these? <a href="about.html">Here's what each one does.</a></p>
-    <p id="missing" hidden>Don't have all five yet, or did it stop halfway? <a class="button" href="fresh.html">Set it all up for me</a></p>
+    <p id="message" role="status"><span class="busy">Scanning this PC...</span></p>
+    <p class="soft">New to these? <a href="about.html">See what each app does.</a></p>
+    <p id="missing" hidden>If you don't have all five apps, or setup stopped halfway: <a class="button" href="fresh.html">Set it all up for me</a></p>
     <ul id="apps"></ul>
     <div class="buttons">
       <a id="next" class="button" href="fresh.html" hidden>Finish setup</a>
-      <button id="again" class="quiet look" hidden>Look again</button>
+      <button id="again" class="quiet look" hidden>Refresh</button>
     </div>
     <details>
-      <summary>Do you want to watch on your TV?</summary>
-      <p>Get the Jellyfin app on your TV, and open it. Does it find this PC? Then you're done. If not, Windows is blocking your TV. Allow it on your home network only:</p>
+      <summary>Watch on your TV</summary>
+      <p>Install the Jellyfin app on your TV and open it. If it finds this PC, you're done. If not, Windows is blocking your TV. To allow it on your home network only:</p>
       <ol>
         <li>Open Windows Security, then Firewall &amp; network protection.</li>
         <li>Click Allow an app through firewall, then Change settings.</li>
@@ -46,7 +46,7 @@
         <li>Pick jellyfin.exe in C:\Program Files\Jellyfin\Server, and click Add.</li>
         <li>Next to it, check only the Private box, and click OK.</li>
         <li>Open Settings, then Network &amp; internet, then Properties, and pick Private network.</li>
-        <li>Does your TV ask for an address? On that same page is this PC's IPv4 address. Type it on your TV, with http:// before it and :8096 after it.</li>
+        <li>If your TV asks for an address, use this PC's IPv4 address from that same page. Type it on your TV with http:// before it and :8096 after it.</li>
       </ol>
     </details>
   </main>
@@ -66,7 +66,7 @@
         <button>Connect</button>
         <p class="problem" role="alert" hidden></p>
       </form>
-      <button class="look">Look again</button>
+      <button class="look">Refresh</button>
       <a class="button quiet open" target="_blank" rel="noopener" hidden></a>
       <button class="quiet other"></button>
     </li>

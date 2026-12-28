@@ -2,7 +2,7 @@
 
 export function refuse(req, names) {
   // 1. Did they call us by our own name? A website that sneaks in uses its own.
-  if (!names.includes(req.headers.host)) return "That is not my name";
+  if (!names.includes(req.headers.host)) return "Unknown address";
 
   // Only looking? Then the other two checks don't matter, because looking never changes anything.
   if (req.method === "GET") return null;

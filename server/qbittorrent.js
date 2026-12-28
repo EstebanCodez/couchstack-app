@@ -15,7 +15,7 @@ export async function checkVpn(qbittorrent, pc) {
     const light = { name: "VPN, can't tell", state: "unknown", problem };
     // Closed? Then its own light says so already. Anything else needs a few words, and it's nearly always the key.
     if (problem.what === "closed") return light;
-    return { ...light, note: { title: "I can't ask qBittorrent about your VPN", words: problem.message } };
+    return { ...light, note: { title: "Can't check your VPN in qBittorrent", words: problem.message } };
   }
 
   const tiedTo = settings.current_network_interface;
@@ -27,13 +27,13 @@ export async function checkVpn(qbittorrent, pc) {
       state: "off",
       note: {
         title: tiedTo
-          ? `qBittorrent uses ${card.name}, and that doesn't look like a VPN`
+          ? `qBittorrent uses ${card.name}, which doesn't look like a VPN`
           : `Your downloads ${hasVpn ? "can go around your" : "don't go through a"} VPN`,
         words:
-          "It works like this, but other downloaders can see the internet address of your home. " +
+          "Downloads work, but others can see your home's internet address. " +
           (hasVpn
             ? "On your PC, pick your VPN on the VPN page."
-            : "A VPN hides that. Do you have one? Turn it on, and pick it on your PC, on the VPN page. Don't have one? Then you can leave this."),
+            : "A VPN hides it. If you have one, turn it on and pick it on your PC, on the VPN page. If you don't, you can leave this."),
         later: !hasVpn,
       },
     };
@@ -43,7 +43,7 @@ export async function checkVpn(qbittorrent, pc) {
       name: "VPN not picked yet",
       state: "off",
       paused: true,
-      note: { title: "Your downloads wait for your VPN", words: "On your PC, pick it on the VPN page." },
+      note: { title: "Waiting for your VPN", words: "On your PC, pick it on the VPN page." },
     };
   }
   if (addresses.every(isMadeUp) || isUnplugged(card, cards, pc)) {
@@ -55,7 +55,7 @@ export async function checkVpn(qbittorrent, pc) {
         title: "Downloads are paused",
         words:
           "The VPN on your PC is off. Turn it on and they'll resume. " +
-          "Is it on already? Then pick it again on your PC, on the VPN page.",
+          "If it's already on, pick it again on your PC, on the VPN page.",
       },
     };
   }
@@ -106,7 +106,7 @@ async function findVpns(qbittorrent, pc) {
 
 export async function readVpn({ qbittorrent, box, pc }) {
   if (!qbittorrent) throw new Problem("qBittorrent isn't connected yet. Do that first, under Apps.", 400);
-  if (box) throw new Problem("You have a VPN box, and that one does this already.", 400);
+  if (box) throw new Problem("Your VPN box already does this.", 400);
   const [cards, light, settings] = await Promise.all([findVpns(qbittorrent, pc), checkVpn(qbittorrent, pc), ask(qbittorrent, "/api/v2/app/preferences")]);
   return { cards, light, picked: settings.current_network_interface };
 }
@@ -115,7 +115,7 @@ export async function readVpn({ qbittorrent, box, pc }) {
 // Somebody can have a fixed address in there too, like the one of an old VPN. That one would win, so it goes.
 export async function pickVpn(stack, value) {
   const { cards } = await readVpn(stack);
-  if (!cards.some((card) => card.value === value)) throw new Problem("That one is gone. Is your VPN on? Then look again.", 400);
+  if (!cards.some((card) => card.value === value)) throw new Problem("That VPN is gone. Make sure it's on, then press Refresh.", 400);
   await tieTo(stack.qbittorrent, value, { current_interface_address: "" });
   return readVpn(stack);
 }

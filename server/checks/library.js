@@ -16,7 +16,7 @@ export const library = {
     if (!libraries.length) {
       return {
         wrong: "Jellyfin has no libraries yet.",
-        why: "So it has nothing to show, however much you download.",
+        why: "So it can't show anything you download.",
         open: jellyfin,
         steps: [
           "In Jellyfin, open Dashboard > Libraries and click Add Media Library.",
@@ -40,16 +40,16 @@ export const library = {
         open: jellyfin,
         steps: [
           "Every library needs a folder of its own, next to the others. Like C:\\data\\media\\movies for movies, and C:\\data\\media\\tv for shows.",
-          `In Jellyfin, open Dashboard > Libraries and find the library that has ${outer}. Are its own movies or shows together in one folder in there? Then click the three dots on it and pick Manage library. Add that one folder, and take ${outer} off.`,
-          `No folder like that? Then ${inner} has to move out of ${outer}. Does Radarr or Sonarr use it? Don't drag it in File Explorer, because then that app can't find it. Make a new folder outside ${outer}, and add it in that app under Settings > Media Management.`,
-          `Let that app do the moving, one at a time: Edit, the last button behind the Path box, pick the new Root Folder, Update Path, Save, Yes, Move the Files. Is ${inner} empty? Then take it off the list in that app. In Jellyfin, find the library that has ${inner}. Add the new folder there, and take ${inner} off.`,
+          `In Jellyfin, open Dashboard > Libraries and find the library that has ${outer}. If its own movies or shows are together in one folder in there, click the three dots on it and pick Manage library. Add that one folder, and take ${outer} off.`,
+          `If there's no folder like that, ${inner} has to move out of ${outer}. If Radarr or Sonarr uses it, don't drag it in File Explorer, because that app won't find it anymore. Make a new folder outside ${outer}, and add it in that app under Settings > Media Management.`,
+          `Let that app do the moving, one at a time: Edit, the last button behind the Path box, pick the new Root Folder, Update Path, Save, Yes, Move the Files. When ${inner} is empty, take it off the list in that app. In Jellyfin, find the library that has ${inner}. Add the new folder there, and take ${inner} off.`,
         ],
       };
     }
     return {
       wrong: `Jellyfin skips ${skipped.join(" and ")}.`,
       why: "That folder was empty when Jellyfin first looked, and it didn't come back. So what lands there never shows up.",
-      button: "Look again",
+      button: "Scan again",
       says: "Jellyfin goes through all its folders again. An empty one still gets skipped, so wait until there's something in it.",
     };
   },

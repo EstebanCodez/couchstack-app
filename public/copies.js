@@ -1,5 +1,5 @@
 // Pick another copy: every copy there is, with how big it is and how many people share it.
-import { ask, say } from "./ask.js";
+import { ask, loading, say } from "./ask.js";
 import "./menu.js";
 import "./newer.js";
 
@@ -24,7 +24,7 @@ async function load(isAgain = false) {
   list.replaceChildren();
   more.hidden = part("#help").hidden = sort.hidden = true;
   again.disabled = true;
-  message.textContent = "Asking every site. That can take a minute or two.";
+  loading(message, "Searching your sites... This can take a minute or two.");
   try {
     const answer = await ask("/api/copies", { kind, number, season: Number(season.value), again: isAgain });
     if (mine !== asks) return; // you picked another season in the meantime
@@ -65,7 +65,7 @@ function makeRow(copy) {
   if (copy.now) {
     const now = document.createElement("p");
     now.className = "now";
-    now.textContent = copy.now === "here" ? "You have this one" : "Coming in now";
+    now.textContent = copy.now === "here" ? "Already in library" : "Downloading";
     button.replaceWith(now);
   }
   button.addEventListener("click", () => pick(copy, row));
@@ -77,7 +77,7 @@ async function pick(copy, row) {
   const buttons = [...list.querySelectorAll("button"), again, season, sort, more]; // one at a time
   const [button, problem] = [row.querySelector("button"), row.querySelector(".problem")];
   for (const one of buttons) one.disabled = true;
-  button.textContent = "Getting it...";
+  button.textContent = "Starting...";
   say(problem, "");
   try {
     const { words, coming } = await ask("/api/pick", { kind, number, season: found.season, list: found.list, id: copy.id });

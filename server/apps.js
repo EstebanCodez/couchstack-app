@@ -23,9 +23,9 @@ export class Problem extends Error {
 
 // Something broke in our own code? Then the page says this. What it was is in the log, or in PowerShell when you used npm start.
 const written = process.versions.electron
-  ? "in its log. On your PC, right-click the couchstack icon next to the clock, and click Open log folder. Don't see it? Click the small arrow there first."
+  ? "in its log. On your PC, right-click the Couchstack icon next to the clock, and click Open log folder. If you don't see it, click the small arrow there first."
   : "in the PowerShell window where you started it.";
-export const ourFault = `Something broke inside couchstack, and it's not your fault. Try again. Does it keep doing this? What broke is ${written}`;
+export const ourFault = `Something went wrong in Couchstack. Try again. If it keeps happening, the details are ${written}`;
 
 // Ask an app something. Gives back its answer, or throws a Problem that says what's wrong.
 // send is for JSON. form is for the few questions where qBittorrent wants a form instead.
@@ -44,7 +44,7 @@ export async function ask(app, path, { method = "GET", send, form, seconds = 30,
   // 503 means "not now". Jellyfin says it to everybody while it's starting.
   if (status === 503 && !reasons(text)) throw new Problem(`${app.name} is still starting. Give it a minute.`, 502, "slow");
   // Radarr and Sonarr say it when they can't look up a title on the internet. Their own reason is full of names that nobody knows.
-  if (status === 503) throw new Problem(`${app.name} can't look up titles right now. Is your internet on? If it is, try again later.`, 502, "broken");
+  if (status === 503) throw new Problem(`${app.name} can't look up titles right now. Check your internet connection, or try again later.`, 502, "broken");
   const sentence = withoutKeys(reasons(text)) || `${app.name} answered with number ${status}.`;
   if (status >= 500) throw new Problem(sentence, 502, "broken"); // something went wrong inside that app
   if (status >= 400) throw new Problem(sentence, 400, isTip(text) ? "tip" : "no");
@@ -52,7 +52,7 @@ export async function ask(app, path, { method = "GET", send, form, seconds = 30,
   try {
     return JSON.parse(text);
   } catch {
-    throw new Problem(`${app.name} sent something strange. Is its address right? On your PC, look under Apps.`, 502, "strange");
+    throw new Problem(`${app.name} sent an unexpected answer. On your PC, check its address under Apps.`, 502, "strange");
   }
 }
 
@@ -74,8 +74,8 @@ export const isOnThisPC = ({ address }) => ["127.0.0.1", "localhost"].includes(n
 export function wakeUp(app) {
   if (app.inBox) return "It's in your VPN box, so open Docker Desktop and give it a minute.";
   const pc = isOnThisPC(app) ? "your PC" : "the PC it runs on";
-  if (app.type === "qbittorrent") return `Open it on ${pc}. Is it open already? Then it's busy, so give it two minutes.`;
-  return `Maybe it's busy, or still starting, so give it two minutes. Still the same? Restart ${pc}, because ${app.name} nearly always starts by itself then.`;
+  if (app.type === "qbittorrent") return `Open it on ${pc}. If it's already open, it's busy, so give it two minutes.`;
+  return `It may be busy or still starting, so give it two minutes. If that doesn't help, restart ${pc}. ${app.name} usually starts by itself then.`;
 }
 
 export const noAnswerFrom = (app) => new Problem(`${app.name} doesn't answer. ${wakeUp(app)}`, 502, "closed");
@@ -123,5 +123,5 @@ export async function hasNoLogin(app) {
   const { status, text } = await knock(app, "/initialize.json", 4, { redirect: "manual" });
   if (status === 200 && text.includes("apiKey")) return true;
   if (status === 302 || status === 401) return false;
-  throw new Problem(`${app.name} didn't say. Look again in a minute.`, 502, "strange"); // still starting, or something else
+  throw new Problem(`${app.name} didn't answer. Try again in a minute.`, 502, "strange"); // still starting, or something else
 }

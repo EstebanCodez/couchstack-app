@@ -41,7 +41,7 @@ test("somebody is watching it: nothing goes, and everything is back the way it w
   world.locked = true;
   const { number, answer } = await ask("/api/remove", nosferatu);
   assert.equal(number, 502);
-  assert.match(answer.error, /^Radarr can't delete it. Is somebody watching it/);
+  assert.match(answer.error, /^Radarr can't delete it. If somebody is watching it/);
   assert.equal(item.wanted, true);
   assert.equal(item.stage, "here");
   assert.deepEqual(states(world), { pretend1: "stalledUP" });
@@ -100,7 +100,7 @@ test("one download with two movies in it stays until you remove the last one", a
   here(world, { pack: "THREE" });
   world.isWindows = true;
   put(world, movie(world, "Metropolis"), { wanted: true, stage: "here", pack: "THREE" });
-  assert.match((await ask("/api/remove", nosferatu)).answer.words, /^Nosferatu is gone from your library. Its download has more in it/);
+  assert.match((await ask("/api/remove", nosferatu)).answer.words, /^Nosferatu is gone from your library. Its download contains more than this/);
   assert.deepEqual(states(world), { three: "stalledUP" });
   assert.match((await ask("/api/remove", { kind: "movie", number: 19 })).answer.words, /you have 8 GB back/);
   assert.deepEqual(states(world), {});
@@ -153,7 +153,7 @@ test("we don't know where it came from: don't promise the space", async (t) => {
   const { ask, world } = await startAll(t);
   here(world, { byHand: true });
   world.network.torrent_content_remove_option = "MoveToTrash"; // that's only for what qBittorrent deletes
-  assert.match((await ask("/api/remove", nosferatu)).answer.words, /^Nosferatu is gone. Radarr doesn't know where it came from/);
+  assert.match((await ask("/api/remove", nosferatu)).answer.words, /^Nosferatu is gone. Radarr doesn't know which download it came from/);
   const other = await startAll(t, { without: "qbittorrent" });
   here(other.world);
   assert.match((await other.ask("/api/remove", nosferatu)).answer.words, /qBittorrent isn't connected/);

@@ -1,5 +1,5 @@
 // Pick your VPN. Until you do, a new qBittorrent waits.
-import { ask, say } from "./ask.js";
+import { ask, loading, say } from "./ask.js";
 import "./newer.js";
 
 const list = document.querySelector("#cards");
@@ -10,17 +10,17 @@ const others = document.querySelector("#others");
 const help = document.querySelector("#help");
 let last = ""; // what it said the last time
 
-const pickOne = "Click the one that's yours. Not sure? Turn your VPN off and look again. The one that's gone is yours.";
-const noneHere = "I don't see a VPN on this PC. Do you have one? Turn it on in its own program, then press Look again. Don't have one? It's a service that you sign up for. Downloads work without it, but then strangers can see your home's internet address.";
+const pickOne = "Click yours. If you're not sure, turn your VPN off and press Refresh. The one that disappears is yours.";
+const noneHere = "No active VPN detected. If you have one, turn it on in its own program, then press Refresh. If you don't, a VPN is a service you sign up for. Downloads work without it, but strangers can see your home's internet address.";
 const waitsForOne =
-  "I don't see a VPN on this PC, and your downloads wait for one. Turn it on in its own program, then press Look again. " +
-  "Don't have one yet? It's a service that you sign up for. Not every free one lets qBittorrent download, so check that first.";
+  "No active VPN detected, so your downloads can't start. Turn your VPN on in its own program, then press Refresh. " +
+  "If you don't have one yet, a VPN is a service you sign up for. Not every free VPN allows qBittorrent downloads, so check that first.";
 
 const itsOff = {
   title: "Your VPN is off",
-  words: "Your downloads wait until it's back. Turn it on in its own program, then press Look again. Did you switch to another one? Turn that one on, look again, and pick it.",
+  words: "Your downloads continue when it's back on. Turn it on in its own program, then press Refresh. If you switched to another VPN, turn that one on, press Refresh and pick it.",
 };
-const anotherOne = { title: "The VPN you picked is off", words: "So your downloads wait. But there's another one that's on. Is that yours? Then click it." };
+const anotherOne = { title: "The VPN you picked is off", words: "Your downloads are waiting, but another VPN is on. If it's yours, click it." };
 
 // Asks which ones there are. With one that you click, it ties qBittorrent to that one first.
 // A quiet look happens by itself every five seconds. You only notice it when something changed.
@@ -28,7 +28,7 @@ async function look(card, isQuiet) {
   if (list.inert) return; // it's still busy with the last one
   if (!isQuiet) {
     list.inert = others.inert = true;
-    say(message, "One moment...");
+    loading(message, "Loading...");
   }
   if (card) notes.focus(); // your button is about to go. So the keyboard waits on the line that says how it went
   try {
@@ -60,7 +60,7 @@ async function look(card, isQuiet) {
 
 // The one thing you want to know: is it on, or what's wrong?
 function showNow(isOn, name, light) {
-  const note = isOn ? { title: `${name} is on`, words: "Your downloads only go through this one. When it's off, they wait." } : light?.note;
+  const note = isOn ? { title: `${name} is on`, words: "Your downloads only go through this VPN. When it's off, they wait." } : light?.note;
   now.className = isOn ? "good" : "note";
   now.hidden = !note;
   say(now.querySelector("h3"), note?.title);

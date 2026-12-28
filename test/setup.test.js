@@ -137,7 +137,7 @@ test("nobody made a key in qBittorrent yet: it says how, and then it finds that 
   const { state, words, steps, boxes } = (await find(ask)).qbittorrent;
   assert.equal(state, "key");
   assert.match(words, /it has no key yet/);
-  assert.match(steps.at(-1), /click Look again/);
+  assert.match(steps.at(-1), /click Refresh/);
   assert.deepEqual(boxes, []); // nothing to type
   world.setup.qbittorrent.keys = 1;
   assert.equal((await find(ask)).qbittorrent.state, "found");
@@ -151,7 +151,7 @@ test("qBittorrent doesn't answer: is it closed, or is its web page off? Its file
   assert.match(off.words, /its web page is off/);
   assert.match(off.steps.join(" "), /check the box next to Web User Interface/);
   world.setup.qbittorrent.isOff = false;
-  assert.match((await find(ask)).qbittorrent.words, /^It doesn't answer\. Open it on your PC\..* After that, click Look again at the bottom\./);
+  assert.match((await find(ask)).qbittorrent.words, /^It doesn't answer\. Open it on your PC\..* After that, click Refresh at the bottom\./);
 });
 
 test("your qBittorrent lives in a VPN box: the file on your PC is about another one, so you type its key", async (t) => {
@@ -178,7 +178,7 @@ test("an address that sends you on, like http to https: there an Add comes in as
   assert.deepEqual((await openSettings(folder)).apps, []);
 
   const radarr = { name: "Radarr", type: "radarr", address, key: "pretend-key" };
-  await assert.rejects(addMovie(radarr, 653), /Is its address right/);
+  await assert.rejects(addMovie(radarr, 653), /check its address/);
   assert.equal(world.list.length, 0);
 });
 
@@ -212,7 +212,7 @@ test("no internet: plain words for a search, for the seasons and for an Add", as
     const message = "Search for 'phantom' failed. Invalid response received from SkyHook. Connection refused (skyhook.sonarr.tv:443)";
     return Response.json({ message }, { status: 503 });
   });
-  const words = (app) => `${app} can't look up titles right now. Is your internet on? If it is, try again later.`;
+  const words = (app) => `${app} can't look up titles right now. Check your internet connection, or try again later.`;
   assert.equal((await ask("/api/search?q=phantom")).answer.error, `${words("Radarr")} ${words("Sonarr")}`);
   assert.equal((await ask("/api/seasons?show=76479")).answer.error, words("Sonarr"));
   assert.equal((await ask("/api/add", { kind: "movie", number: 653 })).answer.error, words("Radarr"));
@@ -228,7 +228,7 @@ test("a Jellyfin that nobody has set up answers without a key: it says where to 
   const found = await findApps({}, async (app) => saved.push(app), pc);
   const { state, words } = found.find((app) => app.type === "jellyfin");
   assert.equal(state, "new");
-  assert.match(words, /nobody has set it up yet\. Open Jellyfin in your browser/);
+  assert.match(words, /not set up yet\. Open Jellyfin in your browser/);
   assert.deepEqual(saved, []);
 });
 
@@ -238,9 +238,9 @@ test("closed, taken by something else, or not there at all: each gets its own se
   world.moods.sonarr = "rubbish";
   world.moods.jellyfin = "closed";
   const found = await find(ask);
-  assert.match(found.radarr.words, /^It doesn't answer\. .*give it two minutes\..* After that, click Look again at the bottom\. Did its address change\? Then click Change/);
-  assert.match(found.sonarr.words, new RegExp(`^Something answers at ${world.addresses.sonarr}, but not the way Sonarr does`));
-  assert.match(found.jellyfin.words, /^I can't find it on this PC/);
+  assert.match(found.radarr.words, /^It doesn't answer\. .*give it two minutes\..* After that, click Refresh at the bottom\. If its address changed, click Change/);
+  assert.match(found.sonarr.words, new RegExp(`^Something answers at ${world.addresses.sonarr}, but it doesn't look like Sonarr`));
+  assert.match(found.jellyfin.words, /^Not found on this PC/);
   assert.equal(found.prowlarr.state, "found");
 });
 
@@ -248,7 +248,7 @@ test("Radarr got a new key: it's in its own file, so nobody has to type it. For 
   const { ask } = await startAll(t, { key: "an-old-key" });
   const found = await find(ask);
   assert.deepEqual([found.radarr.state, found.qbittorrent.state], ["found", "found"]);
-  assert.match(found.jellyfin.words, /it doesn't take my key anymore\. Sign in here once/);
+  assert.match(found.jellyfin.words, /it doesn't accept the saved key anymore\. Sign in here once/);
   assert.deepEqual(found.jellyfin.boxes, ["user", "password"]);
 });
 
@@ -273,9 +273,9 @@ test("behind the quiet button: another way for whoever has it on another PC, or 
   ]);
 
   // Each way has the words that go with its boxes. And one that works already doesn't sound like a job.
-  assert.match(found.radarr.ways[0].words, /^It works, so you can leave this\. .* After that, I need its key\.$/);
-  assert.equal(found.sonarr.ways[0].words, "Fill in its address. After that, I need its key.");
-  assert.match(jellyfin.ways[0].words, /^First its address\. .* Sign in here once with your Jellyfin name and password/);
+  assert.match(found.radarr.ways[0].words, /^It works, so you can leave this\. .* After that, its key\.$/);
+  assert.equal(found.sonarr.ways[0].words, "Enter its address. After that, its key.");
+  assert.match(jellyfin.ways[0].words, /^First, its address\. .* Sign in here once with your Jellyfin name and password/);
   assert.match(jellyfin.ways[1].words, /^Make a key in Jellyfin yourself, and paste it here\./);
 });
 
@@ -322,7 +322,7 @@ test("your Jellyfin name and password get it a key of its own. After that it's s
 test("Jellyfin says no: is it your password, or is it an account that may not make keys?", async (t) => {
   const { folder, signIn, tryPass } = await startJellyfin(t);
   assert.match((await signIn(you.name, "a typo")).error, /^Jellyfin doesn't know that name and password/);
-  assert.match((await signIn(" ", you.password)).error, /^Fill in your Jellyfin name/);
+  assert.match((await signIn(" ", you.password)).error, /^Enter your Jellyfin name/);
   assert.match((await signIn("kid", "")).error, /^That account can't make keys/);
   assert.equal(await tryPass("kids-pass"), 401); // signed out again, also when it went wrong
   assert.deepEqual((await openSettings(folder)).apps, []);

@@ -35,22 +35,22 @@ function draw(now) {
 // None of them here yet? Then Windows can be waiting for your Yes. After that it's only downloads, and those can be slow.
 const meanwhile = ({ words = "" } = {}) =>
   /^[1-9]/.test(words)
-    ? "One of them can take much longer than the others. Leave couchstack open, and use your PC for something else."
-    : "Nothing seems to happen? Windows can hide its question behind a flashing shield in the taskbar. Click that, and then Yes.";
+    ? "Some steps take much longer than others. Leave Couchstack open. You can keep using your PC."
+    : "If nothing seems to happen, look for a flashing shield in the taskbar. Click it, then click Yes.";
 
 // The line at the top, what it says below that, and which parts of the page you see.
 function describe({ can, missing, known, busy, steps }) {
   const done = steps.filter((step) => step.state === "done").length;
   if (busy) return [`Setting it all up. ${done} of ${steps.length} done.`, done ? "" : meanwhile(steps[0]), list];
-  if (steps.length > done) return [`Not finished yet. ${done} of ${steps.length} done.`, "Start with the first problem, and do what it says. Then try again, with the same name, password and drive. What's done stays done.", list, retry];
-  if (steps.length && !missing.length) return ["All five are set up and connected", "A few steps left for you. Prowlarr and Jellyfin ask for the name and password you created.", left, old];
+  if (steps.length > done) return [`Not finished yet. ${done} of ${steps.length} done.`, "Fix the first problem, then try again with the same name, password and drive. Finished steps are kept.", list, retry];
+  if (steps.length && !missing.length) return ["All five are set up and connected", "A few steps are left. Prowlarr and Jellyfin ask for the name and password you created.", left, old];
   if (!can) return ["This only works on Windows", ""];
-  if (!missing.length) return ["You have all five already", "The page Apps says what each one needs. Did it stop halfway last time? Then click It stopped halfway, and use the same name, password and drive.", ready];
+  if (!missing.length) return ["You have all five already", "Apps shows what each one needs. If setup stopped halfway last time, click It stopped halfway and use the same name, password and drive.", ready];
   const here = five.filter((name) => !missing.includes(name));
   const inWords = (names) => new Intl.ListFormat("en").format(names); // Radarr, Sonarr, and Jellyfin
   const words = [
-    here.length && `You have ${inWords(here)} already, so this only gets the others. Do yours have a password? That one stays.`,
-    known.length && `I can't reach ${inWords(known)} anymore. Uninstalled? Then go on. Only closed, in Docker for example? Then open that first, or you get a second one.`,
+    here.length && `You have ${inWords(here)} already, so this only installs the others. Existing passwords stay the same.`,
+    known.length && `Can't reach ${inWords(known)} anymore. If ${known.length === 1 ? "it's" : "they're"} uninstalled, continue. If not, open ${known.length === 1 ? "it" : "them"} first, for example in Docker, or you'll get a second one.`,
   ];
   return ["Set it all up for me", words.filter(Boolean).join(" "), form];
 }
@@ -90,7 +90,7 @@ form.addEventListener("submit", async (event) => {
   const button = event.submitter;
   const problemLine = form.querySelector(".problem");
   button.disabled = true; // straight away, so pressing Enter twice starts it once
-  button.textContent = "One moment...";
+  button.textContent = "Loading...";
   say(problemLine, "");
   try {
     await look(Object.fromEntries(new FormData(form)));
@@ -108,7 +108,7 @@ form.addEventListener("submit", async (event) => {
 for (const button of [retry, halfway]) {
   button.addEventListener("click", () => {
     title.textContent = "Run setup again";
-    say(message, "Use the same name, password and drive as last time. What's done stays done.");
+    say(message, "Use the same name, password and drive as last time. Finished steps are kept.");
     form.querySelector("#login h3").textContent = "Enter the name and password you created here last time.";
     show(form);
     form.querySelector("input:invalid").focus(); // on to the first box that's still empty

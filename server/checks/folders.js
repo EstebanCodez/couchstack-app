@@ -43,21 +43,21 @@ export function gone(app, folder) {
     why: "Nearly always the drive isn't plugged in, or the folder was renamed. Until it's back, what's in it won't play.",
     open: app,
     steps: [
-      "Is it on a drive that you plug in? Plug it in. It needs the same letter as before.",
-      "Did you move the folder, or give it another name? In File Explorer, put it back the way it was.",
+      "If it's on an external drive, plug it in. It needs the same letter as before.",
+      "If you moved or renamed the folder, put it back the way it was in File Explorer.",
       "Press Check again.",
     ],
-    more: { title: "Does it have to stay in its new place?", steps: newPlace(app) },
+    more: { title: "If it has to stay in its new place", steps: newPlace(app) },
   };
 }
 
 // A new folder on the list isn't enough. Every movie and show remembers its own place, and Jellyfin has a list too.
 const newPlace = (app) => [
   `In ${app.name}, open Settings > Media Management, click Add Root Folder and pick the new place.`,
-  "Do you have movies or shows in another folder that's fine? Then don't use Select All in the next steps. Select only the ones that were in the old folder.",
+  "If you also have movies or shows in a folder that works, don't use Select All in the next steps. Select only the ones that were in the old folder.",
   `Open ${app.type === "radarr" ? "Movies and click Edit Movies" : "Series and click Select Series"}. Click Select All, then Edit at the bottom, and pick the new Root Folder. When it asks about the files, click "No, I'll Move the Files Myself".`,
-  ...(app.type === "radarr" ? ["Open Movies > Collections. Is there anything on it? Click Select All, pick the new Root Folder at the bottom, and click Update Selected."] : []),
-  "Is the old folder still on that list under Settings > Media Management? Click the X next to it.",
+  ...(app.type === "radarr" ? ["Open Movies > Collections. If there's anything on it, click Select All, pick the new Root Folder at the bottom, and click Update Selected."] : []),
+  "If the old folder is still on that list under Settings > Media Management, click the X next to it.",
   "In Jellyfin, open Dashboard > Libraries. Click the three dots on the library, then Manage library. Add the new folder, and take the old one off.",
 ];
 
@@ -94,10 +94,10 @@ function inOneDrive(app, all, jellyfin) {
     const makes = `This makes the folder ${newHome(app, all)}, and tells ${app.name} and Jellyfin about it.`;
     const stays = `The ones you have stay in OneDrive${app.type === "sonarr" ? ", with their new episodes" : ""}.`;
     const more = {
-      title: `Want to be sure the ${things} you have keep playing?`,
+      title: `Make sure the ${things} you have keep playing`,
       steps: [
         `In File Explorer, right-click the folder with your ${things}, and pick Properties. Size is all of them. Size on disk is what's on your PC now.`,
-        "Do you have room for the difference, and 20 GB on top? Then right-click that folder again, and pick Always keep on this device.",
+        "If you have room for the difference, plus 20 GB, right-click that folder again and pick Always keep on this device.",
       ],
     };
     return { ...card, button: "Use a new folder", says: `${makes} New ${things} you add here go there. ${stays}`, more };
@@ -118,8 +118,8 @@ function inOneDrive(app, all, jellyfin) {
 // Windows can throw away its own leftovers. That only makes room on its own drive.
 const cleanUp = [
   "Press Open Storage, below these steps. That's a page in Windows.",
-  "Click Temporary files, and wait for the list. Don't see it? Click Show more categories first.",
-  "Is Downloads checked? Uncheck it, because that's the Windows folder with your own files. Do you still want something from the Recycle Bin? Uncheck that too.",
+  "Click Temporary files, and wait for the list. If you don't see it, click Show more categories first.",
+  "Make sure Downloads is unchecked, because that's the folder with your own files. If you still want something from the Recycle Bin, uncheck that too.",
   "Click Remove files. Then come back here, and press Check again.",
 ];
 
@@ -128,14 +128,14 @@ export function nearlyFull(app, folder, all) {
   const canCleanUp = isOnThisPC(app) && /^c:/i.test(folder.path);
   return {
     wrong: howFull(folder),
-    why: `What you have still plays, but something new may not fit. Make ${Math.ceil((enough - folder.freeSpace) / GB)} GB of room, and a movie of two hours fits again. Did Add ask for more? Then go by that number.`,
+    why: `What you have still plays, but something new may not fit. Free up ${Math.ceil((enough - folder.freeSpace) / GB)} GB to fit a two-hour movie. If Add asked for more, use that number.`,
     open: canCleanUp ? { name: "Storage", address: "ms-settings:storagesense" } : undefined, // that's Windows' own name for that page
     steps: [
       ...(canCleanUp ? cleanUp : []),
-      `${canCleanUp ? "Not enough? " : ""}Open Library, at the top of this page, and pick Biggest first. Click something you've seen, and then Remove.`,
+      `${canCleanUp ? "If that's not enough: " : ""}Open Library, at the top of this page, and pick Biggest first. Click something you've seen, and then Remove.`,
     ],
     more: {
-      title: "Do you delete things in Radarr and Sonarr yourself?",
+      title: "If you delete things in Radarr and Sonarr yourself",
       steps: [
         "Then the download in qBittorrent stays, and you don't get the room back.",
         "Open Library, at the top of this page, click Seeding, and let it stop after a week. From then on, Radarr and Sonarr clean up there. Your library keeps its movies.",
@@ -160,7 +160,7 @@ export const drives = {
     const drive = driveOf(names.find((one) => `${save_path}/`.startsWith(one.remotePath))?.localPath ?? save_path);
     const other = homes.find((home) => driveOf(home) !== drive);
     if (!other) return null;
-    if ([drive, driveOf(other)].some((one) => !one || one.startsWith("/"))) throw new Problem(`I can't see which drive ${save_path} is on.`);
+    if ([drive, driveOf(other)].some((one) => !one || one.startsWith("/"))) throw new Problem(`Can't tell which drive ${save_path} is on.`);
     const theirs = [...new Set(homes.map(driveOf))].join(" and ");
 
     // Movies on one drive and shows on another? Then moving the downloads only turns it around.
@@ -168,14 +168,14 @@ export const drives = {
       return {
         later: true,
         wrong: `Your movies and shows are on more than one drive: ${theirs}.`,
-        why: `Downloads land on drive ${drive}. So whatever goes to another one gets copied, and while you share it, it takes up its space twice.`,
-        steps: ["Is there room for all of it on one drive? Then keep everything together there.", "No room? Then leave it like this. It works, it only costs some space."],
+        why: `Downloads land on drive ${drive}. Files that go to another drive get copied, and take up space twice while you share them with others.`,
+        steps: ["If everything fits on one drive, keep it together there.", "If it doesn't fit, you can leave it like this. It works, but takes extra space."],
       };
     }
     return {
       later: true,
       wrong: `Downloads land on drive ${drive}, and your ${[radarr && "movies", sonarr && "shows"].filter(Boolean).join(" and ")} are on drive ${theirs}.`,
-      why: "So everything gets copied from one drive to the other. While you share it, it takes up its space twice.",
+      why: "Everything gets copied from one drive to the other, and takes up space twice while you share it with others.",
       open: qbittorrent,
       steps: ["In qBittorrent, open Tools > Options > Downloads.", `Scroll down to Default Save Path. Pick a folder on drive ${driveOf(other)}, but not one with movies or shows in it.`],
     };

@@ -6,7 +6,9 @@ const list = document.querySelector("#phones");
 const add = document.querySelector("#add");
 const message = document.querySelector("#message");
 const scan = document.querySelector("#scan");
-const codes = document.querySelector("#codes");
+const codes = scan.querySelector(".codes");
+const open = document.querySelector("#open");
+const reopen = document.querySelector("#reopen");
 const allow = document.querySelector("#allow");
 const away = document.querySelector("#away");
 
@@ -15,6 +17,7 @@ add.addEventListener("click", async () => {
   message.textContent = "";
   try {
     codes.replaceChildren(...(await ask("/api/phones/add", {})).map(makeCode));
+    reopen.hidden = true;
     scan.hidden = false;
     scan.querySelector("h2").focus(); // so somebody who can't see the page hears that there's something new
     look();
@@ -22,6 +25,19 @@ add.addEventListener("click", async () => {
     message.textContent = problem.message;
   }
   add.disabled = false;
+});
+
+// For a phone that's paired already, and that you closed the page on.
+open.addEventListener("click", async () => {
+  message.textContent = "";
+  try {
+    reopen.querySelector(".codes").replaceChildren(...(await ask("/api/phones/open", {})).map(makeCode));
+    scan.hidden = true;
+    reopen.hidden = false;
+    reopen.querySelector("h2").focus();
+  } catch (problem) {
+    message.textContent = problem.message;
+  }
 });
 
 // Draws the list. While there's a code on the screen, it also looks every two seconds if a phone used it.
@@ -32,6 +48,8 @@ async function look() {
   const names = JSON.stringify(now.list); // the same as last time? Then leave the list alone. Somebody may be pressing a button in it
   if (names !== last) list.replaceChildren(...now.list.map(makeRow));
   last = names;
+  open.hidden = !now.list.length;
+  if (open.hidden) reopen.hidden = true; // the last phone is gone
   away.address.defaultValue = now.away; // it's there until you type in the box yourself
 
   if (now.waiting && !allow.open) {
@@ -61,9 +79,10 @@ away.addEventListener("submit", async (event) => {
   const line = away.querySelector("p");
   try {
     await ask("/api/phones/away", { address: away.address.value });
+    reopen.hidden = true; // those codes still have the old address in them
     line.textContent = away.address.value.trim()
       ? "Saved. Now add your phone again, with the Tailscale code."
-      : "No address saved. Your phone only works at home.";
+      : "No address saved. Your phone only connects at home.";
   } catch (problem) {
     line.textContent = problem.message;
   }
@@ -77,8 +96,8 @@ function makeRow(phone) {
   row.querySelector("button").addEventListener("click", async () => {
     await ask("/api/phones/remove", { id: phone.id });
     await look();
-    const twice = "Did you add that phone twice? Then remove the other one too.";
-    message.textContent = list.children.length ? `${phone.name} is off the list. ${twice}` : `${phone.name} can't get in anymore.`;
+    const twice = "If you added that phone twice, remove the other one too.";
+    message.textContent = list.children.length ? `${phone.name} was removed. ${twice}` : `${phone.name} can't connect anymore.`;
     message.focus(); // the button you pressed is gone. So the keyboard goes to the line that says how it went
   });
   return row;

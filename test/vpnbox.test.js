@@ -105,7 +105,7 @@ test("on the page: six lights, one note, and the movie says it's paused", async 
   const { answer } = await ask("/api/status");
   assert.deepEqual(answer.lights.map((light) => light.name), ["Radarr", "Sonarr", "Prowlarr", "qBittorrent", "Jellyfin", "VPN off"]);
   assert.equal(answer.notes.length, 1);
-  assert.equal(answer.asked[0].words, "Paused at 40%. It waits for the VPN.");
+  assert.equal(answer.asked[0].words, "Paused at 40%. Waiting for your VPN.");
 });
 
 test("the box doesn't answer: red right away, not after the next look", async (t) => {

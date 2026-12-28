@@ -102,7 +102,7 @@ function askFirst(isAsking) {
   part("#look").hidden = isAsking;
   part("#sure").hidden = !isAsking;
   if (!isAsking) return;
-  say(part("#more"), `Delete this and free up ${shown.size}? Want it back later? Then it has to download again.`);
+  say(part("#more"), `Delete ${nameOf(shown)} and free up ${shown.size}? If you want to watch it later, you have to add it again.`);
   part("#no").focus(); // so an Enter too many deletes nothing
 }
 
@@ -125,7 +125,7 @@ part("#yes").addEventListener("click", async () => {
     say(part(".problem"), problem.message);
   }
   yes.disabled = no.disabled = x.disabled = false;
-  yes.textContent = "Delete it";
+  yes.textContent = "Delete";
   if (!part(".problem").hidden) return yes.focus();
   box.close();
   items = items.filter((item) => item !== shown); // you see it go right away. The rest of the list can take a while

@@ -11,7 +11,7 @@ const files = [
   "plex-sans.woff2",
   "index.html", "pair.html", "style.css", "icon.svg", "icon.png", "couchstack.webmanifest",
   "page.js", "ask.js", "search.js", "seasons.js", "asked.js", "newer.js", "pair.js", "theme.js",
-  "library.html", "library.js", "menu.js", "seeding.js",
+  "library.html", "library.js", "menu.js", "seeding.js", "keep.js",
 ];
 const twoMinutes = 2 * 60 * 1000;
 const halfAYear = 180 * 24 * 60 * 60 * 1000;
@@ -68,6 +68,13 @@ export function makePhoneDoor({ jobs, phones, save, homes = homeAddresses, port 
     }));
   }
 
+  // You closed the page on a phone that's paired already? The same addresses, without a code in them. So these keep working.
+  async function reopen() {
+    if (!phones.list.length) throw new Problem("No phone is paired yet. Click Add a phone first.");
+    await open();
+    return Promise.all(places().map(async ({ name, home }) => ({ name, link: home, picture: await draw(home) })));
+  }
+
   // 2. On the phone, you tap "Pair this phone". It hands in the code and gets a pass of its own.
   function pair({ res, body }) {
     if (!ticket || body.code !== ticket) {
@@ -84,12 +91,12 @@ export function makePhoneDoor({ jobs, phones, save, homes = homeAddresses, port 
   function amIIn({ req }) {
     if (isOnList(req)) return { allowed: true };
     if (waiting && printFrom(req) === waiting) return { allowed: false };
-    throw new Problem("Your PC said no, or nobody clicked Yes in time. Make a new code there, and scan that one.", 401);
+    throw new Problem("Pairing was declined, or nobody clicked Yes in time. Make a new code on your PC and scan it.", 401);
   }
 
   // 4. On the PC, you click Yes or No.
   async function answer({ body }) {
-    if (!waiting) throw new Problem("That phone is gone. Add it again.");
+    if (!waiting) throw new Problem("That phone isn't waiting anymore. Add it again.");
     const print = waiting;
     waiting = null;
     if (!body.yes) return;
@@ -122,7 +129,7 @@ export function makePhoneDoor({ jobs, phones, save, homes = homeAddresses, port 
     door.listen(port, "0.0.0.0"); // not 127.0.0.1, because your home network has to reach this one
     await once(door, "listening").catch((error) => {
       if (!["EADDRINUSE", "EACCES"].includes(error.code)) throw error;
-      throw new Problem(`Port ${port} is taken. Is couchstack open twice, or does another program use it? Close that one, or restart your PC.`);
+      throw new Problem(`Port ${port} is taken. Couchstack may be open twice, or another program uses it. Close that one, or restart your PC.`);
     });
   }
 
@@ -159,6 +166,7 @@ export function makePhoneDoor({ jobs, phones, save, homes = homeAddresses, port 
         };
       },
       "POST /api/phones/add": offer,
+      "POST /api/phones/open": reopen,
       "POST /api/phones/answer": answer,
       "POST /api/phones/remove": remove,
       "POST /api/phones/away": setAway,

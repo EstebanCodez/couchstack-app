@@ -30,7 +30,7 @@
     <h2>VPN</h2>
     <section>
       <h3>Why you need one</h3>
-      <p>A download comes in small pieces, from strangers who have the same movie. Without a VPN, all of them can see your home's internet address. With a VPN, they see the VPN's address, and not yours.</p>
+      <p>Downloads come in small pieces from strangers who have the same movie. Without a VPN, they can all see your home's internet address. With a VPN, they only see the VPN's address.</p>
     </section>
     <div id="notes" role="status" tabindex="-1">
       <p id="message"></p>
@@ -41,26 +41,26 @@
     </div>
     <div id="cards" class="buttons"></div>
     <div class="buttons">
-      <button id="again" class="quiet">Look again</button>
+      <button id="again" class="quiet">Refresh</button>
     </div>
     <details id="others" hidden>
       <summary>Use another VPN</summary>
-      <p>These are on right now too. Only click one if you want to switch.</p>
+      <p>These are also on right now. Click one to switch.</p>
       <div class="buttons"></div>
     </details>
     <details id="help">
-      <summary>Is your VPN on, but not here?</summary>
-      <p>Some VPNs look the same to me as your own internet. Put VPN in its name, and I can tell. You do this once.</p>
+      <summary>If your VPN is on but not listed</summary>
+      <p>Some VPN adapters aren't detected automatically. Rename the adapter to include "VPN" so Couchstack can recognize it. You only do this once.</p>
       <ol>
         <li>In qBittorrent, click File, then Exit.</li>
-        <li>Turn your VPN off, the way you always do that.</li>
-        <li>Press the Windows key and R together, type ncpa.cpl, and press Enter. You see everything that this PC can connect with.</li>
-        <li>Find the one of your VPN. It often has the name of the company. Not sure which one it is? Then stop here, and don't rename your Wi-Fi or Ethernet.</li>
+        <li>Turn off your VPN.</li>
+        <li>Press the Windows key and R together, type ncpa.cpl, and press Enter. This shows all network adapters on this PC.</li>
+        <li>Find your VPN's adapter. It often has the company's name. If you're not sure which one it is, stop here. Don't rename your Wi-Fi or Ethernet.</li>
         <li>Right-click it, click Rename, put VPN in the name, and press Enter.</li>
-        <li>Turn your VPN on, and open qBittorrent. Then come back here, and press Look again.</li>
+        <li>Turn on your VPN and open qBittorrent. Then come back here and press Refresh.</li>
       </ol>
     </details>
-    <p class="soft">Does your VPN's own program have a kill switch? Turn that on too. It cuts your internet if the VPN drops, as a second layer of protection.</p>
+    <p class="soft">If your VPN's program has a kill switch, turn that on too. It cuts your internet if the VPN drops, as a second layer of protection.</p>
   </main>
 </body>
 </html>

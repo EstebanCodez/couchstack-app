@@ -1,5 +1,5 @@
 // The first screen you see: which apps are on this PC, and what does each one still need?
-import { ask, copy, say } from "./ask.js";
+import { ask, copy, loading, say } from "./ask.js";
 import "./newer.js";
 
 const list = document.querySelector("#apps");
@@ -11,10 +11,10 @@ const next = document.querySelector("#next");
 async function look(event) {
   const button = event?.target ?? again;
   const place = [...list.children].indexOf(button.closest("li")); // which row it's in
-  button.textContent = "Looking..."; // the message is all the way at the top, so you can miss that one
+  button.textContent = "Refreshing..."; // the message is all the way at the top, so you can miss that one
   again.disabled = true;
   list.inert = true; // most rows get made again, so don't type in them now
-  message.textContent = "Looking on this PC...";
+  loading(message, "Scanning this PC...");
   try {
     const apps = await ask("/api/find", {});
     const rows = [...list.children];
@@ -24,7 +24,7 @@ async function look(event) {
   } catch (problem) {
     message.textContent = problem.message;
   }
-  button.textContent = "Look again";
+  button.textContent = "Refresh";
   again.hidden = false;
   again.disabled = false;
   list.inert = false;
@@ -138,9 +138,9 @@ function count() {
   missing.hidden = !next.hidden || !list.querySelector(".missing, .closed, .new"); // one you uninstalled counts as closed
   missing.querySelector("a").classList.toggle("quiet", ready > 0); // with one app you can go on, so it doesn't have to shout
   if (ready === 5) message.textContent = ""; // the green lights say it
-  else if (ready && sessionStorage.halfway) message.textContent = "Not everything is set up yet. Did the last page ask you to connect an app here? Do that first. Then click the Finish setup button at the bottom.";
-  else if (ready) message.textContent = `${ready} of 5 are ready. Don't use one of them? That's fine.`;
-  else message.textContent = "None of them is ready yet. Each one says what it needs.";
+  else if (ready && sessionStorage.halfway) message.textContent = "Setup isn't finished yet. If the last page asked you to connect an app here, do that first. Then click Finish setup at the bottom.";
+  else if (ready) message.textContent = `${ready} of 5 are ready. You can skip any you don't use.`;
+  else message.textContent = "None of them are ready yet. Each one shows what it needs.";
 }
 
 again.addEventListener("click", look);

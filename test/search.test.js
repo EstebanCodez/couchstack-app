@@ -45,7 +45,7 @@ test("Radarr closed: shows still come up, and it says who is missing", async (t)
   world.moods.radarr = "closed";
   const reply = await ask("/api/search?q=phantom");
   assert.deepEqual(titles(reply), ["The Phantom Empire"]);
-  assert.match(reply.answer.problems[0], /^Radarr doesn't answer\. .* give it two minutes\. Still the same\? Restart your PC/);
+  assert.match(reply.answer.problems[0], /^Radarr doesn't answer\. .* give it two minutes\. If that doesn't help, restart your PC/);
 });
 
 test("both closed: one clear answer about both", async (t) => {
@@ -81,7 +81,7 @@ test("rubbish from an app doesn't break anything", async (t) => {
   const { ask, world } = await startAll(t);
   world.moods.radarr = "rubbish";
   const { answer } = await ask("/api/search?q=phantom");
-  assert.match(answer.problems[0], /something strange/);
+  assert.match(answer.problems[0], /unexpected answer/);
   world.moods = {};
   assert.equal((await ask("/api/search?q=phantom")).answer.problems.length, 0);
 });

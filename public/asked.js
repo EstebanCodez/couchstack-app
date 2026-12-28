@@ -12,7 +12,7 @@ export async function refresh() {
   try {
     draw(await ask("/api/status", null, 15), mine);
   } catch (problem) {
-    draw({ lights: [], notes: [{ title: "Nothing works right now", words: problem.message }], asked: null }, mine);
+    draw({ lights: [], notes: [{ title: "Can't load your downloads", words: problem.message }], asked: null }, mine);
   }
 }
 

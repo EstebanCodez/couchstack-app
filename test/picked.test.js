@@ -29,7 +29,7 @@ test("a smaller one that you picked goes in, also when Radarr doesn't like it", 
   const { pick, finish, row, mine } = await begin(t, { stage: "here" });
   await pick("SMALLER");
   Object.assign(mine.other, { stage: "moving", percent: 100, state: "importPending", said: "Not an upgrade for existing movie file. Existing quality: WEBDL-1080p. New Quality Bluray-720p." });
-  assert.equal((await row()).words, "You can watch it. The copy that you picked is on its way.", "not something about a copy that's no better");
+  assert.equal((await row()).words, "Ready to watch. The copy you picked is downloading.", "not something about a copy that's no better");
   await finish();
   assert.equal((await row()).words, "Ready.");
   assert.equal(mine.other, undefined);
@@ -85,14 +85,14 @@ test("a copy that you had before isn't in Sonarr's queue. You still see it come 
   await pick("SMALL", pioneer);
   mine.other.percent = 40;
   const row = async () => (await ask("/api/status")).answer.asked.find((one) => one.kind === "show");
-  assert.match((await row()).words, /^You can watch it\. About the other copy: Downloading, 40%\./);
+  assert.match((await row()).words, /^Ready to watch\. Other copy: Downloading, 40%\./);
   world.vpn = false;
-  assert.match((await row()).words, /Paused at 40%\. It waits for the VPN\.$/);
+  assert.match((await row()).words, /Paused at 40%\. Waiting for your VPN\.$/);
   world.vpn = true;
   await finish();
   assert.equal(mine.lines, undefined, "it isn't all in yet");
   mine.other.percent = 100;
-  assert.equal((await row()).words, "You can watch it. The copy that you picked is on its way.");
+  assert.equal((await row()).words, "Ready to watch. The copy you picked is downloading.");
   await finish();
   assert.equal(mine.lines, 720);
   assert.equal((await row()).words, "Ready.");
@@ -153,7 +153,7 @@ test("Sonarr is still putting a big season in: we don't ask for it twice", async
   assert.equal(mine.lines, 720, "and those seven times don't count as a try");
 });
 
-test("couchstack starts again while a season that you had before comes in: you still see how far it is", async (t) => {
+test("Couchstack starts again while a season that you had before comes in: you still see how far it is", async (t) => {
   const { world, pick, ask, restart } = await begin(t);
   const mine = addShow(world, { stage: "here" });
   world.hadBefore = true;
@@ -162,7 +162,7 @@ test("couchstack starts again while a season that you had before comes in: you s
   await restart();
   await new Promise((done) => setTimeout(done, 100));
   const row = async () => (await ask("/api/status")).answer.asked.find((one) => one.kind === "show").words;
-  assert.match(await row(), /About the other copy: Downloading, 40%/);
+  assert.match(await row(), /Other copy: Downloading, 40%/);
   delete mine.other;
   await restart();
   await new Promise((done) => setTimeout(done, 100));

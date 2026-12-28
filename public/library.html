@@ -38,7 +38,7 @@
       </select>
       <button id="seeding" class="quiet" hidden>Seeding</button>
     </div>
-    <p id="message" role="status" tabindex="-1">One moment...</p>
+    <p id="message" role="status" tabindex="-1"><span class="busy">Loading...</span></p>
     <div id="notes" role="status"></div>
     <ul id="covers"></ul>
   </main>
@@ -54,16 +54,16 @@
       <button id="remove" class="quiet">Remove</button>
     </div>
     <div id="sure" class="buttons" hidden>
-      <button id="yes">Delete it</button>
-      <button id="no" class="quiet" aria-describedby="more">Keep it</button>
+      <button id="yes" class="danger">Delete</button>
+      <button id="no" class="quiet" aria-describedby="more">Cancel</button>
     </div>
     <button class="close quiet" aria-label="Close">&times;</button>
   </dialog>
 
   <dialog id="share" aria-labelledby="share-title">
     <h2 id="share-title">Seeding</h2>
-    <p>You get a download in pieces from other people. Seeding is giving pieces back.</p>
-    <p id="now" role="status">One moment...</p>
+    <p>Downloads come in pieces from other people. Seeding means uploading pieces to others.</p>
+    <p id="now" role="status"><span class="busy">Loading...</span></p>
     <div id="choices" hidden>
       <label for="stop">Stop seeding</label>
       <div class="pick">
@@ -72,13 +72,13 @@
           <option value="week">After a week</option>
           <option value="twoWeeks">After two weeks</option>
           <option value="month">After a month</option>
-          <option value="even">Once I gave back as much as I got</option>
+          <option value="even">Once uploads match downloads</option>
           <option value="never">Never</option>
-          <option value="own" hidden>What I set in qBittorrent</option>
+          <option value="own" hidden>Use qBittorrent's setting</option>
         </select>
         <button id="save" class="quiet">Save</button>
       </div>
-      <p id="rule">Downloads that shared enough already stop right away, and don't start again. Your movies stay in your library. Some private sites want you to share for longer, so look up their rule first.</p>
+      <p id="rule">Downloads that already reached this limit stop right away and don't start again. Your movies stay in your library. Some private sites require longer seeding, so check their rules first.</p>
       <p id="own-rules" hidden></p>
       <label class="tick"><input id="slow" type="checkbox"> Slow down while someone's watching in Jellyfin</label>
       <details id="who">

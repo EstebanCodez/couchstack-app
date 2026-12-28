@@ -33,7 +33,7 @@ export async function readStatus(stack, host) {
   const refused = [radarr, sonarr].flatMap((app, i) => {
     const { status, reason } = answers[i];
     if (status !== "rejected") return [];
-    return [{ title: `I can't get your list from ${app.name}`, words: reason.message }];
+    return [{ title: `Can't get your list from ${app.name}`, words: reason.message }];
   });
 
   const shown = asked.slice(0, most);
@@ -94,14 +94,14 @@ async function addLinks(items, jellyfin, host) {
     }
     return [];
   } catch (problem) {
-    return [{ title: "I can't look in Jellyfin", words: problem.message }];
+    return [{ title: "Can't check Jellyfin", words: problem.message }];
   }
 }
 
 // Something new can take Jellyfin a while. After an hour there's something else going on.
 function whyNot({ came, kind }) {
   const minutes = (Date.now() - new Date(came ?? 0)) / 60_000;
-  if (minutes < 60) return "It's here, but Jellyfin hasn't noticed it yet.";
+  if (minutes < 60) return "It's here, but Jellyfin hasn't found it yet.";
   const app = kind === "movie" ? "Radarr" : "Sonarr";
-  return `${app} has it, but Jellyfin doesn't show it. On your PC, press Tell Jellyfin next to it, and give it a few minutes. Did you delete it yourself? Then delete it in ${app} too, or it can download again.`;
+  return `${app} has it, but Jellyfin doesn't show it. On your PC, press Tell Jellyfin next to it, and give it a few minutes. If you deleted it yourself, delete it in ${app} too, or it can download again.`;
 }

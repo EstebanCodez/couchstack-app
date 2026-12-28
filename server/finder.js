@@ -164,7 +164,7 @@ export async function connectApp({ type, address, key = "", user, password }, sa
   const signsIn = type === "jellyfin" && user !== undefined; // no other app ever gets your password
   key = key.trim();
   if (!signsIn && !/^[\w-]+$/.test(key)) throw new Problem("That's not a key. It's one long word of letters and numbers.", 400);
-  if (signsIn && !user.trim()) throw new Problem(`Fill in your ${name} name first.`, 400);
+  if (signsIn && !user.trim()) throw new Problem(`Enter your ${name} name first.`, 400);
 
   // People copy whatever is in the address bar. The app lives at the start of that, or one or two words further.
   const { origin, pathname } = readAddress(address);

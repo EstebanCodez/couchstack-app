@@ -37,7 +37,7 @@ test("the second click of a double click doesn't count", async () => {
 test("a PC that's asleep doesn't keep your phone waiting", { timeout: 5000 }, async (t) => {
   const asleep = await makePC(t);
   const { ask } = await pageAt("192.168.1.20");
-  const lost = (problem) => problem.cause === "lost" && /Your PC isn't answering/.test(problem.message);
+  const lost = (problem) => problem.cause === "lost" && /Can't reach your PC/.test(problem.message);
   await assert.rejects(ask(asleep, null, 0.1), lost);
   await assert.rejects(ask(asleep, { number: 653 }, 0.1), lost);
 });

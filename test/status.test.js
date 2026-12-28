@@ -63,7 +63,7 @@ test("Jellyfin hasn't noticed it: say so, and offer to tell it", async (t) => {
   const { ask, world } = await startAll(t);
   nosferatu(world, { stage: "here", unseen: true });
   const [item] = (await ask("/api/status")).answer.asked;
-  assert.equal(item.words, "It's here, but Jellyfin hasn't noticed it yet.");
+  assert.equal(item.words, "It's here, but Jellyfin hasn't found it yet.");
   assert.equal(item.state, "unseen");
   await ask("/api/notice", {});
   assert.equal((await ask("/api/status")).answer.asked[0].state, "ready");
@@ -90,7 +90,7 @@ test("it came in hours ago, and Jellyfin doesn't show it: maybe you deleted it",
   const { ask, world } = await startAll(t);
   nosferatu(world, { stage: "here", unseen: true, came: minutesAgo(180) });
   const [item] = (await ask("/api/status")).answer.asked;
-  assert.match(item.words, /^Radarr has it, but Jellyfin doesn't show it\. .* Did you delete it yourself\? Then delete it in Radarr too/);
+  assert.match(item.words, /^Radarr has it, but Jellyfin doesn't show it\. .* If you deleted it yourself, delete it in Radarr too/);
   assert.equal(item.state, "unseen");
 });
 
@@ -255,7 +255,7 @@ test("VPN off: the light, the note and the movie all say so", async (t) => {
   const { answer } = await ask("/api/status");
   assert.equal(lights(answer)["VPN off"], "off");
   assert.equal(answer.notes[0].title, "Downloads are paused");
-  assert.equal(answer.asked[0].words, "Paused at 40%. It waits for the VPN.");
+  assert.equal(answer.asked[0].words, "Paused at 40%. Waiting for your VPN.");
 });
 
 test("the VPN is off, but it left its card behind: then it has no real address", async (t) => {
@@ -293,7 +293,7 @@ test("Radarr closed: red light, what to do, and your shows are still there", asy
   const { answer } = await ask("/api/status");
   assert.equal(lights(answer).Radarr, "off");
   assert.equal(answer.notes[0].title, "Radarr doesn't answer");
-  assert.match(answer.notes[0].words, /^Until it does, you can't add movies\. .* Restart your PC/); // and this one hasn't
+  assert.match(answer.notes[0].words, /^Until it does, you can't add movies\. .* restart your PC/); // and this one hasn't
   assert.equal(answer.asked.length, 1);
 });
 
@@ -303,9 +303,9 @@ test("open, but with a new key: green lights, and notes that say so", async (t) 
   assert.equal(lights(answer).Radarr, "on");
   assert.equal(lights(answer)["VPN, can't tell"], "unknown");
   assert.deepEqual(answer.notes.map((note) => note.title), [
-    "I can't ask qBittorrent about your VPN",
-    "I can't get your list from Radarr",
-    "I can't get your list from Sonarr",
+    "Can't check your VPN in qBittorrent",
+    "Can't get your list from Radarr",
+    "Can't get your list from Sonarr",
   ]);
   for (const note of answer.notes) assert.match(note.words, /the key is wrong/);
 });

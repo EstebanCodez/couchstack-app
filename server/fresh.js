@@ -51,7 +51,7 @@ export function makeFresh({ stack, save, pc }) {
   };
 
   async function begin({ name, password, drive }) {
-    if (busy) throw new Problem("It's busy already.", 400);
+    if (busy) throw new Problem("It's already running.", 400);
     if (!/^[a-z0-9]{3,20}$/i.test(name ?? "")) throw new Problem("Pick a name of 3 to 20 letters and numbers, without spaces or accents.", 400);
     if (!(password?.length >= 8)) throw new Problem("Make the password 8 letters or longer.", 400);
     busy = true; // before we wait for anything, so a second click finds it busy
@@ -61,11 +61,11 @@ export function makeFresh({ stack, save, pc }) {
       const missing = await findMissing();
       const doorOf = ({ type }) => pc.doorsOf(type)[0]; // the one it gets. qBittorrent's second door is only for a VPN box
       const taken = missing.find((app) => app.state === "strange" && app.address.endsWith(`:${doorOf(app)}`));
-      if (taken) throw new Problem(`Another program is in the way of ${taken.name}. It uses number ${doorOf(taken)} on this PC, and only one program can have that. Close what you don't need, also next to the clock, and try again. Still the same? Restart your PC first.`, 400);
+      if (taken) throw new Problem(`Another program is in the way of ${taken.name}. It uses number ${doorOf(taken)} on this PC, and only one program can have that. Close programs you don't need, also next to the clock, and try again. If that doesn't help, restart your PC first.`, 400);
       const places = placesOn(drive);
       await pc.makeFolders(places).catch((error) => {
         console.error(error);
-        throw new Problem(`Windows doesn't let me make folders on drive ${drive}. Is it full, or locked? Fix that, or pick another drive. Then try again.`, 400);
+        throw new Problem(`Couldn't make folders on drive ${drive}. It may be full or locked. Fix that or pick another drive, then try again.`, 400);
       });
       list = steps.map((step) => ({ name: step.name, state: "waiting" }));
       goDown({ stack, save, pc, missing, ours, noLogin, who: { name, password }, places });
@@ -96,7 +96,7 @@ export function makeFresh({ stack, save, pc }) {
 
 function wordsFor(error) {
   if (!(error instanceof Problem)) console.error(error); // a mistake in our own code, or Windows said no
-  if (error.what === "key") return "You had this one already, with a password of its own. Open Apps and connect it there. Then come back, and try again.";
+  if (error.what === "key") return "You already had this app, with its own password. Connect it under Apps, then come back and try again.";
   if (error.what === "closed") return "It isn't running. Open it, or restart the PC it's on. Then try again.";
   return error instanceof Problem ? error.message : ourFault;
 }
@@ -114,7 +114,7 @@ async function getPrograms({ pc, missing, ours, noLogin }, say) {
     noLogin.add(type);
   }
   const left = missing.filter((app) => !isHere(app)).map((app) => app.name);
-  if (left.length) throw new Problem(`I couldn't get ${inWords(left)}. A download can stop halfway, so try again first. Still the same? Check your internet, and the room on your C: drive. Then update App Installer in the Microsoft Store. Do you have it already, in another folder? Open it, and try again. Still nothing? Install it yourself, from its own website.`);
+  if (left.length) throw new Problem(`Couldn't install ${inWords(left)}. A download can stop halfway, so try again first. If that doesn't help, check your internet and the free space on your C: drive, and update App Installer in the Microsoft Store. If you already have one of these in another folder, open it and try again. You can also install them yourself, from their own websites.`);
 }
 
 const inWords = (names) => new Intl.ListFormat("en").format(names); // Radarr, Sonarr, and Jellyfin
@@ -142,7 +142,7 @@ async function wake(job, type, prepare = async () => {}) {
   await pc.open(type);
   if (await until(isUp, 90)) return app;
   if (app.state === "slow") throw new Problem("It's still starting. Give it a minute, then try again.");
-  if (app.state === "strange") throw new Problem(`Another program uses its number, ${new URL(app.address).port}, and only one can have that. Close what you don't need, also next to the clock, and try again. Did you give ${app.name} another number yourself? Then connect it under Apps.`);
+  if (app.state === "strange") throw new Problem(`Another program uses its number, ${new URL(app.address).port}, and only one can have that. Close programs you don't need, also next to the clock, and try again. If you gave ${app.name} another number yourself, connect it under Apps.`);
   throw new Problem(noAnswer[type] ?? "It doesn't answer. Open it yourself, or restart your PC. Then try again.");
 }
 
@@ -183,7 +183,7 @@ async function setUpThree(job, say, type, folder) {
       console.error(error.message);
     }
   };
-  if (!(await until(isDone, 60))) throw new Problem("Something keeps going wrong inside it. Restart your PC, then try again.");
+  if (!(await until(isDone, 60))) throw new Problem("It keeps running into a problem. Restart your PC, then try again.");
 }
 
 // Did you have the app already? Then its login and its folder stay, and you decide when it gets a newer version. Did we get
@@ -193,7 +193,7 @@ async function setUpOne(job, say, type, folder) {
   const isNew = noLogin.has(type);
   // Its key can come a second later. Did you have it already? Then one look is enough.
   const hasKey = async () => (await findOne(job, type)).state === "found" || (stack[type] && !isNew);
-  if (!(await until(hasKey, 30))) throw new Problem("It runs, but I can't read its key. Connect it under Apps.");
+  if (!(await until(hasKey, 30))) throw new Problem("It's running, but its key can't be read. Connect it under Apps.");
   const app = stack[type];
   const api = type === "prowlarr" ? "/api/v1" : "/api/v3";
   const screen = `${api}/config/host`; // Settings > General
@@ -249,8 +249,8 @@ async function setUpWatching(job) {
 }
 
 const oldJellyfin =
-  "It was on this PC before, and it still has the name and password from then. Fill those in under Apps, next to Jellyfin. " +
-  "Don't know them anymore? Uninstall Jellyfin. It asks if you want to keep its data folder, and then say No. After that, try again.";
+  "It was on this PC before, and still has that name and password. Enter them under Apps, next to Jellyfin. " +
+  "If you don't remember them, uninstall Jellyfin and click No when it asks to keep its data folder. Then try again.";
 
 // You had Jellyfin already, or Radarr or Sonarr? Then the folders in there are up to you. But does Jellyfin look where your
 // movies and shows land now? No answer from Radarr, or a folder that's gone? Then something else tells you about that.
@@ -285,9 +285,9 @@ async function pressTheButtons({ stack, ours }) {
     return stack.list.length < 5 || !left.length;
   };
   await until(goRound, 60);
-  if (stack.list.length < 5) throw new Problem("This one needs all five apps first. Did something go wrong above? Fix that, then try again.");
+  if (stack.list.length < 5) throw new Problem("This needs all five apps first. Fix any problem above, then try again.");
   // Is an app too old, for example? Then that's in why, with what you can do about it. The first one will do.
-  if (left.length) throw new Problem(`This didn't work yet: ${inWords(left.map((one) => one.name))}. ${left[0].why} "Setup" says more.`);
+  if (left.length) throw new Problem(`Not finished yet: ${inWords(left.map((one) => one.name))}. ${left[0].why} Open Setup for more.`);
 }
 
 // Some cards have no button, like the one about your VPN. And in an app you had already, your own choices stay. When your PC

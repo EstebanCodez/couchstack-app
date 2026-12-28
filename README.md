@@ -1,8 +1,8 @@
 # couchstack
 
-Find a movie, press one button, watch it in Jellyfin. couchstack is one page on top of Radarr, Sonarr, Prowlarr, qBittorrent and Jellyfin, so you hardly ever have to open them.
+Find a movie, press one button, watch it in Jellyfin. Couchstack is one page on top of Radarr, Sonarr, Prowlarr, qBittorrent and Jellyfin, so you rarely have to open them.
 
-![Searching for a movie in couchstack](website/screenshot.png)
+![Searching for a movie in Couchstack](website/screenshot.png)
 
 - **Find a movie or a show** and press Add. You see how far the download is, and when it's ready.
 - **Library** has everything that's here already. You can watch it, remove it, or pick another copy.
@@ -11,13 +11,13 @@ Find a movie, press one button, watch it in Jellyfin. couchstack is one page on 
 - **Phones** makes your phone the remote.
 - **Set it all up for me** gets the five apps for you when you don't have them yet.
 
-couchstack doesn't come with any movies or shows. You pick the sites it searches, in Prowlarr. Only download what you're allowed to.
+Couchstack doesn't include any media or search sources. It connects to your own apps and whatever sources you add in Prowlarr. Only download what you're allowed to.
 
 ## Install it
 
 For Windows 11. Get [couchstack-setup.exe](https://github.com/EstebanCodez/couchstack-app/releases/latest/download/couchstack-setup.exe) and open it. Windows may show a blue box, "Windows protected your PC", because the file isn't signed. Click **More info**, then **Run anyway**. When there's a new version, a button at the top of the app gets it.
 
-Is Smart App Control on in Windows Security? Then Windows blocks the app.
+If Smart App Control is on in Windows Security, Windows blocks the app.
 
 ## Look at it without installing
 

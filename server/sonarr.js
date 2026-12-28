@@ -168,7 +168,7 @@ async function myShow(sonarr, number) {
 
 async function lookUp(sonarr, number) {
   const [show] = await ask(sonarr, `/api/v3/series/lookup?term=tvdb:${number}`);
-  if (!show) throw new Problem("Sonarr doesn't know that show.", 400);
+  if (!show) throw new Problem("Sonarr can't find that show.", 400);
   return show;
 }
 

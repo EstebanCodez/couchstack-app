@@ -58,8 +58,8 @@ function draw() {
 function headline(now, canWait, unknown) {
   if (!results.length) return "Nothing to check yet. Add your apps first.";
   if (now) return `${now === 1 ? "One thing" : `${now} things`} to fix${canWait ? " first" : ""}`;
-  if (unknown) return "I couldn't check everything yet";
-  if (canWait) return "Nothing you have to fix today";
+  if (unknown) return "Couldn't check everything";
+  if (canWait) return "Nothing you need to fix now";
   return "Everything is set up right";
 }
 
@@ -95,7 +95,7 @@ function showSteps(list, steps = []) {
 
 // Press the button, and the middleman fixes it and looks again. Only what it sees then counts.
 async function fix(result, button) {
-  title.textContent = button.textContent = "One moment...";
+  title.textContent = button.textContent = "Working on it...";
   title.focus({ preventScroll: true }); // the button is about to go. So the keyboard waits on the line that says how it went
   setBusy(true); // one at a time
   try {
@@ -120,7 +120,7 @@ function groupByWhy(unknown) {
 // Does it send you to Apps? Then the card gets a button that goes there.
 function makeSkipped([why, names]) {
   const there = why.includes("under Apps") && { app: "Apps", address: "setup.html" };
-  return makeCard({ wrong: why, why: `So I skipped: ${names.join(", ")}.`, ...there });
+  return makeCard({ wrong: why, why: `Skipped: ${names.join(", ")}.`, ...there });
 }
 
 function makeLight(result) {

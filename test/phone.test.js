@@ -118,7 +118,7 @@ test("No means no", async (t) => {
   const phone = await addPhone(ask, false);
   const { number, answer } = await phone.ask("/api/pair");
   assert.equal(number, 401);
-  assert.match(answer.error, /Your PC said no/);
+  assert.match(answer.error, /Pairing was declined/);
   assert.equal((await phone.ask("/api/status")).number, 401);
 });
 
@@ -143,7 +143,7 @@ test("a new code while a phone waits for your Yes: that Yes isn't for the phone 
   const stranger = makePhone((await ask("/api/phones/add", {})).answer[0].link);
   await stranger.pair();
   await ask("/api/phones/add", {});
-  assert.match((await ask("/api/phones/answer", { yes: true, name: "Mine" })).answer.error, /That phone is gone/);
+  assert.match((await ask("/api/phones/answer", { yes: true, name: "Mine" })).answer.error, /That phone isn't waiting anymore/);
   assert.equal((await stranger.ask("/api/status")).number, 401);
 });
 
