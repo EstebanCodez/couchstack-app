@@ -52,12 +52,12 @@
       <a class="button" target="_blank" rel="noopener">Watch in Jellyfin</a>
       <a id="swap" class="button quiet">Pick another copy</a>
       <button id="remove" class="quiet">Remove</button>
-      <button class="close quiet">Close</button>
     </div>
     <div id="sure" class="buttons" hidden>
       <button id="yes">Delete it</button>
       <button id="no" class="quiet" aria-describedby="more">Keep it</button>
     </div>
+    <button class="close quiet" aria-label="Close">&times;</button>
   </dialog>
 
   <dialog id="share" aria-labelledby="share-title">
@@ -87,7 +87,7 @@
       </details>
     </div>
     <p class="problem" role="alert" hidden></p>
-    <div class="buttons"><button class="close quiet">Close</button></div>
+    <button class="close quiet" aria-label="Close">&times;</button>
   </dialog>
 
   <template id="cover">

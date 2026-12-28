@@ -115,8 +115,8 @@ const isBusy = () => part("#yes").disabled;
 box.addEventListener("cancel", (event) => isBusy() && event.preventDefault());
 box.addEventListener("close", () => isBusy() && box.showModal());
 part("#yes").addEventListener("click", async () => {
-  const [yes, no] = [part("#yes"), part("#no")];
-  yes.disabled = no.disabled = true;
+  const [yes, no, x] = [part("#yes"), part("#no"), part(".close")];
+  yes.disabled = no.disabled = x.disabled = true;
   yes.textContent = "Deleting...";
   say(part(".problem"), "");
   try {
@@ -124,7 +124,7 @@ part("#yes").addEventListener("click", async () => {
   } catch (problem) {
     say(part(".problem"), problem.message);
   }
-  yes.disabled = no.disabled = false;
+  yes.disabled = no.disabled = x.disabled = false;
   yes.textContent = "Delete it";
   if (!part(".problem").hidden) return yes.focus();
   box.close();

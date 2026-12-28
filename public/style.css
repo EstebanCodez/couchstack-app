@@ -255,6 +255,9 @@ code { padding: 2px 6px; border: 1px solid var(--line); font: inherit; }
 #who ul { max-height: 220px; margin: 10px 0 0; padding: 0; overflow: auto; list-style: none; }
 #who li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 18px; padding: 6px 0; color: var(--soft); } /* no room next to it? Then below it */
 #library #notes:empty { position: absolute; } /* no notes? Then no gap either */
+#one { width: min(530px, 100vw - 32px); } /* room for three buttons next to each other */
+dialog > .close { position: absolute; top: 12px; right: 12px; width: 46px; padding: 0; border-color: transparent; color: var(--soft); font-size: 26px; line-height: 1; }
+dialog:has(> .close) h2 { padding-right: 36px; } /* a long title stops before the x */
 
 /* VPN: why you need one, how it is now, and a button for each one you can pick */
 #vpn { max-width: 760px; }
