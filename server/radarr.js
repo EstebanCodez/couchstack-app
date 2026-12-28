@@ -1,4 +1,4 @@
-// Films: what we ask Radarr about them, and how.
+// Movies: what we ask Radarr about them, and how.
 import { ask, Problem } from "./apps.js";
 import { folderName } from "./jellyfin.js";
 import { checkRoom } from "./room.js";
@@ -8,90 +8,90 @@ const searchNow = true; // false: put it on the list and do nothing else
 const wantedProfile = "HD-1080p";
 const plenty = 100 * 1024 ** 3; // 100 GB
 
-export async function findFilms(radarr, words) {
-  const films = await ask(radarr, `/api/v3/movie/lookup?term=${encodeURIComponent(words)}`);
-  return films.map((film) => ({
-    kind: "film",
-    number: film.tmdbId,
-    title: film.title,
-    year: film.year || null, // 0 means Radarr doesn't know
-    poster: posterOf(film),
-    added: Boolean(film.id), // only films on your list have an id
+export async function findMovies(radarr, words) {
+  const movies = await ask(radarr, `/api/v3/movie/lookup?term=${encodeURIComponent(words)}`);
+  return movies.map((movie) => ({
+    kind: "movie",
+    number: movie.tmdbId,
+    title: movie.title,
+    year: movie.year || null, // 0 means Radarr doesn't know
+    poster: posterOf(movie),
+    added: Boolean(movie.id), // only movies on your list have an id
   }));
 }
 
-// For some old films Radarr has no date at all. Then it thinks they aren't out yet, and never looks.
-const isUndated = (film) =>
-  film.year && film.year < new Date().getFullYear() && !(film.inCinemas || film.digitalRelease || film.physicalRelease);
+// For some old movies Radarr has no date at all. Then it thinks they aren't out yet, and never looks.
+const isUndated = (movie) =>
+  movie.year && movie.year < new Date().getFullYear() && !(movie.inCinemas || movie.digitalRelease || movie.physicalRelease);
 
 // How long it plays. Doesn't Radarr know? Then it counts with 110 minutes itself, so we do too.
-const minutesOf = (film) => film.runtime || 110;
+const minutesOf = (movie) => movie.runtime || 110;
 
-export async function addFilm(radarr, number) {
-  const [[film], folder, profile] = await Promise.all([
+export async function addMovie(radarr, number) {
+  const [[movie], folder, profile] = await Promise.all([
     ask(radarr, `/api/v3/movie/lookup?term=tmdb:${number}`),
     pickFolder(radarr),
     pickProfile(radarr),
   ]);
-  if (!film) throw new Problem("Radarr doesn't know that film.", 400);
+  if (!movie) throw new Problem("Radarr doesn't know that movie.", 400);
 
   const send = {
     tmdbId: number,
     qualityProfileId: profile.id,
     rootFolderPath: folder.path,
-    minimumAvailability: isUndated(film) ? "announced" : "released",
+    minimumAvailability: isUndated(movie) ? "announced" : "released",
     monitored: searchNow,
     addOptions: { searchForMovie: searchNow },
   };
-  await checkRoom(radarr, send, minutesOf(film));
+  await checkRoom(radarr, send, minutesOf(movie));
   await ask(radarr, "/api/v3/movie", { method: "POST", send });
 }
 
-// Every film on your list, with a sentence that says how it's doing.
-export async function listFilms(radarr, { downloads, paused }) {
-  const [films, queue, health, searches, justStarted] = await Promise.all([
+// Every movie on your list, with a sentence that says how it's doing.
+export async function listMovies(radarr, { downloads, paused }) {
+  const [movies, queue, health, searches, justStarted] = await Promise.all([
     ask(radarr, "/api/v3/movie"),
     ask(radarr, "/api/v3/queue/details"),
     ask(radarr, "/api/v3/health"),
     findSearches(radarr),
     hasJustStarted(radarr),
   ]);
-  return films.map((film) => ({
-    kind: "film",
-    number: film.tmdbId,
-    title: film.title,
-    year: film.year,
-    folder: folderName(film.path),
-    poster: posterOf(film),
-    asked: latest(film.added, film.lastSearchTime, searches.get(film.id)?.since), // with Add, or with Find and download
-    found: queue.find((line) => line.movieId === film.id)?.added, // when it found the copy that's coming in
-    came: film.movieFile?.dateAdded, // when it got here. There's no file yet? Then it's empty
+  return movies.map((movie) => ({
+    kind: "movie",
+    number: movie.tmdbId,
+    title: movie.title,
+    year: movie.year,
+    folder: folderName(movie.path),
+    poster: posterOf(movie),
+    asked: latest(movie.added, movie.lastSearchTime, searches.get(movie.id)?.since), // with Add, or with Find and download
+    found: queue.find((line) => line.movieId === movie.id)?.added, // when it found the copy that's coming in
+    came: movie.movieFile?.dateAdded, // when it got here. There's no file yet? Then it's empty
     ...describe({
       app: radarr.name,
-      here: film.hasFile,
-      lines: queue.filter((line) => line.movieId === film.id),
+      here: movie.hasFile,
+      lines: queue.filter((line) => line.movieId === movie.id),
       health,
-      wanted: film.monitored && (film.isAvailable || !isUndated(film)),
-      out: film.isAvailable,
-      searching: searches.get(film.id)?.isBusy,
+      wanted: movie.monitored && (movie.isAvailable || !isUndated(movie)),
+      out: movie.isAvailable,
+      searching: searches.get(movie.id)?.isBusy,
       justStarted,
-      looked: film.lastSearchTime,
-      added: film.added,
+      looked: movie.lastSearchTime,
+      added: movie.added,
       downloads,
       paused,
     }),
   }));
 }
 
-// Find and download, right now. A film nobody was looking for gets switched on first.
-export async function lookForFilm(radarr, number) {
-  const [film] = await ask(radarr, `/api/v3/movie?tmdbId=${number}`);
-  if (!film) throw new Problem("That film isn't on your list.", 400);
-  await checkRoom(radarr, film, minutesOf(film));
-  const send = { movieIds: [film.id], monitored: true };
-  if (isUndated(film)) send.minimumAvailability = "announced"; // or else it waits forever
+// Find and download, right now. A movie nobody was looking for gets switched on first.
+export async function lookForMovie(radarr, number) {
+  const [movie] = await ask(radarr, `/api/v3/movie?tmdbId=${number}`);
+  if (!movie) throw new Problem("That movie isn't on your list.", 400);
+  await checkRoom(radarr, movie, minutesOf(movie));
+  const send = { movieIds: [movie.id], monitored: true };
+  if (isUndated(movie)) send.minimumAvailability = "announced"; // or else it waits forever
   await ask(radarr, "/api/v3/movie/editor", { method: "PUT", send });
-  await ask(radarr, "/api/v3/command", { method: "POST", send: { name: "MoviesSearch", movieIds: [film.id] } });
+  await ask(radarr, "/api/v3/command", { method: "POST", send: { name: "MoviesSearch", movieIds: [movie.id] } });
 }
 
 // From here on it's things that work the same in Sonarr. So sonarr.js borrows them.
@@ -119,7 +119,7 @@ export async function pickProfile(app) {
 // These apps write a time with the year first. So in alphabetical order, the last one is the latest.
 export const latest = (...times) => times.filter(Boolean).sort().at(-1);
 
-// What it's looking for, and what it was looking for a few minutes ago. For each film or show: since when, and is it still busy?
+// What it's looking for, and what it was looking for a few minutes ago. For each movie or show: since when, and is it still busy?
 // A search can take two minutes. Only when it's done does Radarr write down that it looked.
 export async function findSearches(app) {
   const jobs = await ask(app, "/api/v3/command");

@@ -138,7 +138,7 @@ function count() {
   missing.hidden = !next.hidden || !list.querySelector(".missing, .closed, .new"); // one you uninstalled counts as closed
   missing.querySelector("a").classList.toggle("quiet", ready > 0); // with one app you can go on, so it doesn't have to shout
   if (ready === 5) message.textContent = ""; // the green lights say it
-  else if (ready && sessionStorage.halfway) message.textContent = "Not everything is set up yet. Did the last page ask you to connect an app here? Do that first. Then click Go on with the rest.";
+  else if (ready && sessionStorage.halfway) message.textContent = "Not everything is set up yet. Did the last page ask you to connect an app here? Do that first. Then click the Finish setup button at the bottom.";
   else if (ready) message.textContent = `${ready} of 5 are ready. Don't use one of them? That's fine.`;
   else message.textContent = "None of them is ready yet. Each one says what it needs.";
 }

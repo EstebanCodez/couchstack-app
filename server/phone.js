@@ -122,7 +122,7 @@ export function makePhoneDoor({ jobs, phones, save, homes = homeAddresses, port 
     door.listen(port, "0.0.0.0"); // not 127.0.0.1, because your home network has to reach this one
     await once(door, "listening").catch((error) => {
       if (!["EADDRINUSE", "EACCES"].includes(error.code)) throw error;
-      throw new Problem(`Door ${port} is taken. Is couchstack open twice, or does another program use it? Close that one, or restart your PC.`);
+      throw new Problem(`Port ${port} is taken. Is couchstack open twice, or does another program use it? Close that one, or restart your PC.`);
     });
   }
 

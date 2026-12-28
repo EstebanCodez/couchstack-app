@@ -6,7 +6,7 @@ import { connect, links } from "../server/links.js";
 import { addFolder, setLogin } from "./basics.js";
 import { setUpJellyfin } from "./jellyfin.js";
 import { checkName, openPractice, waitFor } from "./practice.js";
-import { sendFilm, testAllLinks } from "./proof.js";
+import { sendMovie, testAllLinks } from "./proof.js";
 import { passwordFromLog, setUpQbittorrent } from "./qbittorrent.js";
 
 const folder = process.argv[2] ?? "C:\\practice";
@@ -67,6 +67,6 @@ await writeFile(path.join(folder, "secrets.env"), lines.join("\n") + "\n");
 await writeFile(path.join(folder, "apps.json"), JSON.stringify(list, null, 2) + "\n");
 
 await step("Testing the links", () => testAllLinks(stack));
-await step("Sending a film through", () => sendFilm(stack, folder));
+await step("Sending a movie through", () => sendMovie(stack, folder));
 
 console.log(news ? "Done. Everything is connected." : "Done. There was nothing left to do.");

@@ -41,7 +41,7 @@ async function look() {
   if (!now.waiting && allow.open) allow.close("late");
   if (!now.code && !scan.hidden) {
     scan.hidden = true;
-    if (!now.waiting) message.textContent = "Nobody used that code, so it's gone. Make a new one.";
+    if (!now.waiting) message.textContent = "That code expired. Make a new one.";
   }
   if (now.code || now.waiting) timer = setTimeout(look, 2000);
 }
@@ -51,7 +51,7 @@ allow.addEventListener("close", async () => {
   const form = allow.querySelector("form");
   const yes = allow.returnValue === "yes";
   await ask("/api/phones/answer", { yes, name: form.name.value });
-  message.textContent = yes ? "Your phone is in." : "That phone stays out.";
+  message.textContent = yes ? "Phone added." : "Phone not added.";
   form.reset();
   look();
 });
@@ -63,7 +63,7 @@ away.addEventListener("submit", async (event) => {
     await ask("/api/phones/away", { address: away.address.value });
     line.textContent = away.address.value.trim()
       ? "Saved. Now add your phone again, with the Tailscale code."
-      : "The box is empty. So your phone works at home only.";
+      : "No address saved. Your phone only works at home.";
   } catch (problem) {
     line.textContent = problem.message;
   }

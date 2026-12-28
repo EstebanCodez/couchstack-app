@@ -22,7 +22,7 @@ const known = {
     "APP doesn't pick up finished downloads.",
     "They come in, and they never get to your library.",
     "In APP, open Settings > Download Clients, and click Show Advanced at the top.",
-    "Under Completed Download Handling, tick Enable. Then click Save Changes.",
+    "Under Completed Download Handling, check the Enable box. Then click Save Changes.",
   ],
   DownloadClientRemovesCompletedDownloadsCheck: [
     "qBittorrent throws downloads away when they're finished.",
@@ -33,7 +33,7 @@ const known = {
   IndexerSearchCheck: ["APP has no sites to search.", "Without one, nothing you add can be found.", "Add one in Prowlarr, or in APP under Settings > Indexers. Which ones is up to you."],
   allDown: ["None of your search sites answer APP.", "So it can't find anything right now. Is your internet on? Then it's probably them. It keeps trying by itself, so look again tomorrow."],
   IndexerStatusCheck: ["Some search sites don't answer APP.", "It keeps trying by itself. Look again tomorrow."],
-  IndexerLongTermStatusCheck: ["Some search sites haven't answered APP for hours.", "They can have trouble of their own, and that often passes.", "Look at them in Prowlarr, under Indexers."],
+  IndexerLongTermStatusCheck: ["Some search sites haven't answered APP for hours.", "The sites may be having problems. That often passes.", "Look at them in Prowlarr, under Indexers."],
 };
 // Some of your sites are down? Then it's a warning, and the others still work. When it's all of them, it's an error.
 const isDown = ({ source }) => ["IndexerStatusCheck", "IndexerLongTermStatusCheck"].includes(source);
@@ -58,7 +58,7 @@ export async function freshList(app) {
   const api = app.type === "prowlarr" ? "/api/v1" : "/api/v3";
   const job = await ask(app, `${api}/command`, { method: "POST", send: { name: "CheckHealth" } });
   const isDone = await until(async () => (await ask(app, `${api}/command/${job.id}`)).status === "completed", 20);
-  if (!isDone) throw new Problem(`${app.name} is still looking at itself. Try again in a minute.`);
+  if (!isDone) throw new Problem(`${app.name} is still checking itself. Try again in a minute.`);
   return ask(app, `${api}/health`);
 }
 
@@ -75,7 +75,7 @@ export const complaints = ["radarr", "sonarr", "prowlarr"].map((type) => ({
     const urgent = list.filter((one) => !canWait(one));
     const pile = urgent.length ? urgent : list; // what can wait never hides what can't
     const one = pile.find(wordsFor) ?? pile[0];
-    const words = wordsFor(one) ?? ["APP has a problem of its own.", `It says: ${withoutKeys(one.message)}`];
+    const words = wordsFor(one) ?? ["APP reports a problem.", `It says: ${withoutKeys(one.message)}`];
     const [wrong, why, ...steps] = [...words, "You can read more in APP, under System > Status."].map((text) => text.replaceAll("APP", app.name));
     return { later: canWait(one), wrong, why, open: app, steps };
   },

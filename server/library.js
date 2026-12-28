@@ -8,11 +8,11 @@ import { inBytes } from "./words.js";
 
 // Radarr and Sonarr do the same work, with other words for it.
 const kinds = {
-  film: { type: "radarr", list: "movie", exclude: "addImportExclusion", number: "tmdbId", history: "history/movie", files: "moviefile", id: "movieId", ids: "movieIds", fileIds: "movieFileIds" },
+  movie: { type: "radarr", list: "movie", exclude: "addImportExclusion", number: "tmdbId", history: "history/movie", files: "moviefile", id: "movieId", ids: "movieIds", fileIds: "movieFileIds" },
   show: { type: "sonarr", list: "series", exclude: "addImportListExclusion", number: "tvdbId", history: "history/series", files: "episodefile", id: "seriesId", ids: "seriesIds", fileIds: "episodeFileIds" },
 };
 
-// What we started to throw away, and couldn't finish: "film 653" gives you how big it was. Its files are gone already, but it still
+// What we started to throw away, and couldn't finish: "movie 653" gives you how big it was. Its files are gone already, but it still
 // takes room in qBittorrent. So it stays on the page until you've pressed Remove again.
 const unfinished = new Map();
 // Did you ask for it again in the meantime? Then somebody looks for it, and it starts from nothing.
@@ -21,20 +21,20 @@ const sizeOf = (kind, item, bytes) => bytes || (!item.monitored && unfinished.ge
 // Everything that's on your drive. Something you asked for that isn't here yet stays on the Search page.
 export async function readLibrary(stack, host) {
   const { radarr, sonarr, jellyfin } = stack;
-  const [films, shows, pages] = await Promise.allSettled([
+  const [movies, shows, pages] = await Promise.allSettled([
     radarr ? ask(radarr, "/api/v3/movie") : [],
     sonarr ? ask(sonarr, "/api/v3/series") : [],
     jellyfin ? findPages(jellyfin, host) : null,
   ]);
   const items = [
-    ...(films.value ?? []).map((film) => describe("film", film, film.movieFile)),
+    ...(movies.value ?? []).map((movie) => describe("movie", movie, movie.movieFile)),
     ...(shows.value ?? []).map((show) => describe("show", show, show.statistics)),
   ].filter((item) => item.bytes > 0);
   if (pages.value) {
     for (const item of items) item.link = pages.value.get(`${item.kind} ${item.number}`) ?? pages.value.get(`${item.kind} ${item.folder}`) ?? null;
   }
-  const without = { films: "your films aren't on this page", shows: "your shows aren't on this page", pages: "there's no button to watch" };
-  const notes = Object.entries({ films, shows, pages })
+  const without = { movies: "your movies aren't on this page", shows: "your shows aren't on this page", pages: "there's no button to watch" };
+  const notes = Object.entries({ movies, shows, pages })
     .filter(([, answer]) => answer.reason)
     .map(([what, answer]) => ({ title: `Right now, ${without[what]}`, words: answer.reason.message }));
   return { items, notes, knowsApps: Boolean(radarr || sonarr), size: inBytes(items.reduce((sum, item) => sum + item.bytes, 0)) };
@@ -91,10 +91,10 @@ export async function remove(stack, kind, number) {
   try {
     await tell(qbittorrent, "start", staying.filter(isRunning)); // the others in there still get shared
     await tell(qbittorrent, "delete", going, { deleteFiles: "true" });
-    // The last word means: do you have a list from the internet in there that adds films by itself? Then it can't bring this one back.
+    // The last word means: do you have a list from the internet in there that adds movies by itself? Then it can't bring this one back.
     await ask(app, `/api/v3/${words.list}/${item.id}?deleteFiles=${isItsOwn}&${words.exclude}=true`, { method: "DELETE" });
   } catch (problem) {
-    throw new Problem(`It's half gone, and I can't finish it now. Wait a minute, and press Delete it again. What went wrong: ${problem.message}`);
+    throw new Problem(`Only part of it got deleted. Wait a minute, and press Delete it again. What went wrong: ${problem.message}`);
   }
   unfinished.delete(key);
   if (kind === "show") for (const { hash } of going) thrownOut.add(hash);
@@ -106,7 +106,7 @@ export async function remove(stack, kind, number) {
     if (staying.length) return " from your library. Its download has more in it than this, so that one stays in qBittorrent. You get the space back when the rest is gone too.";
     if (bins.app) return `. It's in ${app.name}'s recycle bin now, so you get the ${size} back when that's emptied.`;
     if (bins.qbittorrent && going.length) return `. Its download is in your PC's Recycle Bin now, so you get the ${size} back when you empty that.`;
-    if (!qbittorrent) return ". I don't know your qBittorrent. Is it still in there? Then delete it there too, or you don't get the space back.";
+    if (!qbittorrent) return ". qBittorrent isn't connected here. Is the download still in qBittorrent? Then delete it there too, or you don't get the space back.";
     if (!hasDiary) return `. ${app.name} doesn't know where it came from. Is it still in qBittorrent? Then delete it there too, or you don't get the space back.`;
     return bytes ? `, and you have ${size} back.` : "."; // nothing of it was here yet
   }
@@ -180,13 +180,13 @@ async function findTorrents({ qbittorrent }, { app, words, item }) {
 
 const isRunning = ({ state }) => !/^(stopped|paused)/.test(state);
 
-// Some downloads have three films in them. Is one of the others still on your list? Then it isn't ours to delete.
+// Some downloads have three movies in them. Is one of the others still on your list? Then it isn't ours to delete.
 export async function hasOthers({ app, words, item }, { hash }) {
   const { records } = await ask(app, `/api/v3/history?pageSize=1000&downloadId=${hash.toUpperCase()}`);
   return records.some((line) => line[words.id] !== item.id);
 }
 
-// Is this folder inside one of your library folders? If it IS the library folder, all of your films would go with it.
+// Is this folder inside one of your library folders? If it IS the library folder, all of your movies would go with it.
 async function hasOwnFolder({ app, item }) {
   const roots = await ask(app, "/api/v3/rootfolder");
   const isIn = (inside, outside) => plain(inside).startsWith(plain(outside));

@@ -17,7 +17,7 @@ export async function setLogin(app, screen, { name, password }, always) {
   return "changed";
 }
 
-// Where finished films or shows go.
+// Where finished movies or shows go.
 export async function addFolder(app, folder) {
   const have = await ask(app, "/api/v3/rootfolder");
   if (have.some((one) => one.path === folder)) return "already there";

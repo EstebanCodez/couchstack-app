@@ -1,18 +1,18 @@
 // Is it ready to watch, and where?
 import { ask } from "./apps.js";
 
-// Everything in Jellyfin, as a list you can look things up in: "film 653" gives you its page.
+// Everything in Jellyfin, as a list you can look things up in: "movie 653" gives you its page.
 // Jellyfin doesn't know the number of everything it has. So the name of the folder works too.
 export async function findPages(jellyfin, host) {
-  // Without collapseBoxSetItems=false, a collection takes the place of the films in it.
+  // Without collapseBoxSetItems=false, a collection takes the place of the movies in it.
   const found = await ask(jellyfin, "/Items?recursive=true&collapseBoxSetItems=false&includeItemTypes=Movie,Series&fields=ProviderIds,Path");
   const pages = new Map();
   for (const item of found.Items) {
     const link = linkTo(jellyfin, item.Id, host);
     const parts = item.Path?.split(slash) ?? [];
     if (item.Type === "Movie") {
-      pages.set(`film ${item.ProviderIds.Tmdb}`, link);
-      pages.set(`film ${parts.at(-2)}`, link); // a film is a file, in a folder of its own
+      pages.set(`movie ${item.ProviderIds.Tmdb}`, link);
+      pages.set(`movie ${parts.at(-2)}`, link); // a movie is a file, in a folder of its own
     } else {
       pages.set(`show ${item.ProviderIds.Tvdb}`, link);
       pages.set(`show ${parts.at(-1)}`, link); // a show is the folder

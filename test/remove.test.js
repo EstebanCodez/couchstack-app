@@ -3,19 +3,19 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { startAll } from "../fakes/all.js";
 import { torrentsOf } from "../fakes/shelf.js";
-import { film, put, show } from "../fakes/world.js";
+import { movie, put, show } from "../fakes/world.js";
 import { bringBack } from "../server/library.js";
 
 const GB = 1024 ** 3;
-const nosferatu = { kind: "film", number: 653 };
+const nosferatu = { kind: "movie", number: 653 };
 const pioneer = { kind: "show", number: 170551 };
-const here = (world, extra) => put(world, film(world, "Nosferatu"), { wanted: true, stage: "here", ...extra });
+const here = (world, extra) => put(world, movie(world, "Nosferatu"), { wanted: true, stage: "here", ...extra });
 const states = (world) => Object.fromEntries(torrentsOf(world).map(({ hash, state }) => [hash, state]));
 
-test("remove a film: the file, the download and its place on the list", async (t) => {
+test("remove a movie: the file, the download and its place on the list", async (t) => {
   const { ask, world } = await startAll(t);
   here(world);
-  put(world, film(world, "Metropolis"), { wanted: true, stage: "here" });
+  put(world, movie(world, "Metropolis"), { wanted: true, stage: "here" });
   world.others = [{ hash: "abc", state: "uploading" }]; // yours, from somewhere else
   world.isWindows = true; // then Radarr can only delete it once qBittorrent has stopped
   world.stopped = ["pretend2"];
@@ -46,7 +46,7 @@ test("somebody is watching it: nothing goes, and everything is back the way it w
   assert.equal(item.stage, "here");
   assert.deepEqual(states(world), { pretend1: "stalledUP" });
 
-  // Did you stop that download yourself, and switch the film off? Then that stays so.
+  // Did you stop that download yourself, and switch the movie off? Then that stays so.
   Object.assign(world, { stopped: ["pretend1"] });
   item.wanted = false;
   await ask("/api/remove", nosferatu);
@@ -95,18 +95,18 @@ test("Jellyfin is closed: it's still gone", async (t) => {
   assert.equal(world.list.length, 0);
 });
 
-test("one download with two films in it stays until you remove the last one", async (t) => {
+test("one download with two movies in it stays until you remove the last one", async (t) => {
   const { ask, world } = await startAll(t);
   here(world, { pack: "THREE" });
   world.isWindows = true;
-  put(world, film(world, "Metropolis"), { wanted: true, stage: "here", pack: "THREE" });
+  put(world, movie(world, "Metropolis"), { wanted: true, stage: "here", pack: "THREE" });
   assert.match((await ask("/api/remove", nosferatu)).answer.words, /^Nosferatu is gone from your library. Its download has more in it/);
   assert.deepEqual(states(world), { three: "stalledUP" });
-  assert.match((await ask("/api/remove", { kind: "film", number: 19 })).answer.words, /you have 8 GB back/);
+  assert.match((await ask("/api/remove", { kind: "movie", number: 19 })).answer.words, /you have 8 GB back/);
   assert.deepEqual(states(world), {});
 });
 
-test("a film that has your whole library as its folder doesn't take the rest along", async (t) => {
+test("a movie that has your whole library as its folder doesn't take the rest along", async (t) => {
   const folders = {
     "C:\\data\\media\\movies": false, "c:/data/media/movies/": false, "C:\\data\\media": false, "D:\\somewhere\\Nosferatu": false,
     "C:\\data\\media\\movies2\\Nosferatu": false, "c:/data/media/movies/Nosferatu": true,
@@ -156,7 +156,7 @@ test("we don't know where it came from: don't promise the space", async (t) => {
   assert.match((await ask("/api/remove", nosferatu)).answer.words, /^Nosferatu is gone. Radarr doesn't know where it came from/);
   const other = await startAll(t, { without: "qbittorrent" });
   here(other.world);
-  assert.match((await other.ask("/api/remove", nosferatu)).answer.words, /I don't know your qBittorrent/);
+  assert.match((await other.ask("/api/remove", nosferatu)).answer.words, /qBittorrent isn't connected/);
 });
 
 test("there's a recycle bin: then you don't have the space back yet", async (t) => {
@@ -177,7 +177,7 @@ test("two clicks, or something that isn't there", async (t) => {
   const both = await Promise.all([ask("/api/remove", nosferatu), ask("/api/remove", nosferatu)]);
   assert.deepEqual(both.map((one) => one.number).sort(), [200, 400]);
   here(world);
-  for (const odd of [{}, { kind: "toString", number: 1 }, { kind: "film" }, { kind: "film", number: "653" }]) {
+  for (const odd of [{}, { kind: "toString", number: 1 }, { kind: "movie" }, { kind: "movie", number: "653" }]) {
     assert.equal((await ask("/api/remove", odd)).number, 400, JSON.stringify(odd));
   }
   assert.equal(world.list.length, 1);
@@ -185,7 +185,7 @@ test("two clicks, or something that isn't there", async (t) => {
 
 test("it isn't here yet: then there's no size to talk about", async (t) => {
   const { ask, world } = await startAll(t);
-  put(world, film(world, "Nosferatu"), { wanted: true });
+  put(world, movie(world, "Nosferatu"), { wanted: true });
   assert.equal((await ask("/api/remove", nosferatu)).answer.words, "Nosferatu is gone.");
 });
 

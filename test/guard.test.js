@@ -5,21 +5,21 @@ import { readdir } from "node:fs/promises";
 import http from "node:http";
 import { startAll } from "../fakes/all.js";
 
-const nosferatu = JSON.stringify({ kind: "film", number: 653 });
+const nosferatu = JSON.stringify({ kind: "movie", number: 653 });
 const asJson = { "Content-Type": "application/json" };
 
 test("a made-up name gets nothing", async (t) => {
   const { home } = await startAll(t);
   // fetch quietly drops a made-up Host, so this one uses http.get
-  const question = http.get(`${home}/api/status`, { headers: { Host: "films.example" } });
+  const question = http.get(`${home}/api/status`, { headers: { Host: "movies.example" } });
   const [reply] = await once(question, "response");
   reply.resume();
   assert.equal(reply.statusCode, 403);
 });
 
-test("another website can't add a film", async (t) => {
+test("another website can't add a movie", async (t) => {
   const { home, world } = await startAll(t);
-  const headers = { ...asJson, Origin: "http://films.example" };
+  const headers = { ...asJson, Origin: "http://movies.example" };
   const reply = await fetch(`${home}/api/add`, { method: "POST", headers, body: nosferatu });
   assert.equal(reply.status, 403);
   assert.equal(world.list.length, 0);

@@ -1,13 +1,13 @@
-// One box for films and shows. Asks both apps and mixes the answers.
+// One box for movies and shows. Asks both apps and mixes the answers.
 import { Problem } from "./apps.js";
-import { findFilms } from "./radarr.js";
+import { findMovies } from "./radarr.js";
 import { findShows } from "./sonarr.js";
 
 export async function search({ radarr, sonarr }, words) {
   if (!words) throw new Problem("Type a title first.", 400);
   if (!radarr && !sonarr) throw new Problem("Connect Radarr or Sonarr first, under Apps.", 400);
   const answers = await Promise.allSettled([
-    radarr ? findFilms(radarr, words) : [],
+    radarr ? findMovies(radarr, words) : [],
     sonarr ? findShows(sonarr, words) : [],
   ]);
   const problems = answers.filter((answer) => answer.status === "rejected").map((answer) => answer.reason.message);
@@ -15,13 +15,13 @@ export async function search({ radarr, sonarr }, words) {
   const found = bestFirst(answers, words);
   // Is only one of the two connected? Then nobody looked for the other half, and an empty page has to say so.
   if (!found.length && !problems.length && !(radarr && sonarr)) {
-    const [kind, others, app] = radarr ? ["film", "shows", "Sonarr"] : ["show", "films", "Radarr"];
+    const [kind, others, app] = radarr ? ["movie", "shows", "Sonarr"] : ["show", "movies", "Radarr"];
     problems.push(`No ${kind} with that name. Looking for ${others} too? Then connect ${app} on your PC, under Apps.`);
   }
   return { found, problems };
 }
 
-// Exactly what you typed goes on top. After that a film, a show, a film, a show.
+// Exactly what you typed goes on top. After that a movie, a show, a movie, a show.
 function bestFirst(answers, words) {
   const place = (item, i) => (plain(item.title) === plain(words) ? -1 : i);
   return answers

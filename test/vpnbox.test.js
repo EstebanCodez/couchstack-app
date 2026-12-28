@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { startAll, startFakes } from "../fakes/all.js";
 import { makeBox, pretendEngine } from "../fakes/box.js";
-import { film, makeWorld, put } from "../fakes/world.js";
+import { movie, makeWorld, put } from "../fakes/world.js";
 import { lookOnce, vpnLight, watchBox } from "../server/vpnbox.js";
 import { clean } from "../stack/clean.js";
 
@@ -98,9 +98,9 @@ test("something hangs up halfway: no crash, and the light says it can't tell", a
   assert.equal(light().state, "unknown");
 });
 
-test("on the page: six lights, one note, and the film says it's paused", async (t) => {
+test("on the page: six lights, one note, and the movie says it's paused", async (t) => {
   const { ask, world } = await startAll(t, { box: { ...makeBox(), inside: null } });
-  put(world, film(world, "Nosferatu"), { wanted: true, stage: "downloading", percent: 40 });
+  put(world, movie(world, "Nosferatu"), { wanted: true, stage: "downloading", percent: 40 });
   await new Promise((done) => setTimeout(done, 200)); // it looks for the first time right after it starts
   const { answer } = await ask("/api/status");
   assert.deepEqual(answer.lights.map((light) => light.name), ["Radarr", "Sonarr", "Prowlarr", "qBittorrent", "Jellyfin", "VPN off"]);

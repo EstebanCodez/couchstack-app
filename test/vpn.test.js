@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { startAll } from "../fakes/all.js";
 import { makeBox } from "../fakes/box.js";
-import { film, put } from "../fakes/world.js";
+import { movie, put } from "../fakes/world.js";
 import { until } from "../server/wait.js";
 
 const namesIn = ({ answer }) => answer.cards.map((card) => card.name);
@@ -10,7 +10,7 @@ const namesIn = ({ answer }) => answer.cards.map((card) => card.name);
 test("your downloads wait until you pick your VPN", async (t) => {
   const { ask, home, world } = await startAll(t);
   world.network.current_network_interface = "not-picked-yet"; // like in a new qBittorrent
-  put(world, film(world, "Nosferatu"), { wanted: true, stage: "downloading", percent: 40 });
+  put(world, movie(world, "Nosferatu"), { wanted: true, stage: "downloading", percent: 40 });
   const words = async () => (await ask("/api/status")).answer.asked[0].words;
   assert.match(await words(), /^Paused at 40%/);
   const card = (await ask("/api/checkup", {})).answer.find((one) => one.id === "vpn");
@@ -46,7 +46,7 @@ test("no VPN on this PC: that's up to you, so it can wait. Is there one, and nob
 test("after a restart, qBittorrent was there before your VPN: within a minute it gets its card again, and looks again", async (t) => {
   t.mock.timers.enable({ apis: ["setInterval"] }); // here we say when a minute is over
   const { ask, world } = await startAll(t);
-  put(world, film(world, "Nosferatu"), { wanted: true, stage: "downloading", percent: 40 });
+  put(world, movie(world, "Nosferatu"), { wanted: true, stage: "downloading", percent: 40 });
   world.isDeaf = true;
   const comesIn = async () => /^Downloading, 40%/.test((await ask("/api/status")).answer.asked[0].words);
   assert.equal(await comesIn(), false);

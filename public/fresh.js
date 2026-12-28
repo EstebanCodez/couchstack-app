@@ -43,9 +43,9 @@ function describe({ can, missing, known, busy, steps }) {
   const done = steps.filter((step) => step.state === "done").length;
   if (busy) return [`Setting it all up. ${done} of ${steps.length} done.`, done ? "" : meanwhile(steps[0]), list];
   if (steps.length > done) return [`Not finished yet. ${done} of ${steps.length} done.`, "Start with the first problem, and do what it says. Then try again, with the same name, password and drive. What's done stays done.", list, retry];
-  if (steps.length && !missing.length) return ["All five are set up and connected", "The last steps are yours. Prowlarr and Jellyfin ask for the name and password you made up.", left, old];
+  if (steps.length && !missing.length) return ["All five are set up and connected", "A few steps left for you. Prowlarr and Jellyfin ask for the name and password you created.", left, old];
   if (!can) return ["This only works on Windows", ""];
-  if (!missing.length) return ["You have all five already", "The page Apps says what each one needs. Did it stop halfway last time? Then do it once more, with the same name, password and drive.", ready];
+  if (!missing.length) return ["You have all five already", "The page Apps says what each one needs. Did it stop halfway last time? Then click It stopped halfway, and use the same name, password and drive.", ready];
   const here = five.filter((name) => !missing.includes(name));
   const inWords = (names) => new Intl.ListFormat("en").format(names); // Radarr, Sonarr, and Jellyfin
   const words = [
@@ -70,7 +70,7 @@ function makeStep({ name, state, words = "" }) {
 // A line for each drive, and the one with the most room is picked. Is there only one? Then there's nothing to ask.
 function fillDrives(all) {
   const inGB = (bytes) => Math.floor(bytes / 1024 ** 3);
-  if (all.length === 1) drives.querySelector("h3").textContent = `Your films and shows go to ${all[0].name}\\data. That drive has ${inGB(all[0].free)} GB left.`;
+  if (all.length === 1) drives.querySelector("h3").textContent = `Your movies and shows go to ${all[0].name}\\data. That drive has ${inGB(all[0].free)} GB left.`;
   for (const { name, free } of all) {
     const label = document.createElement("label");
     const dot = document.createElement("input");
@@ -107,9 +107,9 @@ form.addEventListener("submit", async (event) => {
 
 for (const button of [retry, halfway]) {
   button.addEventListener("click", () => {
-    title.textContent = "Do it once more";
+    title.textContent = "Run setup again";
     say(message, "Use the same name, password and drive as last time. What's done stays done.");
-    form.querySelector("#login h3").textContent = "Fill in the name and password that you made up here last time.";
+    form.querySelector("#login h3").textContent = "Enter the name and password you created here last time.";
     show(form);
     form.querySelector("input:invalid").focus(); // on to the first box that's still empty
   });

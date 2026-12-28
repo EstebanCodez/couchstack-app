@@ -9,20 +9,20 @@ import { swapIn } from "./copies.js";
 import { emptyPC } from "./empty.js";
 import { pretendPC } from "./pc.js";
 import { connectAll } from "./settings.js";
-import { canDownload, film, makeWorld, minutesAgo, put, show } from "./world.js";
+import { canDownload, movie, makeWorld, minutesAgo, put, show } from "./world.js";
 
 const world = makeWorld();
 
 // Three in your library, from long ago.
 for (const [title, gigabytes] of [["The General", 4.4], ["His Girl Friday", 11.8], ["Charade", 9.2]]) {
-  put(world, film(world, title), { wanted: true, stage: "here", asked: minutesAgo(90_000), size: gigabytes * 1024 ** 3 });
+  put(world, movie(world, title), { wanted: true, stage: "here", asked: minutesAgo(90_000), size: gigabytes * 1024 ** 3 });
 }
 
 // Four things you asked for before. One each: long ago, ready, nothing found, downloading.
-put(world, film(world, "The Phantom of the Opera"), { wanted: true, stage: "here", asked: minutesAgo(60_000) });
-put(world, film(world, "Nosferatu"), { wanted: true, stage: "here", asked: minutesAgo(300) });
+put(world, movie(world, "The Phantom of the Opera"), { wanted: true, stage: "here", asked: minutesAgo(60_000) });
+put(world, movie(world, "Nosferatu"), { wanted: true, stage: "here", asked: minutesAgo(300) });
 put(world, show(world, "Pioneer One"), { wanted: true, seasons: [1], asked: minutesAgo(200), looked: minutesAgo(20), rare: true });
-put(world, film(world, "Night of the Living Dead"), { wanted: true, stage: "downloading", percent: 40, asked: minutesAgo(5) });
+put(world, movie(world, "Night of the Living Dead"), { wanted: true, stage: "downloading", percent: 40, asked: minutesAgo(5) });
 
 const { apps } = await startFakes(world);
 connectAll(world);

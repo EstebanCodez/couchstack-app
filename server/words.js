@@ -3,23 +3,23 @@
 // What qBittorrent calls it, and what it means. "downloading" isn't here, because that one gets a number.
 const downloadWords = {
   metaDL: "Getting the details. That can take a few minutes.",
-  stalledDL: "Waiting for somebody to send it. It keeps trying by itself.",
+  stalledDL: "Stuck: nobody's sharing it right now. It'll keep trying.",
   queuedDL: "Waiting for its turn.",
-  stoppedDL: "Paused in qBittorrent. Press start there and it carries on.",
+  stoppedDL: "Paused in qBittorrent. Resume it there to continue.",
   checkingDL: "Checking what's here already.",
 };
 
 // When a copy is no good, this is how you swap it.
 const swapIt = "click Pick another copy next to it, on your PC.";
-const pickIt = "In APP, open Activity > Queue and click the little person in its row. Make sure your file has a tick. Is a box behind it red? Click that, and fill it in. Then click Import.";
+const pickIt = "In APP, open Activity > Queue and click the Manual Import button in its row (the person icon). Make sure the box in front of your file is checked. Is something in that row red? Click that, and fill it in. Then click Import.";
 
 // A piece of what Radarr or Sonarr says when a finished file won't go into your library.
 // Met a new one? Add a line.
 const translations = [
-  ["Not enough free space", "Your drive is full. Make some room and it carries on."],
+  ["Not enough free space", "Your drive is full. Free up space and it'll continue."],
   ["already imported at", `The rest wasn't in this download, or it's no good. To look for it, ${swapIt}`],
   ["No files found are eligible for import", `This copy is in, but APP found no video in it that it can use. To get another one, ${swapIt}`],
-  ["qBittorrent is reporting an error", "qBittorrent gave up on it. Nearly always the drive is full. Make some room, then press start there."],
+  ["qBittorrent is reporting an error", "qBittorrent gave up on it. Nearly always the drive is full. Free up space, then resume it there."],
   ["Manual Import required", `It's in, but APP isn't sure what it is. ${pickIt}`],
   ["Automatic import is not possible", `It's in, but APP isn't sure what it is. ${pickIt}`],
   ["Single episode file contains all episodes", `It's in, but APP can't tell which episode is which. ${pickIt}`],
@@ -38,17 +38,17 @@ export const troubles = {
   IndexerSearchCheck: "APP can't look for it, because none of its search sites work right now. On your PC, click Setup.",
 };
 
-// One film or show. The first question that gets a yes decides.
+// One movie or show. The first question that gets a yes decides.
 export function describe({ app, here, lines, health, wanted, out, searching, justStarted, looked, added, downloads, paused }) {
   const started = lines.filter((line) => line.downloadId); // the others are found, and wait for their turn
   if (here) return describeSecond({ app, lines: started, downloads, paused });
   if (started.length) return describeDownload({ app, lines: started, downloads, paused });
   if (!wanted) return { words: `On the list, but ${app} isn't looking for it.`, state: "idle" };
-  if (!out) return { words: "Not out yet. It starts looking by itself.", state: "waiting" };
+  if (!out) return { words: "Not out yet. The search starts when it is.", state: "waiting" };
 
   const trouble = health.map((one) => troubles[one.source]).find(Boolean);
   if (trouble) return { words: trouble.replace("APP", app), state: "stuck" };
-  if (lines.length) return { words: `${app} found one, but hasn't started on it yet. That goes by itself.`, state: "waiting" };
+  if (lines.length) return { words: "Found a copy. Starting soon.", state: "waiting" };
 
   // It can take a minute before something it found shows up as a download. Don't say "nothing there" too soon.
   const minutes = (Date.now() - new Date(looked ?? added)) / 60_000;
@@ -58,7 +58,7 @@ export function describe({ app, here, lines, health, wanted, out, searching, jus
   return {
     words: "Couldn't find a good copy.",
     state: "looking",
-    looked: `Looked everywhere ${amount(minutes)} ago`,
+    looked: `Last searched ${amount(minutes)} ago`,
   };
 }
 
@@ -94,11 +94,11 @@ export function describeDownload({ app, lines, downloads, paused }) {
   const quiet = (Date.now() / 1000 - busy.last_activity) / 60; // minutes since the last piece came in
   if (["metaDL", "stalledDL"].includes(busy.state) && quiet > 1440) {
     const advice = `Was your PC or your VPN off? Then give it an hour first. To get another copy, ${swapIt.replace("APP", app)}`;
-    return { words: `Nobody has sent a piece of this for ${amount(quiet)}. ${advice}`, state: "stuck", percent };
+    return { words: `Nothing has downloaded for ${amount(quiet)}. ${advice}`, state: "stuck", percent };
   }
   if (busy.state === "metaDL" && busy.time_active > 600) { // ten minutes is a lot for this
     const advice = "On your PC, look on the VPN page first. Is it on? Then close qBittorrent with File > Exit, and open it again.";
-    return { words: `Nobody has answered for ${amount(busy.time_active / 60)}. ${advice}`, state: "stuck", percent };
+    return { words: `No details yet after ${amount(busy.time_active / 60)}. ${advice}`, state: "stuck", percent };
   }
   if (downloadWords[busy.state]) return { words: downloadWords[busy.state], state: "stuck", percent };
   const longest = Math.max(...going.map((one) => one.eta)); // a few episodes at once? Then the slowest one counts

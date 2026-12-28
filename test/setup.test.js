@@ -10,7 +10,7 @@ import { inspect } from "node:util";
 import { startAll, startFakes } from "../fakes/all.js";
 import { makeWorld } from "../fakes/world.js";
 import { connectApp, findApps, thisPC } from "../server/finder.js";
-import { addFilm } from "../server/radarr.js";
+import { addMovie } from "../server/radarr.js";
 import { openSettings } from "../server/settings.js";
 
 const find = async (ask) => Object.fromEntries((await ask("/api/find", {})).answer.map((app) => [app.type, app]));
@@ -85,7 +85,7 @@ test("you paste a key: it's tried first, and only saved when it works", async (t
   assert.match((await connect({ key: "two words" })).answer.error, /That's not a key/);
   assert.match((await connect({ address: "http://" })).answer.error, /That's not an address/);
   assert.match((await connect({ address: world.addresses.radarr })).answer.error, /it isn't Jellyfin/);
-  assert.match((await connect({ address: "http://127.0.0.1:1" })).answer.error, /Nobody answers there/);
+  assert.match((await connect({ address: "http://127.0.0.1:1" })).answer.error, /No answer there/);
   assert.deepEqual((await openSettings(folder)).apps, []);
 
   // From the address bar, without http, and with a space behind the key. People do that.
@@ -149,7 +149,7 @@ test("qBittorrent doesn't answer: is it closed, or is its web page off? Its file
   world.moods.qbittorrent = "closed";
   const off = (await find(ask)).qbittorrent;
   assert.match(off.words, /its web page is off/);
-  assert.match(off.steps.join(" "), /tick Web User Interface/);
+  assert.match(off.steps.join(" "), /check the box next to Web User Interface/);
   world.setup.qbittorrent.isOff = false;
   assert.match((await find(ask)).qbittorrent.words, /^It doesn't answer\. Open it on your PC\..* After that, click Look again at the bottom\./);
 });
@@ -178,7 +178,7 @@ test("an address that sends you on, like http to https: there an Add comes in as
   assert.deepEqual((await openSettings(folder)).apps, []);
 
   const radarr = { name: "Radarr", type: "radarr", address, key: "pretend-key" };
-  await assert.rejects(addFilm(radarr, 653), /Is its address right/);
+  await assert.rejects(addMovie(radarr, 653), /Is its address right/);
   assert.equal(world.list.length, 0);
 });
 
@@ -215,7 +215,7 @@ test("no internet: plain words for a search, for the seasons and for an Add", as
   const words = (app) => `${app} can't look up titles right now. Is your internet on? If it is, try again later.`;
   assert.equal((await ask("/api/search?q=phantom")).answer.error, `${words("Radarr")} ${words("Sonarr")}`);
   assert.equal((await ask("/api/seasons?show=76479")).answer.error, words("Sonarr"));
-  assert.equal((await ask("/api/add", { kind: "film", number: 653 })).answer.error, words("Radarr"));
+  assert.equal((await ask("/api/add", { kind: "movie", number: 653 })).answer.error, words("Radarr"));
 });
 
 test("a Jellyfin that nobody has set up answers without a key: it says where to do that, and doesn't count as found", async (t) => {

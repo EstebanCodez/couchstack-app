@@ -7,7 +7,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import test from "node:test";
 import { startAll } from "../fakes/all.js";
-import { film, put, show } from "../fakes/world.js";
+import { movie, put, show } from "../fakes/world.js";
 import { makeSeeding } from "../server/seeding.js";
 import { openSettings } from "../server/settings.js";
 
@@ -25,9 +25,9 @@ async function setUp(t, settings = { goSlow: true, before: null }) {
 
 test("what you share, with real names and how much you gave back", async (t) => {
   const { ask, world } = await startAll(t);
-  put(world, film(world, "Nosferatu"), { wanted: true, stage: "here" });
+  put(world, movie(world, "Nosferatu"), { wanted: true, stage: "here" });
   put(world, show(world, "Pioneer One"), { wanted: true, seasons: [1], stage: "here" });
-  put(world, film(world, "Metropolis"), { wanted: true, stage: "here" });
+  put(world, movie(world, "Metropolis"), { wanted: true, stage: "here" });
   world.stopped = ["pretend3"];
   world.others = [{ hash: "abc", name: "Something.of_mine", state: "uploading", upspeed: 0, uploaded: 0 }];
   const { answer } = await ask("/api/seeding");
@@ -41,7 +41,7 @@ test("what you share, with real names and how much you gave back", async (t) => 
 
 test("Radarr is closed: then you see the names of the downloads", async (t) => {
   const { ask, world } = await startAll(t);
-  put(world, film(world, "Nosferatu"), { wanted: true, stage: "here" });
+  put(world, movie(world, "Nosferatu"), { wanted: true, stage: "here" });
   world.moods.radarr = "closed";
   assert.equal((await ask("/api/seeding")).answer.list[0].title, "Nosferatu 1080p WEB-DL");
 });
@@ -134,7 +134,7 @@ test("Jellyfin closes, or you switch it off: you get your speed back", async (t)
   }
 });
 
-test("qBittorrent is closed when the film ends: it tries again until your speed is back", async (t) => {
+test("qBittorrent is closed when the movie ends: it tries again until your speed is back", async (t) => {
   const { world, settings, sharing } = await setUp(t);
   world.watching = true;
   await sharing.look();
@@ -179,7 +179,7 @@ test("without qBittorrent or Jellyfin", async (t) => {
 
 test("a download with a rule of its own counts, and one that waits its turn is seeding too", async (t) => {
   const { ask, world } = await startAll(t);
-  put(world, film(world, "Nosferatu"), { wanted: true, stage: "here", goal: 2 });
+  put(world, movie(world, "Nosferatu"), { wanted: true, stage: "here", goal: 2 });
   world.others = ["queuedUP", "forcedUP", "uploading", "stoppedUP", "downloading"].map((state) => ({ hash: state, name: state, state, upspeed: 0, uploaded: 0 }));
   const { answer } = await ask("/api/seeding");
   assert.equal(answer.ownRules, 1);
@@ -250,7 +250,7 @@ test("you quit while Jellyfin is slow to answer: your speed comes back first, an
   assert.equal(world.network.up_limit, 0);
 });
 
-test("you connect qBittorrent again halfway through a film: the old one gets its speed back", async (t) => {
+test("you connect qBittorrent again halfway through a movie: the old one gets its speed back", async (t) => {
   const { ask, world } = await startAll(t);
   world.network.up_limit = 3_072_000;
   world.watching = true;

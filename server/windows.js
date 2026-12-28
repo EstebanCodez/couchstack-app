@@ -26,7 +26,7 @@ const powershell = async (words) => (await run("powershell", ["-NoProfile", "-Co
 export const windows = {
   has: (type) => existsSync(programs[type].file),
 
-  // The drives that can hold your films, and how much room they have. NTFS is what lets one film have two names.
+  // The drives that can hold your movies, and how much room they have. NTFS is what lets one movie have two names.
   async drives() {
     if (process.platform !== "win32") return null;
     const found = await powershell(`[IO.DriveInfo]::GetDrives() | Where-Object { $_.DriveType -eq "Fixed" -and $_.IsReady -and $_.DriveFormat -eq "NTFS" } | ForEach-Object { "$($_.Name[0]): $($_.AvailableFreeSpace)" }`);
@@ -62,7 +62,7 @@ export const windows = {
     program.unref();
   },
 
-  // Jellyfin skips a folder that's empty. So the two for films and shows get a small file.
+  // Jellyfin skips a folder that's empty. So the two for movies and shows get a small file.
   async makeFolders({ downloads, movies, tv }) {
     for (const folder of [downloads, movies, tv]) await mkdir(folder, { recursive: true });
     for (const folder of [movies, tv]) await writeFile(path.join(folder, ".ready"), "");
@@ -83,7 +83,7 @@ export const windows = {
     const file = `${APPDATA}\\qBittorrent\\qBittorrent.ini`;
     if (wasGone) await rename(file, `${file}.${Date.now()}.old`).catch(() => {}); // usually there are none
     const isNew = await writeFirst(file, [
-      "[LegalNotice]", "Accepted=true", // you ticked that on our page
+      "[LegalNotice]", "Accepted=true", // you checked that on our page
       "[BitTorrent]", `Session\\Interface=${card}`, `Session\\InterfaceName=${card}`,
       `Session\\DefaultSavePath=${folder.replaceAll("\\", "/")}`, // a \ means something else in this file
       "Session\\QueueingSystemEnabled=false", // with it on, three dead downloads hold up all the others

@@ -7,9 +7,9 @@ const MB = 1024 ** 2;
 const GB = 1024 ** 3;
 const biggest = 42 * MB; // what one minute can take, with the size limits from the guide
 const keepFree = 20 * GB; // Windows needs some room too
-export const enough = keepFree + 5 * GB; // that, and one film. With less than this, the drive is nearly full
+export const enough = keepFree + 5 * GB; // that, and one movie. With less than this, the drive is nearly full
 
-// item is a film or a show, the way Radarr or Sonarr writes it down. minutes is how long everything plays together.
+// item is a movie or a show, the way Radarr or Sonarr writes it down. minutes is how long everything plays together.
 // Doesn't its folder say how much is free? Then we can't say no.
 export async function checkRoom(app, item, minutes) {
   if (!minutes) return; // nothing to add up, like a season that has no episodes yet
@@ -30,7 +30,7 @@ export async function checkSize(app, item, bytes) {
 // The sum in here uses the same round numbers that you read. Or else it says 5 and 20 and 22, and that you're 2 short.
 function tooFull(app, folder, needs, folders) {
   const kept = `${inGB(keepFree)} GB free${/^c:/i.test(folder.path) ? " for Windows" : ""}`;
-  const what = app.type === "radarr" ? "this film" : "these episodes";
+  const what = app.type === "radarr" ? "this movie" : "these episodes";
   const short = inGB(needs) + inGB(keepFree) - Math.floor(folder.freeSpace / GB);
   const help = isFull(app, folder, folders) ? ' On your PC, "Setup" shows you how.' : "";
   return new Problem(`${howFull(folder)} I keep ${kept}, and ${what} can take ${inGB(needs)} GB. So make ${short} GB of room first.${help}`, 400);
@@ -44,7 +44,7 @@ export function howFull({ path, freeSpace }) {
   return `${drive} ${freeSpace < enough ? "is nearly full:" : "has"} ${Math.floor(freeSpace / GB)} GB left.`;
 }
 
-// Does the check-up need a card about this folder? A new film goes to the one with the most room, so for Radarr only that one
+// Does the check-up need a card about this folder? A new movie goes to the one with the most room, so for Radarr only that one
 // counts. A show stays in its own, so that one needs room itself. Some folders don't say how much is free, and then it's fine.
 export const isFull = (app, folder, all) =>
   folder.freeSpace < enough && (app.type === "sonarr" || !all.some((one) => one.freeSpace > folder.freeSpace));
@@ -67,6 +67,6 @@ async function checkGiants(app, item, minutes, free) {
 async function fixProfile(app, { id, name }) {
   const best = await pickProfile(app);
   const why = `Its quality profile, ${name}, lets them in. In ${app.name},`;
-  if (best.id === id) return `${why} open Settings > Profiles and click ${name}. Untick everything that doesn't say 1080p, and everything that says Remux. Click Save.`;
-  return `${why} open this ${app.type === "radarr" ? "film" : "show"} and click Edit. At Quality Profile, pick ${best.name}, and click Save.`;
+  if (best.id === id) return `${why} open Settings > Profiles and click ${name}. Uncheck everything that doesn't say 1080p, and everything that says Remux. Click Save.`;
+  return `${why} open this ${app.type === "radarr" ? "movie" : "show"} and click Edit. At Quality Profile, pick ${best.name}, and click Save.`;
 }

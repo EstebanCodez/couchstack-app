@@ -1,17 +1,17 @@
 # couchstack
 
-Find a film, press one button, watch it in Jellyfin. couchstack is one page on top of Radarr, Sonarr, Prowlarr, qBittorrent and Jellyfin, so you hardly ever have to open them.
+Find a movie, press one button, watch it in Jellyfin. couchstack is one page on top of Radarr, Sonarr, Prowlarr, qBittorrent and Jellyfin, so you hardly ever have to open them.
 
-![Searching for a film in couchstack](website/screenshot.png)
+![Searching for a movie in couchstack](website/screenshot.png)
 
-- **Find a film or a show** and press Add. You see how far the download is, and when it's ready.
+- **Find a movie or a show** and press Add. You see how far the download is, and when it's ready.
 - **Library** has everything that's here already. You can watch it, remove it, or pick another copy.
 - **Setup** looks at the five apps and says what's wrong in plain words, often with a button that fixes it.
 - **VPN** shows if the downloads go through it.
 - **Phones** makes your phone the remote.
 - **Set it all up for me** gets the five apps for you when you don't have them yet.
 
-couchstack doesn't come with any films or shows. You pick the sites it searches, in Prowlarr. Only download what you're allowed to.
+couchstack doesn't come with any movies or shows. You pick the sites it searches, in Prowlarr. Only download what you're allowed to.
 
 ## Install it
 
@@ -41,7 +41,7 @@ Open http://localhost:3000 and search for `phantom`.
 
 For a new version, change `version` in `package.json` and `package-lock.json`, and push that to `main`. GitHub makes the setup file and puts it online by itself, and the app finds it within a day.
 
-Film details and posters come from TMDB, show details from TheTVDB. This application uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB.
+Movie details and posters come from TMDB, show details from TheTVDB. This application uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB.
 
 ## License
 

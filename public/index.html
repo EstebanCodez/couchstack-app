@@ -31,7 +31,7 @@
 
   <main>
     <div class="find">
-      <input id="box" type="search" enterkeyhint="search" placeholder="Find a film or show" aria-label="Find a film or show" autocomplete="off" maxlength="200" autofocus>
+      <input id="box" type="search" enterkeyhint="search" placeholder="Find a movie or show" aria-label="Find a movie or show" autocomplete="off" maxlength="200" autofocus>
       <span id="count" role="status"></span>
     </div>
     <p id="message" role="status"></p>
@@ -39,7 +39,7 @@
     <button id="more" class="quiet" hidden></button>
 
     <div id="notes" role="status"></div>
-    <h2>What you asked for</h2>
+    <h2>Downloads</h2>
     <ul id="asked"></ul>
     <p id="nothing" hidden>Nothing yet. Find something and press Add.</p>
     <p id="rest" hidden></p>
@@ -47,7 +47,7 @@
 
   <footer>
     <ul id="lights" class="lights"></ul>
-    <p>Film details and posters come from TMDB, show details from <a href="https://thetvdb.com" target="_blank">TheTVDB</a>.</p>
+    <p>Movie details and posters come from TMDB, show details from <a href="https://thetvdb.com" target="_blank">TheTVDB</a>.</p>
     <p>This application uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB.</p>
   </footer>
 
@@ -83,7 +83,7 @@
         <p></p>
       </div>
       <div class="side">
-        <progress max="100" aria-label="How far it is" hidden></progress>
+        <progress max="100" aria-label="Download progress" hidden></progress>
         <span class="looked" hidden></span>
         <a class="swap" hidden>Pick another copy</a>
         <button class="quiet" hidden></button>

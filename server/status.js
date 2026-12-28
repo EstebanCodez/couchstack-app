@@ -2,7 +2,7 @@
 import { isAwake, wakeUp } from "./apps.js";
 import { findPages } from "./jellyfin.js";
 import { checkVpn, readDownloads } from "./qbittorrent.js";
-import { listFilms } from "./radarr.js";
+import { listMovies } from "./radarr.js";
 import { listShows } from "./sonarr.js";
 import { vpnLight } from "./vpnbox.js";
 
@@ -20,7 +20,7 @@ export async function readStatus(stack, host) {
   // Only ask who's awake. One app that hangs would keep you waiting for all the others.
   const how = { downloads, paused: lights.some((light) => light.paused) };
   const answers = await Promise.allSettled([
-    isOn(radarr) ? listFilms(radarr, how) : [],
+    isOn(radarr) ? listMovies(radarr, how) : [],
     isOn(sonarr) ? listShows(sonarr, how) : [],
   ]);
   const asked = answers
@@ -49,7 +49,7 @@ export async function readStatus(stack, host) {
   };
 }
 
-// The old film and its remake have the same name. Are both on the page? Then the year says which is which.
+// The old movie and its remake have the same name. Are both on the page? Then the year says which is which.
 const titleOf = ({ title, year }, shown) =>
   year && shown.filter((one) => one.title === title).length > 1 ? `${title} (${year})` : title;
 
@@ -71,7 +71,7 @@ async function readLights({ list, qbittorrent, box, pc }) {
 
 // What you miss while it's closed.
 const without = {
-  radarr: "you can't add films",
+  radarr: "you can't add movies",
   sonarr: "you can't add shows",
   prowlarr: "nothing new gets found",
   qbittorrent: "nothing downloads",
@@ -102,6 +102,6 @@ async function addLinks(items, jellyfin, host) {
 function whyNot({ came, kind }) {
   const minutes = (Date.now() - new Date(came ?? 0)) / 60_000;
   if (minutes < 60) return "It's here, but Jellyfin hasn't noticed it yet.";
-  const app = kind === "film" ? "Radarr" : "Sonarr";
+  const app = kind === "movie" ? "Radarr" : "Sonarr";
   return `${app} has it, but Jellyfin doesn't show it. On your PC, press Tell Jellyfin next to it, and give it a few minutes. Did you delete it yourself? Then delete it in ${app} too, or it can download again.`;
 }

@@ -32,7 +32,7 @@ async function check() {
 
 function draw() {
   const having = (status) => results.filter((one) => one.status === status);
-  // Films and shows on one drive, and it's full? Then that's one card.
+  // Movies and shows on one drive, and it's full? Then that's one card.
   const wrong = having("problem").filter((one, i, all) => all.findIndex((other) => other.wrong === one.wrong) === i);
   const now = wrong.filter((one) => !one.later);
   const canWait = wrong.filter((one) => one.later);

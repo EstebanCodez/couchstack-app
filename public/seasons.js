@@ -57,7 +57,7 @@ form.addEventListener("submit", async (event) => {
   const left = seasons.querySelector("input:not(:checked)"); // is there a season you can still pick later?
   addButton.disabled = true;
   addButton.textContent = "Adding...";
-  seasons.inert = true; // it's asking for these now. One more tick wouldn't go along
+  seasons.inert = true; // it's asking for these now. A box you check now wouldn't go along
   say(problemLine, "");
   try {
     await ask("/api/add", { kind: "show", number: mine.number, seasons: ticks.map((tick) => Number(tick.value)) });

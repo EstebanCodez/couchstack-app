@@ -21,7 +21,7 @@ const steps = [
   { name: "Connect them to each other", work: pressTheButtons },
 ];
 
-// Everything goes under one folder on one drive. Then a finished film doesn't have to be copied.
+// Everything goes under one folder on one drive. Then a finished movie doesn't have to be copied.
 const placesOn = (drive) => ({
   downloads: `${drive}\\data\\downloads`,
   movies: `${drive}\\data\\media\\movies`,
@@ -148,7 +148,7 @@ async function wake(job, type, prepare = async () => {}) {
 
 // Somebody who had qBittorrent already can have its web page switched off.
 const noAnswer = {
-  qbittorrent: "Its web page doesn't open. In qBittorrent, look at Tools > Options > WebUI. The box at the top has to be ticked, and the port has to be 8080. Then try again.",
+  qbittorrent: "Its web page doesn't open. In qBittorrent, look at Tools > Options > WebUI. The box at the top has to be checked, and the port has to be 8080. Then try again.",
 };
 
 async function setUpDownloads(job) {
@@ -207,7 +207,7 @@ async function setUpOne(job, say, type, folder) {
   if (ours.has(type) || (type === "sonarr" && bindAddress === "127.0.0.1")) await getNewest(app, api, say);
 }
 
-// Off its list means that new films don't go there anymore. The folder itself stays, with everything in it.
+// Off its list means that new movies don't go there anymore. The folder itself stays, with everything in it.
 async function setFolder(app, folder, isNew) {
   const old = await ask(app, "/api/v3/rootfolder");
   if (old.length && !isNew) return;
@@ -253,7 +253,7 @@ const oldJellyfin =
   "Don't know them anymore? Uninstall Jellyfin. It asks if you want to keep its data folder, and then say No. After that, try again.";
 
 // You had Jellyfin already, or Radarr or Sonarr? Then the folders in there are up to you. But does Jellyfin look where your
-// films and shows land now? No answer from Radarr, or a folder that's gone? Then something else tells you about that.
+// movies and shows land now? No answer from Radarr, or a folder that's gone? Then something else tells you about that.
 async function looksThere({ radarr, sonarr, jellyfin }) {
   const known = (await ask(jellyfin, "/Library/VirtualFolders")).flatMap((one) => one.Locations);
   const lists = await Promise.all([radarr, sonarr].filter(Boolean).map((app) => ask(app, "/api/v3/rootfolder").catch(() => [])));

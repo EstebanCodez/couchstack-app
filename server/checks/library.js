@@ -20,7 +20,7 @@ export const library = {
         open: jellyfin,
         steps: [
           "In Jellyfin, open Dashboard > Libraries and click Add Media Library.",
-          "Make one for films and one for shows. Give them the same folders that Radarr and Sonarr use.",
+          "Make one for movies and one for shows. Give them the same folders that Radarr and Sonarr use.",
         ],
       };
     }
@@ -39,8 +39,8 @@ export const library = {
         why: `It's inside ${outer}, and that's the folder of another library. That one gets everything in it, so this library stays empty.`,
         open: jellyfin,
         steps: [
-          "Every library needs a folder of its own, next to the others. Like C:\\data\\media\\movies for films, and C:\\data\\media\\tv for shows.",
-          `In Jellyfin, open Dashboard > Libraries and find the library that has ${outer}. Are its own films or shows together in one folder in there? Then click the three dots on it and pick Manage library. Add that one folder, and take ${outer} off.`,
+          "Every library needs a folder of its own, next to the others. Like C:\\data\\media\\movies for movies, and C:\\data\\media\\tv for shows.",
+          `In Jellyfin, open Dashboard > Libraries and find the library that has ${outer}. Are its own movies or shows together in one folder in there? Then click the three dots on it and pick Manage library. Add that one folder, and take ${outer} off.`,
           `No folder like that? Then ${inner} has to move out of ${outer}. Does Radarr or Sonarr use it? Don't drag it in File Explorer, because then that app can't find it. Make a new folder outside ${outer}, and add it in that app under Settings > Media Management.`,
           `Let that app do the moving, one at a time: Edit, the last button behind the Path box, pick the new Root Folder, Update Path, Save, Yes, Move the Files. Is ${inner} empty? Then take it off the list in that app. In Jellyfin, find the library that has ${inner}. Add the new folder there, and take ${inner} off.`,
         ],

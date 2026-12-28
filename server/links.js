@@ -51,7 +51,7 @@ async function fillInAndTest(from, link, form, answers) {
   if (answers.apiKey && !form.fields.some((box) => box.name === "apiKey")) {
     throw new Problem(`${from.name} is too old to use that key. Update it first: in ${from.name}, open System > Updates.`);
   }
-  // The app's own page ticks these for you. A blank form arrives with them off.
+  // The app's own page switches these on for you. A blank form arrives with them off.
   for (const tick of ticks) {
     if (tick in form) form[tick] = true;
   }

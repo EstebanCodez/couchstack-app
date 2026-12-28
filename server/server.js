@@ -12,7 +12,7 @@ import { watchReleases } from "./newer.js";
 import { makePhoneDoor } from "./phone.js";
 import { makePicked } from "./picked.js";
 import { lookAgain, pickVpn, readVpn } from "./qbittorrent.js";
-import { addFilm, lookForFilm } from "./radarr.js";
+import { addMovie, lookForMovie } from "./radarr.js";
 import { search } from "./search.js";
 import { makeSeeding } from "./seeding.js";
 import { openSettings, usualFolder } from "./settings.js";
@@ -82,7 +82,7 @@ export function start({
     "GET /api/seasons": ({ params }) => listSeasons(stack.sonarr, Number(params.get("show"))),
     "GET /api/status": ({ req }) => readStatus(stack, req.headers.host),
     "POST /api/add": ({ body }) => inTurn(`${body.kind} ${body.number}`, () =>
-      body.kind === "show" ? addShow(stack.sonarr, body.number, body.seasons) : addFilm(stack.radarr, body.number)),
+      body.kind === "show" ? addShow(stack.sonarr, body.number, body.seasons) : addMovie(stack.radarr, body.number)),
     "GET /api/library": ({ req }) => readLibrary(stack, req.headers.host),
     "GET /api/library/item": ({ params }) => lookInside(stack, params.get("kind"), Number(params.get("number"))),
   };
@@ -95,8 +95,8 @@ export function start({
     ...remote,
     ...forPhones.jobs,
     "POST /api/look": ({ body }) =>
-      body.kind === "show" ? lookForShow(stack.sonarr, body.number) : lookForFilm(stack.radarr, body.number),
-    "POST /api/remove": ({ body }) => inTurn(`${body.kind} ${body.number}`, () => inTurn("remove", () => remove(stack, body.kind, body.number))), // two films can share one download
+      body.kind === "show" ? lookForShow(stack.sonarr, body.number) : lookForMovie(stack.radarr, body.number),
+    "POST /api/remove": ({ body }) => inTurn(`${body.kind} ${body.number}`, () => inTurn("remove", () => remove(stack, body.kind, body.number))), // two movies can share one download
     "POST /api/copies": ({ body }) => copies.list(body),
     "POST /api/pick": ({ body }) => inTurn(`${body.kind} ${body.number}`, () => copies.pick(body)),
     ...sharing.jobs,
@@ -116,7 +116,7 @@ export function start({
   const door = makeDoor({ files, home, jobs, refuse: (req) => refuse(req, namesOf(door)) });
   door.listen(port, "127.0.0.1"); // only this PC can knock
   door.on("error", ({ code }) => {
-    console.error(`Door ${port} is taken (${code}). Stop couchstack in your other window with Ctrl+C. No other window? Then another program has it. Close that one, or restart your PC.`);
+    console.error(`Port ${port} is taken (${code}). Stop couchstack in your other window with Ctrl+C. No other window? Then another program has it. Close that one, or restart your PC.`);
     process.exit(1);
   });
   door.on("close", forPhones.close);

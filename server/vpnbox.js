@@ -68,7 +68,7 @@ const isParked = (settings, port) =>
 export function vpnLight({ here, inside, settings, port }) {
   if (!settings) return off("The download box isn't answering", "It usually repairs itself within a minute or two.");
   if (inside === null && isIP(here)) { // this PC gets out, and the box doesn't
-    return { ...off("Downloads are paused", "The VPN in the box is off. They carry on by themselves when it's back."), paused: true };
+    return { ...off("Downloads are paused", "The VPN in the box is off. They'll resume when it's back."), paused: true };
   }
   if (!isIP(inside) || !isIP(here)) return cantTell; // like "try again later". That isn't an address
   if (inside === here) {

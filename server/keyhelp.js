@@ -12,11 +12,11 @@ const sentences = {
 
 // What you miss without it. Not much? Then it can wait.
 const without = {
-  radarr: "Without it, you can't add films here.",
+  radarr: "Without it, you can't add movies here.",
   sonarr: "Without it, you can't add shows here.",
   prowlarr: "This can wait. Without it, I can't check your search sites.",
   qbittorrent: "This can wait. Without it, you don't see here how far a download is, or if it goes through your VPN.",
-  jellyfin: "This can wait. Without it, you don't get a link here when a film is ready.",
+  jellyfin: "This can wait. Without it, you don't get a link here when a movie is ready.",
 };
 const aKey = "That's a long password that lets one program into another.";
 const signIn = "Sign in here once with your Jellyfin name and password, and I make a key there: a long password of my own. I don't keep yours.";
@@ -56,7 +56,7 @@ const byHand = {
 const makeKey = [toOptions, toKey, "Click the round arrow behind it, then Yes.", "Come back here and click Look again. I read the key myself."];
 const switchOn = [
   toOptions,
-  "Click WebUI, and tick Web User Interface (Remote control) at the top.",
+  "Click WebUI, and check the box next to Web User Interface (Remote control) at the top.",
   "No dots in the box behind API Key? Click the round arrow, then Yes.",
   "Click OK. Does it say that the password must be at least 6 characters long? Then make one up, and click OK again.",
   "Come back here and click Look again.",
@@ -111,6 +111,6 @@ export const refusals = {
   key: "APP is there, but it doesn't know this key. Copy it again.",
   new: "APP is there, but nobody has set it up yet. Open it in your browser first, and answer its questions.",
   slow: "No answer yet. Is the address right? Then give APP a minute, and try again.",
-  closed: "Nobody answers there. Is APP open, and is the address right?",
+  closed: "No answer there. Is APP open, and is the address right?",
   strange: "Something answers there, but it isn't APP. Open APP in your browser, and copy the address from there.",
 };

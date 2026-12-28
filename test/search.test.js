@@ -1,13 +1,13 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { startAll } from "../fakes/all.js";
-import { film, put } from "../fakes/world.js";
+import { movie, put } from "../fakes/world.js";
 import { ask as askApp } from "../server/apps.js";
 import { posterOf } from "../server/radarr.js";
 
 const titles = (reply) => reply.answer.found.map((one) => one.title);
 
-test("one search finds films and shows", async (t) => {
+test("one search finds movies and shows", async (t) => {
   const { ask } = await startAll(t);
   const reply = await ask("/api/search?q=phantom");
   assert.equal(reply.number, 200);
@@ -19,16 +19,16 @@ test("one search finds films and shows", async (t) => {
 
 test("exactly what you typed comes first", async (t) => {
   const { ask, world } = await startAll(t);
-  world.films.unshift({ number: 1, title: "Nosferatu and Friends", year: 1930, minutes: 80, poster: null });
+  world.movies.unshift({ number: 1, title: "Nosferatu and Friends", year: 1930, minutes: 80, poster: null });
   assert.deepEqual(titles(await ask("/api/search?q=nosferatu")), ["Nosferatu", "Nosferatu and Friends"]);
   assert.equal(titles(await ask("/api/search?q=the phantom empire"))[0], "The Phantom Empire");
-  world.films.unshift({ number: 2, title: "Phantom Empire Strikes", year: 1931, minutes: 80, poster: null });
+  world.movies.unshift({ number: 2, title: "Phantom Empire Strikes", year: 1931, minutes: 80, poster: null });
   assert.equal(titles(await ask("/api/search?q=phantom empire"))[0], "The Phantom Empire"); // many people leave out "the"
 });
 
-test("a film on your list says so", async (t) => {
+test("a movie on your list says so", async (t) => {
   const { ask, world } = await startAll(t);
-  put(world, film(world, "Nosferatu"));
+  put(world, movie(world, "Nosferatu"));
   const { answer } = await ask("/api/search?q=nosferatu");
   assert.equal(answer.found[0].added, true);
 });
@@ -65,13 +65,13 @@ test("a wrong key is called a wrong key", async (t) => {
 test("an app that says no in its own words, and one that takes too long", async (t) => {
   const { apps, world } = await startAll(t);
   const radarr = { ...apps[0], key: "pretend-key" };
-  const { number } = put(world, film(world, "Nosferatu"));
+  const { number } = put(world, movie(world, "Nosferatu"));
   await assert.rejects(askApp(radarr, "/api/v3/movie", { method: "POST", send: { tmdbId: number } }), { message: "This movie has already been added" });
   world.moods.radarr = "slow";
   await assert.rejects(askApp(radarr, "/api/v3/movie", { seconds: 0.1 }), /Radarr is taking too long/);
 });
 
-test("a poster comes in a small size, and a film without one is fine", () => {
+test("a poster comes in a small size, and a movie without one is fine", () => {
   const picture = (coverType) => ({ coverType, remoteUrl: `https://image.tmdb.org/t/p/original/${coverType}.jpg` });
   assert.equal(posterOf({ images: [picture("fanart"), picture("poster")] }), "https://image.tmdb.org/t/p/w342/poster.jpg");
   assert.equal(posterOf({ images: [picture("fanart")] }), null);

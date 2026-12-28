@@ -159,14 +159,14 @@ export function startJellyfin({ port, world }) {
       "GET /Items": ({ params }) => {
         const ready = world.list.filter((item) => item.stage === "here" && !item.unseen);
         const Items = ready.map((item) => {
-          // The real one puts a collection in the place of the films in it, unless you ask it not to.
+          // The real one puts a collection in the place of the movies in it, unless you ask it not to.
           if (item.inCollection && params.get("collapseBoxSetItems") !== "false") return { Id: "a-collection", Type: "BoxSet", ProviderIds: {} };
           return {
             Id: `page-of-${item.number}`,
             Type: isShow(item) ? "Series" : "Movie",
             ProviderIds: item.noNumber ? {} : isShow(item) ? { Tvdb: String(item.number) } : { Tmdb: String(item.number) },
-            // A show is a folder. A film is a file in one.
-            Path: isShow(item) ? `/media/tv/${item.title}` : `/media/movies/${item.title} (${item.year})/the-film.mkv`,
+            // A show is a folder. A movie is a file in one.
+            Path: isShow(item) ? `/media/tv/${item.title}` : `/media/movies/${item.title} (${item.year})/the-movie.mkv`,
           };
         });
         return [200, { Items }];

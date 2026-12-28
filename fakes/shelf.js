@@ -8,10 +8,10 @@ const words = {
   sonarr: { list: "series", files: "episodefile", id: "seriesId", ids: "seriesIds", fileIds: "episodeFileIds" },
 };
 
-// One download can have more than one film in it. Then those have the same word behind pack.
+// One download can have more than one movie in it. Then those have the same word behind pack.
 export const idOf = (item) => item.pack ?? item.downloadId ?? `PRETEND${item.id}`;
 
-// The files of one film or show. Every file has an id that says whose it is.
+// The files of one movie or show. Every file has an id that says whose it is.
 export function filesOf(item) {
   const many = isShow(item) ? item.episodes.reduce((sum, number, i) => sum + (item.seasons.includes(i + 1) ? number : 0), 0) : 1;
   if (item.stage !== "here") return [];

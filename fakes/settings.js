@@ -5,7 +5,7 @@ import { open } from "./pretend.js";
 const forms = {
   QBittorrent: {
     ticks: ["enable"],
-    boxes: { host: "localhost", port: 8080, useSsl: false, urlBase: "", apiKey: "", username: "", password: "", category: "films" },
+    boxes: { host: "localhost", port: 8080, useSsl: false, urlBase: "", apiKey: "", username: "", password: "", category: "movies" },
     to: "qbittorrent",
   },
   MediaBrowser: {

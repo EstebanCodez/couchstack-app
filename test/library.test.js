@@ -2,16 +2,16 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { startAll } from "../fakes/all.js";
-import { film, put, show } from "../fakes/world.js";
+import { movie, put, show } from "../fakes/world.js";
 import { inBytes } from "../server/words.js";
 
 const GB = 1024 ** 3;
-const here = (world, extra) => put(world, film(world, "Nosferatu"), { wanted: true, stage: "here", ...extra });
+const here = (world, extra) => put(world, movie(world, "Nosferatu"), { wanted: true, stage: "here", ...extra });
 
 test("only what's on your drive is in your library", async (t) => {
   const { ask, world } = await startAll(t);
   here(world);
-  put(world, film(world, "Metropolis"), { wanted: true }); // still looking
+  put(world, movie(world, "Metropolis"), { wanted: true }); // still looking
   put(world, show(world, "Pioneer One"), { wanted: true, seasons: [1], stage: "here", unseen: true });
   const { answer } = await ask("/api/library");
   assert.deepEqual(answer.items.map(({ title, size, episodes }) => [title, size, episodes]), [
@@ -43,14 +43,14 @@ test("without Jellyfin, or without Sonarr, the page works too", async (t) => {
     const { answer } = await ask("/api/library");
     assert.equal(answer.items.length, 1);
     assert.deepEqual(answer.notes, []);
-    assert.equal((await ask("/api/library/item?kind=film&number=653")).answer.quality, "1080p");
+    assert.equal((await ask("/api/library/item?kind=movie&number=653")).answer.quality, "1080p");
   }
 });
 
 test("click one: how sharp it is, and is it still seeding?", async (t) => {
   const { ask, world } = await startAll(t);
   const item = here(world, { lines: 2160 });
-  const look = async () => (await ask("/api/library/item?kind=film&number=653")).answer;
+  const look = async () => (await ask("/api/library/item?kind=movie&number=653")).answer;
   assert.deepEqual(await look(), { quality: "4K", seeding: true });
   world.stopped = ["pretend1"];
   assert.deepEqual(await look(), { quality: "4K", seeding: false });

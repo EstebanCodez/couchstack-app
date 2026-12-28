@@ -17,7 +17,7 @@ export async function ask(address, send, seconds = 35) {
     reply = await fetch(address, options);
   } catch {
     if (onPhone) throw new Error("Your PC isn't answering. Is it awake, is couchstack open on it, and is this phone still paired?", { cause: "lost" });
-    throw new Error("The middleman isn't running. Start it, then try again.");
+    throw new Error("couchstack isn't running. Open it, then try again.");
   }
   const answer = await reply.json().catch(() => null); // Tailscale answers for a PC that doesn't, but with nothing in it
   if (!answer) throw new Error("Your PC is on, but couchstack isn't. Open it there.");
@@ -50,7 +50,7 @@ export function showPoster(item, element) {
 
 // Many people click everything twice. After the first click a window can be gone, or a row, or you're on another page.
 // The second click would press whatever is in that spot by then. So it doesn't count. detail says which click it is.
-// An Android phone also says 2 when you quickly tick two seasons under each other. So look how far apart the two were.
+// An Android phone also says 2 when you quickly tap the boxes of two seasons under each other. So look how far apart the two were.
 let before, now;
 addEventListener("mousedown", (event) => ([before, now] = [now, event]), true); // a finger does this too
 addEventListener("click", (event) => {

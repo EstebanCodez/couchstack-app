@@ -129,7 +129,7 @@ dialog p { margin: 4px 0 14px; color: var(--soft); }
 #seasons input { width: 22px; height: 22px; accent-color: var(--lamp); }
 .buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 18px; }
 
-/* What you asked for */
+/* Downloads */
 main > h2:not(:first-child), section h2 { color: var(--lamp); font-size: 17px; font-weight: 500; line-height: 1.5; letter-spacing: 0; }
 main > h2:not(:first-child) { margin-top: 22px; padding-top: 22px; border-top: 1px solid var(--line); }
 main > h3 { font-size: 24px; font-weight: 400; } /* what the check-up found */
@@ -260,7 +260,7 @@ code { padding: 2px 6px; border: 1px solid var(--line); font: inherit; }
 #vpn { max-width: 760px; }
 #cards:empty { display: none; }
 .good { display: grid; grid-template-columns: 34px 1fr; align-items: center; gap: 4px 18px; padding: 22px; border: 1px solid var(--lamp); background: var(--panel); }
-.good::before { content: ""; grid-row: span 2; width: 13px; height: 25px; margin: 0 0 8px 8px; border: solid var(--lamp); border-width: 0 4px 4px 0; rotate: 45deg; } /* two sides of a box that's turned around: a tick */
+.good::before { content: ""; grid-row: span 2; width: 13px; height: 25px; margin: 0 0 8px 8px; border: solid var(--lamp); border-width: 0 4px 4px 0; rotate: 45deg; } /* two sides of a box that's turned around: a checkmark */
 .good h3 { font-size: 24px; font-weight: 400; }
 .good p { color: var(--soft); }
 #others button { border-color: var(--edge); background: none; color: var(--text); }

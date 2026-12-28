@@ -268,7 +268,7 @@ test("the apps you had already stay the way you like them", async (t) => {
     app.profiles[1].items[2].allowed = true;
     app.names.seriesFolderFormat = "{Series Title}";
   }
-  radarr.folders = [(jellyfin.folders[0] = "C:\\Users\\YOU\\OneDrive\\Films")];
+  radarr.folders = [(jellyfin.folders[0] = "C:\\Users\\YOU\\OneDrive\\Movies")];
   sonarr.isOld = true;
   const yours = () => structuredClone({ radarr: { ...radarr, links: [] }, sonarr: { ...sonarr, links: [] }, qbittorrent, jellyfin, network: world.network });
   const before = yours();
@@ -299,16 +299,16 @@ test("you had qBittorrent, and it has a key already: that's in its own file, so 
 test("you had Jellyfin, and it looks in other folders: it says which ones to add, and leaves that to you", async (t) => {
   const { ask, press, world } = await startEmpty(t, ["radarr", "sonarr", "prowlarr", "qbittorrent"]);
   const { jellyfin } = world.setup;
-  jellyfin.folders = ["E:\\Films"];
+  jellyfin.folders = ["E:\\Movies"];
   await ask("/api/connect", { type: "jellyfin", address: world.addresses.jellyfin, key: "pretend-key" });
   const [first, ...others] = await press();
   assert.match(first, /^Set up Jellyfin: It doesn't look in D:\\data\\media\\movies and D:\\data\\media\\tv yet/);
   assert.deepEqual(others, []);
-  assert.deepEqual(jellyfin.folders, ["E:\\Films"]);
+  assert.deepEqual(jellyfin.folders, ["E:\\Movies"]);
 
-  jellyfin.folders = ["E:\\Films", "d:\\Data\\media\\"]; // you added the one around both
+  jellyfin.folders = ["E:\\Movies", "d:\\Data\\media\\"]; // you added the one around both
   assert.deepEqual(await press(), []);
-  for (const folder of ["/films", "\\\\nas\\films"]) { // it lives in a container, or your films are on another PC
+  for (const folder of ["/movies", "\\\\nas\\movies"]) { // it lives in a container, or your movies are on another PC
     jellyfin.folders = [folder];
     assert.deepEqual(await press(), []);
   }
@@ -317,15 +317,15 @@ test("you had Jellyfin, and it looks in other folders: it says which ones to add
 test("you had Radarr and Sonarr, and you only get Jellyfin: it says so when that one doesn't look in your own folders", async (t) => {
   const { ask, press, world } = await startEmpty(t, ["jellyfin"]);
   const { radarr, sonarr, jellyfin } = world.setup;
-  radarr.folders = ["E:\\Films", "F:\\Old films"];
+  radarr.folders = ["E:\\Movies", "F:\\Old movies"];
   sonarr.folders = ["E:\\TV"];
-  world.gone = "F:\\Old films"; // nothing new can land on a drive that isn't there anymore
+  world.gone = "F:\\Old movies"; // nothing new can land on a drive that isn't there anymore
   await ask("/api/connect", { type: "qbittorrent", address: world.addresses.qbittorrent, key: "pretend-key" });
   const [first, ...others] = await press();
-  assert.match(first, /^Set up Jellyfin: It doesn't look in E:\\Films and E:\\TV yet, so what lands there won't show up\./);
+  assert.match(first, /^Set up Jellyfin: It doesn't look in E:\\Movies and E:\\TV yet, so what lands there won't show up\./);
   assert.deepEqual(others, []);
 
-  jellyfin.folders.push("E:\\Films", "E:\\TV"); // so you add them
+  jellyfin.folders.push("E:\\Movies", "E:\\TV"); // so you add them
   assert.deepEqual(await press(), []);
 });
 
@@ -474,7 +474,7 @@ test("you uninstalled them last year, and their settings are still here: you get
   const { radarr, sonarr, prowlarr, qbittorrent, jellyfin } = world.setup;
   world.left = ["radarr", "sonarr", "prowlarr"];
   for (const app of [radarr, sonarr, prowlarr]) Object.assign(app, { login: true, who: longAgo, host: { launchBrowser: false } });
-  radarr.folders = ["C:\\old films", "D:\\data\\media\\movies"];
+  radarr.folders = ["C:\\old movies", "D:\\data\\media\\movies"];
   sonarr.folders = ["C:\\old shows"];
   qbittorrent.who = longAgo;
   assert.equal((await look()).missing.length, 5);

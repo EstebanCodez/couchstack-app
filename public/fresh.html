@@ -33,19 +33,19 @@
     <form id="fresh" autocomplete="off" spellcheck="false" hidden>
       <p>couchstack works with five free programs. This gets them from their own makers, sets them up, and connects them to each other.</p>
       <ul>
-        <li><a href="https://radarr.video" target="_blank">Radarr</a> finds films.</li>
+        <li><a href="https://radarr.video" target="_blank">Radarr</a> finds movies.</li>
         <li><a href="https://sonarr.tv" target="_blank">Sonarr</a> finds shows.</li>
         <li><a href="https://prowlarr.com" target="_blank">Prowlarr</a> searches the sites you add to it.</li>
         <li><a href="https://www.qbittorrent.org" target="_blank">qBittorrent</a> downloads. That goes through a VPN, a service you get yourself. There are free and paid ones.</li>
         <li><a href="https://jellyfin.org" target="_blank">Jellyfin</a> plays it.</li>
       </ul>
       <fieldset id="login" class="buttons">
-        <legend><h3>Make up a name and a password. All five get the same ones.</h3></legend>
+        <legend><h3>Create a name and password. All five apps will use them.</h3></legend>
         <label>Name <input name="name" required pattern="[A-Za-z0-9]{3,20}" title="3 to 20 letters and numbers, without spaces or accents"></label>
         <label>Password <input name="password" required minlength="8" aria-describedby="keep"></label>
         <p id="keep" class="soft">The password needs 8 letters or more. Write them both down, because nobody can look up the password for you later.</p>
       </fieldset>
-      <fieldset id="drives"><legend><h3>Where do your films and shows go? Pick a drive that's always plugged in.</h3></legend></fieldset>
+      <fieldset id="drives"><legend><h3>Where do your movies and shows go? Pick a drive that's always plugged in.</h3></legend></fieldset>
       <label class="tick"><input type="checkbox" required> I know that qBittorrent also shares what it downloads with other people, and that what I share is my own responsibility. I accept the programs' own licenses too.</label>
       <div class="buttons">
         <button aria-describedby="asks">Set it all up</button>
@@ -64,7 +64,7 @@
     </ol>
     <details id="old" hidden>
       <summary>One of them doesn't take my name and password</summary>
-      <p>Did you have that app before today? Then it still wants the old ones. Don't know those anymore? Uninstall it, and open this page again. Does Jellyfin ask if you want to keep its data folder? Say No, or the old password stays. Then it forgets what you watched, but your films stay.</p>
+      <p>Did you have that app before today? Then it still wants the old ones. Don't know those anymore? Uninstall it, and open this page again. Does Jellyfin ask if you want to keep its data folder? Say No, or the old password stays. Then it forgets what you watched, but your movies stay.</p>
     </details>
     <p><button id="retry" hidden>Try again</button></p>
     <p id="ready" hidden><button id="halfway" class="quiet">It stopped halfway</button></p>

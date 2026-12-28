@@ -28,7 +28,7 @@ app.whenReady().then(open).catch((error) => {
   // There's no PowerShell window to read this in, so say it in a box. The rest goes in the log.
   console.error(error);
   const log = path.join(app.getPath("logs"), "couchstack.log");
-  dialog.showErrorBox("couchstack couldn't start", `Your films and your apps are fine. Restart your PC, then open couchstack again.\n\nStill the same? What went wrong is in ${log}\n\n${error.message}`);
+  dialog.showErrorBox("couchstack couldn't start", `Your movies and your apps are fine. Restart your PC, then open couchstack again.\n\nStill the same? What went wrong is in ${log}\n\n${error.message}`);
   app.exit(1);
 });
 

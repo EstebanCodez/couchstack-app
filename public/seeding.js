@@ -53,7 +53,7 @@ function show({ stop, goSlow, isSlow, knowsJellyfin, speed, ownRules, list }) {
   part("#now").textContent = !list.length ? "Nothing is seeding right now."
     : `Right now you share ${many}, at ${speed} a second.${isSlow ? " That's slow, because somebody's watching." : ""}`;
   part("#own-rules").hidden = !ownRules;
-  part("#own-rules").textContent = `${ownRules} of your downloads got a rule of their own from Radarr, Sonarr or you. That one counts too: what comes first stops it.`;
+  part("#own-rules").textContent = `${ownRules} of your downloads also ${ownRules === 1 ? "has its" : "have their"} own rule from Radarr, Sonarr or you. Whichever comes first stops the seeding.`;
   part("[value=own]").hidden = stop !== "own"; // you can't pick this one here, only keep it
   part("#slow").checked = goSlow;
   part(".tick").hidden = !knowsJellyfin;

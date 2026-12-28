@@ -2,16 +2,16 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { startAll } from "../fakes/all.js";
-import { film, minutesAgo, put, show } from "../fakes/world.js";
+import { movie, minutesAgo, put, show } from "../fakes/world.js";
 import { makePicked } from "../server/picked.js";
 
-const nosferatu = { kind: "film", number: 653 };
+const nosferatu = { kind: "movie", number: 653 };
 const pioneer = { kind: "show", number: 170551 };
 
 async function begin(t, extra, options) {
   const all = await startAll(t, options);
   const { world, ask } = all;
-  const mine = put(world, film(world, "Nosferatu"), { wanted: true, ...extra });
+  const mine = put(world, movie(world, "Nosferatu"), { wanted: true, ...extra });
   const look = (more) => ask("/api/copies", { ...nosferatu, ...more });
   const pick = async (name, what = nosferatu) => {
     const { answer } = await ask("/api/copies", what);
@@ -98,7 +98,7 @@ test("a copy that you had before isn't in Sonarr's queue. You still see it come 
   assert.equal((await row()).words, "Ready.");
 });
 
-test("a \"making of\" next to the film stays out of your library", async (t) => {
+test("a \"making of\" next to the movie stays out of your library", async (t) => {
   const { world, pick, finish, mine } = await begin(t, { stage: "here" });
   await pick("SMALLER");
   Object.assign(mine.other, { stage: "moving", state: "importPending", said: "Not an upgrade for existing movie file." });

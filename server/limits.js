@@ -3,7 +3,7 @@ import { ask, Problem } from "./apps.js";
 import { pickProfile } from "./radarr.js";
 import { until } from "./wait.js";
 
-// In MB per minute. 42 is about 5 GB for a two-hour film. Below 8 it's usually a fake.
+// In MB per minute. 42 is about 5 GB for a two-hour movie. Below 8 it's usually a fake.
 const limits = { minSize: 8, preferredSize: 35, maxSize: 42 };
 const limited = ["HDTV-1080p", "WEBDL-1080p", "WEBRip-1080p", "Bluray-1080p"];
 

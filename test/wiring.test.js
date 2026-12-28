@@ -31,7 +31,7 @@ test("a second time there's nothing to do, and nothing is there twice", async (t
   assert.equal(world.setup.radarr.links.length, 2);
 });
 
-test("the ticks the app's own page sets for you are on", async (t) => {
+test("the checkmarks the app's own page sets for you are on", async (t) => {
   const { stack, world } = await startStack(t);
   for (const link of links) await connect(stack, link);
   const [downloads, announcements] = world.setup.radarr.links;
@@ -105,8 +105,8 @@ test("in Radarr with another language, or with a tip about something else, a lin
   const [link] = world.setup.radarr.links;
   link.fields.find((box) => box.name === "category").value = ""; // the pretend Radarr says this one in German
   assert.equal(await whatsWrong(stack, links[0]), null);
-  link.fields.find((box) => box.name === "category").value = "films";
-  link.fields.push({ name: "recentMoviePriority", value: 1 }); // new films first, and qBittorrent has no queue
+  link.fields.find((box) => box.name === "category").value = "movies";
+  link.fields.push({ name: "recentMoviePriority", value: 1 }); // new movies first, and qBittorrent has no queue
   assert.equal(await whatsWrong(stack, links[0]), null);
   link.fields.find((box) => box.name === "apiKey").value = "an old key"; // and this is still broken
   assert.equal(await whatsWrong(stack, links[0]), "Radarr says: Authentication Failure");

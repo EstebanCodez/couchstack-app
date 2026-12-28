@@ -6,7 +6,7 @@ const copy = (name, quality, resolution, gigabytes, seeders, rejections = [], ex
 const kept = "Existing file meets cutoff: WEBDL-1080p";
 const german = [{ id: 4, name: "German" }];
 
-const filmCopies = [
+const movieCopies = [
   copy("2160p.BluRay.REMUX.HEVC-BIG", "Remux-2160p", 2160, 61, 88, ["Remux-2160p is not wanted in profile", kept]),
   copy("1080p.BluRay.x264-GOOD", "Bluray-1080p", 1080, 8.4, 512, [kept]),
   copy("GERMAN.1080p.BluRay.x264-DE", "Bluray-1080p", 1080, 7.5, 40, ["English is wanted, but found German"], { languages: german }),
@@ -37,19 +37,19 @@ export const linesOf = (item, line) => [item, other(item)].filter((one) => one &
 });
 
 export function copiesOf(world, app) {
-  const isFilm = app === "radarr";
-  const mine = () => world.list.filter((item) => isShow(item) !== isFilm);
+  const isMovie = app === "radarr";
+  const mine = () => world.list.filter((item) => isShow(item) !== isMovie);
   const byId = (id) => mine().find((item) => item.id === Number(id));
 
   // The way they write down one copy.
   const describe = (item, season) => (one, i) => {
-    const title = `${item.title.replaceAll(" ", ".")}.${isFilm ? item.year : `S0${season}`}${one.episode ? "" : "."}${one.name}`;
+    const title = `${item.title.replaceAll(" ", ".")}.${isMovie ? item.year : `S0${season}`}${one.episode ? "" : "."}${one.name}`;
     const numbers = one.episode ? [one.episode] : Array.from({ length: item.episodes?.[season - 1] }, (_, n) => n + 1);
     return {
       guid: `https://site.example/${title}?passkey=secret`, indexerId: 1, title, size: one.gigabytes * GB, seeders: one.seeders, protocol: one.protocol ?? "torrent",
       quality: { quality: { name: one.quality, resolution: one.resolution } }, languages: one.languages ?? [{ id: 1, name: "English" }],
       rejections: one.rejections, downloadAllowed: !one.refused, releaseWeight: i,
-      ...(isFilm ? { mappedMovieId: item.id } : {
+      ...(isMovie ? { mappedMovieId: item.id } : {
         mappedSeriesId: item.id, seasonNumber: season,
         mappedEpisodeInfo: numbers.map((number) => ({ id: episodeId(item, season, number - 1), seasonNumber: season, episodeNumber: number })),
       }),
@@ -60,8 +60,8 @@ export function copiesOf(world, app) {
     "GET /api/v3/release": async ({ params }) => {
       world.searched = (world.searched ?? 0) + 1;
       if (world.secondsEach || world.slowSites) await new Promise((done) => setTimeout(done, world.slowSites ?? 2000));
-      const item = byId(params.get(isFilm ? "movieId" : "seriesId"));
-      const all = (world.copies ?? (isFilm ? filmCopies : showCopies)).map(describe(item, Number(params.get("seasonNumber"))));
+      const item = byId(params.get(isMovie ? "movieId" : "seriesId"));
+      const all = (world.copies ?? (isMovie ? movieCopies : showCopies)).map(describe(item, Number(params.get("seasonNumber"))));
       world.found = new Map(all.map((one) => [one.guid, { item, ...one }]));
       return [200, all];
     },
@@ -90,7 +90,7 @@ export function copiesOf(world, app) {
       const item = mine().find((one) => one.other?.downloadId === params.get("downloadId"));
       if (!item) return [200, []];
       const file = { size: item.other.size, path: `C:\\data\\downloads\\${item.other.release}.mkv`, quality: {}, languages: [], rejections: item.other.said ? [{ reason: item.other.said }] : [] };
-      const about = isFilm ? { movie: { id: item.id } } : { series: { id: item.id }, episodes: item.other.picked.map((id) => ({ id })) };
+      const about = isMovie ? { movie: { id: item.id } } : { series: { id: item.id }, episodes: item.other.picked.map((id) => ({ id })) };
       world.scans = (world.scans ?? 0) + 1;
       return [200, [{ ...file, size: 9, path: "C:\\data\\downloads\\Making.Of.mkv", ...about }, { ...file, ...about }]]; // and an extra, that nobody needs
     },

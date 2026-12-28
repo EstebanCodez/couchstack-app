@@ -36,7 +36,7 @@ function draw(status, mine) {
   const cantTell = status.notes.some(({ title }) => /Radarr|Sonarr/.test(title)); // then an empty list can mean anything
   const nothing = document.querySelector("#nothing");
   nothing.hidden = status.asked.length > 0 || cantTell;
-  if (!status.lights.length) nothing.textContent = "Connect your apps first, under Apps."; // no app, so nothing to find films with
+  if (!status.lights.length) nothing.textContent = "Connect your apps first, under Apps."; // no app, so nothing to find movies with
   say(document.querySelector("#rest"), status.more ? `And ${status.more} more, in Radarr and Sonarr.` : "");
 }
 
@@ -110,7 +110,7 @@ function makeRow(item) {
     words.textContent = item.words;
     try {
       await ask(address, { kind: item.kind, number: item.number });
-      if (item.state === "unseen") tell(words, "Jellyfin is looking now. With a lot of films, that takes a few minutes.");
+      if (item.state === "unseen") tell(words, "Jellyfin is looking now. With a lot of movies, that takes a few minutes.");
       await refresh();
     } catch (problem) {
       const here = document.getElementById(row.id) ?? row; // maybe this row got made again while you waited
@@ -128,12 +128,12 @@ function tell(line, text) {
 }
 
 // Something you have already is on the Library page, and you can swap it there.
-const canSwap = ({ state, kind, second }) => ["looking", "downloading", "stuck"].includes(state) || (state === "idle" && kind === "film") || second;
+const canSwap = ({ state, kind, second }) => ["looking", "downloading", "stuck"].includes(state) || (state === "idle" && kind === "movie") || second;
 
 // What the button says, and what it asks. Most rows don't need one, and a phone never gets one.
 function buttonFor(item) {
   if (onPhone) return [];
-  if (item.state === "looking" || (item.state === "idle" && item.kind === "film")) return ["Find and download", "/api/look"];
+  if (item.state === "looking" || (item.state === "idle" && item.kind === "movie")) return ["Find and download", "/api/look"];
   if (item.state === "unseen") return ["Tell Jellyfin", "/api/notice"];
   return [];
 }

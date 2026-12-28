@@ -64,15 +64,15 @@ test("from the code to the couch", async (t) => {
   assert.equal((await phone.ask("/api/status")).number, 200);
   assert.ok((await phone.ask("/api/search?q=phantom")).answer.found.length > 0);
   assert.equal((await phone.ask("/api/seasons?show=170551")).number, 200);
-  assert.equal((await phone.ask("/api/add", { kind: "film", number: 653 })).number, 200);
+  assert.equal((await phone.ask("/api/add", { kind: "movie", number: 653 })).number, 200);
   assert.equal(world.list.length, 1);
   assert.deepEqual((await ask("/api/phones")).answer.list.map((one) => one.name), ["Living room phone"]);
 });
 
-test("the same film from your PC and your phone at the same moment: one gets it, the other hears why not", async (t) => {
+test("the same movie from your PC and your phone at the same moment: one gets it, the other hears why not", async (t) => {
   const { ask, world } = await startAll(t);
   const phone = await addPhone(ask);
-  const nosferatu = { kind: "film", number: 653 };
+  const nosferatu = { kind: "movie", number: 653 };
   world.isSlow = true;
   const answers = await Promise.all([ask("/api/add", nosferatu), phone.ask("/api/add", nosferatu)]);
   assert.deepEqual(answers.map((one) => one.number).sort(), [200, 400]);
@@ -90,16 +90,16 @@ test("two seasons of one show at the same moment: you get both", async (t) => {
   assert.deepEqual(world.list[0].seasons, [1, 2, 3]);
 });
 
-test("Sonarr is slow with your show: the film from the phone doesn't have to wait for that", async (t) => {
+test("Sonarr is slow with your show: the movie from the phone doesn't have to wait for that", async (t) => {
   const { ask, world } = await startAll(t);
   const phone = await addPhone(ask);
   world.isSlow = true;
   const done = [];
   await Promise.all([
     ask("/api/add", { kind: "show", number: 76479, seasons: [1] }).then(() => done.push("show")),
-    phone.ask("/api/add", { kind: "film", number: 653 }).then(() => done.push("film")),
+    phone.ask("/api/add", { kind: "movie", number: 653 }).then(() => done.push("movie")),
   ]);
-  assert.deepEqual(done, ["film", "show"]);
+  assert.deepEqual(done, ["movie", "show"]);
 });
 
 test("a phone can't do anything else", async (t) => {
@@ -183,9 +183,9 @@ test("an old code is worth nothing while the door is open for another phone", as
 test("other websites, forms and made-up names can't pair", async (t) => {
   const { ask } = await startAll(t);
   const phone = makePhone((await ask("/api/phones/add", {})).answer[0].link);
-  assert.equal((await phone.pair(phone.code, { Origin: "https://films.example" })).number, 403);
+  assert.equal((await phone.pair(phone.code, { Origin: "https://movies.example" })).number, 403);
   assert.equal((await phone.pair(phone.code, { "Content-Type": "text/plain" })).number, 403);
-  const question = http.get(phone.origin, { headers: { Host: "films.example" } });
+  const question = http.get(phone.origin, { headers: { Host: "movies.example" } });
   const [reply] = await once(question, "response");
   reply.resume();
   assert.equal(reply.statusCode, 403);
@@ -284,7 +284,7 @@ test("a pass lasts half a year, and then the phone goes off the list too", async
 
 test("away from home, with Tailscale", async (t) => {
   const { ask, folder } = await startAll(t, { fresh: true });
-  assert.equal((await ask("/api/phones/away", { address: "http://films.example" })).number, 502);
+  assert.equal((await ask("/api/phones/away", { address: "http://movies.example" })).number, 502);
   await ask("/api/phones/away", { address: "https://MediaBox.tail1234.ts.net/" });
   assert.equal(JSON.parse(await readFile(path.join(folder, "phones.json"), "utf8")).away, "mediabox.tail1234.ts.net");
   const { answer: codes } = await ask("/api/phones/add", {});
@@ -330,10 +330,10 @@ test("no network, or another program behind the same door", async (t) => {
   const said = t.mock.method(console, "error", () => {});
   const phones = { list: [{ name: "Couch", since: new Date().toISOString(), print: "none" }] };
   const { ask, world } = await startAll(t, { phones, phoneDoor: { port: taken.address().port } });
-  assert.match((await ask("/api/phones/add", {})).answer.error, /Door \d+ is taken/);
+  assert.match((await ask("/api/phones/add", {})).answer.error, /Port \d+ is taken/);
   world.homes = [];
   assert.match((await ask("/api/phones/add", {})).answer.error, /isn't on a network/);
-  assert.match(said.mock.calls[0]?.arguments[0], /Door \d+ is taken/, "with a phone on the list, it tried by itself at the start");
+  assert.match(said.mock.calls[0]?.arguments[0], /Port \d+ is taken/, "with a phone on the list, it tried by itself at the start");
 });
 
 test("the other program lets go of the door: opening the Phones page is enough", async (t) => {
@@ -344,7 +344,7 @@ test("the other program lets go of the door: opening the Phones page is enough",
   t.mock.method(console, "error", () => {});
   const phones = { list: [{ name: "Couch", since: new Date().toISOString(), print: "none" }] };
   const { ask } = await startAll(t, { phones, phoneDoor: { port } });
-  assert.match((await ask("/api/phones")).answer.error, /Door \d+ is taken/);
+  assert.match((await ask("/api/phones")).answer.error, /Port \d+ is taken/);
   taken.close();
   await once(taken, "close");
   assert.equal((await ask("/api/phones")).answer.list.length, 1);

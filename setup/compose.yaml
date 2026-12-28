@@ -37,7 +37,7 @@ services:
       PROWLARR__AUTH__APIKEY: ${PROWLARR_KEY}
       PROWLARR__APP__INSTANCENAME: Practice Prowlarr
     volumes:
-      - prowlarr:/config # no /data, because it never touches a film
+      - prowlarr:/config # no /data, because it never touches a movie
     ports:
       - "127.0.0.1:19696:9696"
 

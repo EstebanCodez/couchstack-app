@@ -33,20 +33,20 @@
     <p id="missing" hidden>Don't have all five yet, or did it stop halfway? <a class="button" href="fresh.html">Set it all up for me</a></p>
     <ul id="apps"></ul>
     <div class="buttons">
-      <a id="next" class="button" href="fresh.html" hidden>Go on with the rest</a>
+      <a id="next" class="button" href="fresh.html" hidden>Finish setup</a>
       <button id="again" class="quiet look" hidden>Look again</button>
     </div>
     <details>
       <summary>Do you want to watch on your TV?</summary>
-      <p>Get the Jellyfin app on your TV, and open it. Does it find this PC? Then you're done. If not, Windows keeps your TV out. Let it in, but only at home:</p>
+      <p>Get the Jellyfin app on your TV, and open it. Does it find this PC? Then you're done. If not, Windows is blocking your TV. Allow it on your home network only:</p>
       <ol>
         <li>Open Windows Security, then Firewall &amp; network protection.</li>
         <li>Click Allow an app through firewall, then Change settings.</li>
         <li>Click Allow another app, then Browse.</li>
         <li>Pick jellyfin.exe in C:\Program Files\Jellyfin\Server, and click Add.</li>
-        <li>Behind it, tick only Private, and click OK.</li>
+        <li>Next to it, check only the Private box, and click OK.</li>
         <li>Open Settings, then Network &amp; internet, then Properties, and pick Private network.</li>
-        <li>Does your TV ask for an address? On that same page is this PC's IPv4 address. Type it on your TV, with http:// in front of it and :8096 behind it.</li>
+        <li>Does your TV ask for an address? On that same page is this PC's IPv4 address. Type it on your TV, with http:// before it and :8096 after it.</li>
       </ol>
     </details>
   </main>

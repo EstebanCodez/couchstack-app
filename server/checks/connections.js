@@ -3,11 +3,11 @@ import { isAwake, noAnswerFrom } from "../apps.js";
 import { connect, links, otherOne, whatsWrong } from "../links.js";
 
 const words = {
-  "radarr-qbittorrent": ["Radarr can't get into qBittorrent.", "Films you add won't download."],
+  "radarr-qbittorrent": ["Radarr can't get into qBittorrent.", "Movies you add won't download."],
   "sonarr-qbittorrent": ["Sonarr can't get into qBittorrent.", "Shows you add won't download."],
   "prowlarr-radarr": ["Prowlarr can't get into Radarr.", "Radarr won't hear about the search sites you add in Prowlarr."],
   "prowlarr-sonarr": ["Prowlarr can't get into Sonarr.", "Sonarr won't hear about the search sites you add in Prowlarr."],
-  "radarr-jellyfin": ["Radarr can't tell Jellyfin about new films.", "It can take hours before you see them there."],
+  "radarr-jellyfin": ["Radarr can't tell Jellyfin about new movies.", "It can take hours before you see them there."],
   "sonarr-jellyfin": ["Sonarr can't tell Jellyfin about new episodes.", "It can take hours before you see them there."],
 };
 
@@ -16,10 +16,10 @@ function twoOfThem(from, to, other) {
   const { host } = new URL(to.address);
   return {
     wrong: `${from.name} uses another ${to.name}, at ${other.address}.`,
-    why: `The VPN light only looks at the one at ${host}. So what goes to the other one can go around your VPN, and nobody tells you.`,
+    why: `The VPN light only looks at the one at ${host}. So downloads in the other one can go around your VPN without a warning.`,
     open: from,
     steps: [
-      `Is ${host} the right one? In ${from.name}, open Settings > Download Clients and click on "${other.name}". Untick Enable, and save. Then look again.`,
+      `Is ${host} the right one? In ${from.name}, open Settings > Download Clients and click on "${other.name}". Uncheck Enable, and save. Then look again.`,
       `Is ${other.address} the right one? Then give this page that address and its key, under Apps.`,
     ],
   };

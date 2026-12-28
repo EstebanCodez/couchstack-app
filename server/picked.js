@@ -16,7 +16,7 @@ export function makePicked(stack) {
     if (isBusy) return; // looking at a big season can take longer than the time between two rounds
     isBusy = true;
     try {
-      for (const kind of ["film", "show"]) if (stack[kinds[kind].type]) await finishAll(kind).catch(() => {});
+      for (const kind of ["movie", "show"]) if (stack[kinds[kind].type]) await finishAll(kind).catch(() => {});
     } finally {
       isBusy = false;
     }
@@ -44,7 +44,7 @@ export function makePicked(stack) {
     }
   }
 
-  // Which episodes should this download still bring? For a film there's one thing to want, and it has no number.
+  // Which episodes should this download still bring? For a movie there's one thing to want, and it has no number.
   // Only what you picked yourself, not too long ago, and nothing that you picked something else for after that.
   async function findWanted(app, kind, line) {
     const { id, history } = kinds[kind];
@@ -62,16 +62,16 @@ export function makePicked(stack) {
 
   async function putIn(app, kind, line, wanted) {
     const files = await ask(app, `/api/v3/manualimport?downloadId=${line.downloadId}&filterExistingFiles=false`, { seconds: 120 });
-    const mine = files.filter((file) => (kind === "film" ? file.movie?.id === line.movieId : file.episodes?.length));
-    // A film can come with a "making of". Each file they put in replaces the one before it, so only the biggest one goes.
-    const biggest = Map.groupBy(mine.sort((a, b) => b.size - a.size), (file) => file.episodes?.map((one) => one.id).join() ?? "film");
+    const mine = files.filter((file) => (kind === "movie" ? file.movie?.id === line.movieId : file.episodes?.length));
+    // A movie can come with a "making of". Each file they put in replaces the one before it, so only the biggest one goes.
+    const biggest = Map.groupBy(mine.sort((a, b) => b.size - a.size), (file) => file.episodes?.map((one) => one.id).join() ?? "movie");
     const good = [...biggest.values()].map(([first]) => first).filter((file) =>
       file.rejections.every(({ reason }) => notBetter.test(reason)) && (file.episodes ?? [{}]).every((one) => wanted.has(one.id)));
     if (!good.length) return;
     const send = { name: "ManualImport", importMode: "auto", files: good.map((file) => ({ // auto: the way it always does it
       path: file.path, folderName: file.folderName, quality: file.quality, languages: file.languages, releaseGroup: file.releaseGroup,
       indexerFlags: file.indexerFlags, downloadId: line.downloadId,
-      ...(kind === "film" ? { movieId: file.movie.id } : { seriesId: file.series.id, episodeIds: file.episodes.map((one) => one.id), releaseType: file.releaseType }),
+      ...(kind === "movie" ? { movieId: file.movie.id } : { seriesId: file.series.id, episodeIds: file.episodes.map((one) => one.id), releaseType: file.releaseType }),
     })) };
     await ask(app, "/api/v3/command", { method: "POST", send });
   }

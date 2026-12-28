@@ -54,7 +54,7 @@ export async function checkVpn(qbittorrent, pc) {
       note: {
         title: "Downloads are paused",
         words:
-          "The VPN on your PC is off. Turn it on and they carry on by themselves. " +
+          "The VPN on your PC is off. Turn it on and they'll resume. " +
           "Is it on already? Then pick it again on your PC, on the VPN page.",
       },
     };

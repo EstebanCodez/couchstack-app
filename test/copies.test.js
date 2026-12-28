@@ -3,15 +3,15 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { startAll } from "../fakes/all.js";
-import { film, put, show } from "../fakes/world.js";
+import { movie, put, show } from "../fakes/world.js";
 
-const nosferatu = { kind: "film", number: 653 };
+const nosferatu = { kind: "movie", number: 653 };
 const pioneer = { kind: "show", number: 170551 };
 
 async function begin(t, extra, options) {
   const all = await startAll(t, options);
   const { world, ask } = all;
-  const mine = put(world, film(world, "Nosferatu"), { wanted: true, ...extra });
+  const mine = put(world, movie(world, "Nosferatu"), { wanted: true, ...extra });
   const look = (more) => ask("/api/copies", { ...nosferatu, ...more });
   return { ...all, mine, look };
 }
@@ -31,7 +31,7 @@ test("the list says what you want to know, the good ones first", async (t) => {
     ["1080p web", "H.265", null, null],
     ["4K Remux", "H.265", null, "Not a quality that you asked for."],
     ["1080p Blu-ray", "H.264", "German", "Not in the language that you asked for."],
-    ["1080p web", "H.265", null, "Nobody shares it right now, so it won't come in."],
+    ["1080p web", "H.265", null, "Nobody shares it right now, so it won't download."],
     ["720p Blu-ray", "H.264", null, "Not a quality that you asked for."],
   ], "and a whole disc isn't on it, because Radarr can't use that");
 });
@@ -80,7 +80,7 @@ test("nothing found is an empty list. Something that isn't there says so", async
   const { world, look, ask } = await begin(t);
   world.copies = [];
   assert.deepEqual((await look()).answer.copies, []);
-  assert.equal((await ask("/api/copies", { kind: "film", number: 19 })).answer.error, "It isn't in Radarr anymore.");
+  assert.equal((await ask("/api/copies", { kind: "movie", number: 19 })).answer.error, "It isn't in Radarr anymore.");
   assert.match((await ask("/api/copies", { kind: "constructor", number: 19 })).answer.error, /^I don't know that app yet/);
 });
 

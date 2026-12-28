@@ -1,7 +1,7 @@
 // What the five pretend apps know. They share it, the way the real ones share your drive.
 
 const card = (name, value, ...addresses) => ({ name, value, addresses });
-const oneFilm = (number, title, year, minutes, poster) => ({ number, title, year, minutes, poster });
+const oneMovie = (number, title, year, minutes, poster) => ({ number, title, year, minutes, poster });
 const oneShow = (number, title, year, minutes, episodes, poster) => ({ number, title, year, minutes, episodes, poster });
 
 // Settings without anything wrong. Change one to break it.
@@ -35,17 +35,17 @@ export const goodSettings = (folder) => ({
 export function makeWorld() {
   return {
     // Everything you can find. All of these are old, and free to watch legally in the USA.
-    films: [
-      oneFilm(964, "The Phantom of the Opera", 1925, 107, "opera"),
-      oneFilm(58129, "The Phantom Carriage", 1921, 108, "carriage"),
-      oneFilm(27717, "The Phantom Planet", 1961, 82, "planet"),
-      oneFilm(23293, "Phantom from Space", 1953, 73, "space"),
-      oneFilm(653, "Nosferatu", 1922, 94, "nosferatu"),
-      oneFilm(10331, "Night of the Living Dead", 1968, 96, "living"),
-      oneFilm(19, "Metropolis", 1927, 148, null), // some films have no poster, in real life too
-      oneFilm(961, "The General", 1926, 79, "general"),
-      oneFilm(3085, "His Girl Friday", 1940, 92, "friday"),
-      oneFilm(4808, "Charade", 1963, 113, "charade"),
+    movies: [
+      oneMovie(964, "The Phantom of the Opera", 1925, 107, "opera"),
+      oneMovie(58129, "The Phantom Carriage", 1921, 108, "carriage"),
+      oneMovie(27717, "The Phantom Planet", 1961, 82, "planet"),
+      oneMovie(23293, "Phantom from Space", 1953, 73, "space"),
+      oneMovie(653, "Nosferatu", 1922, 94, "nosferatu"),
+      oneMovie(10331, "Night of the Living Dead", 1968, 96, "living"),
+      oneMovie(19, "Metropolis", 1927, 148, null), // some movies have no poster, in real life too
+      oneMovie(961, "The General", 1926, 79, "general"),
+      oneMovie(3085, "His Girl Friday", 1940, 92, "friday"),
+      oneMovie(4808, "Charade", 1963, 113, "charade"),
     ],
     // For shows, episodes says how many there are in each season.
     shows: [
@@ -86,8 +86,8 @@ export function makeWorld() {
   };
 }
 
-// Find one by its title: film(world, "Nosferatu")
-export const film = (world, title) => world.films.find((one) => one.title === title);
+// Find one by its title: movie(world, "Nosferatu")
+export const movie = (world, title) => world.movies.find((one) => one.title === title);
 export const show = (world, title) => world.shows.find((one) => one.title === title);
 
 // Put something on the list. stage goes: looking, downloading, moving, here.

@@ -14,7 +14,7 @@ export const logins = ["radarr", "sonarr", "prowlarr"].map((type) => ({
     if (host.authenticationMethod === "forms" && host.authenticationRequired === "disabledForLocalhost") return null;
     return {
       wrong: `Anyone on your Wi-Fi can open ${app.name}.`,
-      why: "It has no login, so they can change everything in it. Your films still download and play. Do other people use your Wi-Fi? Then do this today.",
+      why: "It has no login, so they can change everything in it. Your movies still download and play. Do other people use your Wi-Fi? Then do this today.",
       open: app,
       steps: [
         `Press Open ${app.name}. Does a window come up that says Authentication Required? Then you can do it all in there.`,

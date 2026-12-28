@@ -59,7 +59,7 @@ test("Windows didn't get Sonarr after all: its settings file still says at which
   assert.equal(sonarr.address, "http://127.0.0.1:8989");
 });
 
-test("the folders for films and shows get a small file, because Jellyfin skips an empty one", async () => {
+test("the folders for movies and shows get a small file, because Jellyfin skips an empty one", async () => {
   const [downloads, movies, tv] = ["downloads", "movies", "tv"].map((name) => path.join(folder, "data", name));
   await windows.makeFolders({ downloads, movies, tv });
   await windows.makeFolders({ downloads, movies, tv }); // a second time is fine

@@ -1,4 +1,4 @@
-// Is there a good place for films and shows? And do downloads land on the same drive?
+// Is there a good place for movies and shows? And do downloads land on the same drive?
 import { ask, isOnThisPC, Problem } from "../apps.js";
 import { enough, howFull, isFull } from "../room.js";
 import { freshList } from "./complaints.js";
@@ -40,7 +40,7 @@ export function gone(app, folder) {
   if (folder.accessible !== false) return null;
   return {
     wrong: `${app.name} can't open ${folder.path}.`,
-    why: "Nearly always the drive isn't plugged in, or the folder got another name. Until it's back, what's in it won't play.",
+    why: "Nearly always the drive isn't plugged in, or the folder was renamed. Until it's back, what's in it won't play.",
     open: app,
     steps: [
       "Is it on a drive that you plug in? Plug it in. It needs the same letter as before.",
@@ -51,17 +51,17 @@ export function gone(app, folder) {
   };
 }
 
-// A new folder on the list isn't enough. Every film and show remembers its own place, and Jellyfin has a list too.
+// A new folder on the list isn't enough. Every movie and show remembers its own place, and Jellyfin has a list too.
 const newPlace = (app) => [
   `In ${app.name}, open Settings > Media Management, click Add Root Folder and pick the new place.`,
-  "Do you have films or shows in another folder that's fine? Then don't use Select All in the next steps. Tick only what lived in the old one.",
+  "Do you have movies or shows in another folder that's fine? Then don't use Select All in the next steps. Select only the ones that were in the old folder.",
   `Open ${app.type === "radarr" ? "Movies and click Edit Movies" : "Series and click Select Series"}. Click Select All, then Edit at the bottom, and pick the new Root Folder. When it asks about the files, click "No, I'll Move the Files Myself".`,
   ...(app.type === "radarr" ? ["Open Movies > Collections. Is there anything on it? Click Select All, pick the new Root Folder at the bottom, and click Update Selected."] : []),
-  "Is the old folder still on that list under Settings > Media Management? Click the cross next to it.",
+  "Is the old folder still on that list under Settings > Media Management? Click the X next to it.",
   "In Jellyfin, open Dashboard > Libraries. Click the three dots on the library, then Manage library. Add the new folder, and take the old one off.",
 ];
 
-// You added the new place, and some films still point to the old one. The app has that on its own list.
+// You added the new place, and some movies still point to the old one. The app has that on its own list.
 function leftBehind(app, list) {
   const found = list.find((one) => ["RootFolderCheck", "MovieCollectionRootFolderCheck"].includes(one.source));
   if (!found) return null;
@@ -73,10 +73,10 @@ function leftBehind(app, list) {
   };
 }
 
-// Is there a folder outside OneDrive too? Then new films go there, so all is well.
+// Is there a folder outside OneDrive too? Then new movies go there, so all is well.
 function inOneDrive(app, all, jellyfin) {
   if (!all.every((folder) => /[\\/]OneDrive/i.test(folder.path))) return null;
-  const things = app.type === "radarr" ? "films" : "shows";
+  const things = app.type === "radarr" ? "movies" : "shows";
   const card = {
     later: true, // it works like this, so it can wait
     wrong: `Your ${things} are in OneDrive.`,
@@ -119,7 +119,7 @@ function inOneDrive(app, all, jellyfin) {
 const cleanUp = [
   "Press Open Storage, below these steps. That's a page in Windows.",
   "Click Temporary files, and wait for the list. Don't see it? Click Show more categories first.",
-  "Is Downloads ticked? Untick it, because those are your own files. Do you still want something from the Recycle Bin? Untick that too.",
+  "Is Downloads checked? Uncheck it, because that's the Windows folder with your own files. Do you still want something from the Recycle Bin? Uncheck that too.",
   "Click Remove files. Then come back here, and press Check again.",
 ];
 
@@ -128,7 +128,7 @@ export function nearlyFull(app, folder, all) {
   const canCleanUp = isOnThisPC(app) && /^c:/i.test(folder.path);
   return {
     wrong: howFull(folder),
-    why: `What you have still plays, but something new may not fit. Make ${Math.ceil((enough - folder.freeSpace) / GB)} GB of room, and a film of two hours fits again. Did Add ask for more? Then go by that number.`,
+    why: `What you have still plays, but something new may not fit. Make ${Math.ceil((enough - folder.freeSpace) / GB)} GB of room, and a movie of two hours fits again. Did Add ask for more? Then go by that number.`,
     open: canCleanUp ? { name: "Storage", address: "ms-settings:storagesense" } : undefined, // that's Windows' own name for that page
     steps: [
       ...(canCleanUp ? cleanUp : []),
@@ -138,7 +138,7 @@ export function nearlyFull(app, folder, all) {
       title: "Do you delete things in Radarr and Sonarr yourself?",
       steps: [
         "Then the download in qBittorrent stays, and you don't get the room back.",
-        "Open Library, at the top of this page, click Seeding, and let it stop after a week. From then on, Radarr and Sonarr clean up there. Your library keeps its films.",
+        "Open Library, at the top of this page, click Seeding, and let it stop after a week. From then on, Radarr and Sonarr clean up there. Your library keeps its movies.",
       ],
     },
   };
@@ -151,7 +151,7 @@ export const drives = {
 
   async look({ qbittorrent, radarr, sonarr }) {
     const { save_path } = await ask(qbittorrent, "/api/v2/app/preferences");
-    const homes = []; // where your films and shows live
+    const homes = []; // where your movies and shows live
     const names = []; // in a VPN box, qBittorrent has other names for its folders. These say what they are on your PC
     for (const app of [radarr, sonarr].filter(Boolean)) {
       homes.push(...(await ask(app, "/api/v3/rootfolder")).map((folder) => folder.path));
@@ -163,24 +163,24 @@ export const drives = {
     if ([drive, driveOf(other)].some((one) => !one || one.startsWith("/"))) throw new Problem(`I can't see which drive ${save_path} is on.`);
     const theirs = [...new Set(homes.map(driveOf))].join(" and ");
 
-    // Films on one drive and shows on another? Then moving the downloads only turns it around.
+    // Movies on one drive and shows on another? Then moving the downloads only turns it around.
     if (homes.some((home) => driveOf(home) === drive)) {
       return {
         later: true,
-        wrong: `Your films and shows are on more than one drive: ${theirs}.`,
+        wrong: `Your movies and shows are on more than one drive: ${theirs}.`,
         why: `Downloads land on drive ${drive}. So whatever goes to another one gets copied, and while you share it, it takes up its space twice.`,
         steps: ["Is there room for all of it on one drive? Then keep everything together there.", "No room? Then leave it like this. It works, it only costs some space."],
       };
     }
     return {
       later: true,
-      wrong: `Downloads land on drive ${drive}, and your ${[radarr && "films", sonarr && "shows"].filter(Boolean).join(" and ")} are on drive ${theirs}.`,
+      wrong: `Downloads land on drive ${drive}, and your ${[radarr && "movies", sonarr && "shows"].filter(Boolean).join(" and ")} are on drive ${theirs}.`,
       why: "So everything gets copied from one drive to the other. While you share it, it takes up its space twice.",
       open: qbittorrent,
-      steps: ["In qBittorrent, open Tools > Options > Downloads.", `Scroll down to Default Save Path. Pick a folder on drive ${driveOf(other)}, but not one with films or shows in it.`],
+      steps: ["In qBittorrent, open Tools > Options > Downloads.", `Scroll down to Default Save Path. Pick a folder on drive ${driveOf(other)}, but not one with movies or shows in it.`],
     };
   },
 };
 
-// "C:\data" gives C, and "\\NAS\films" gives \\NAS. In a container there are no drives, so "/data/films" gives /DATA.
+// "C:\data" gives C, and "\\NAS\movies" gives \\NAS. In a container there are no drives, so "/data/movies" gives /DATA.
 const driveOf = (folder) => /^[a-z](?=:)|^\\\\[^\\]+|^\/[^/]+/i.exec(folder)?.[0].toUpperCase();

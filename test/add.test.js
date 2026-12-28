@@ -7,10 +7,10 @@ import { startAll } from "../fakes/all.js";
 import { put, show } from "../fakes/world.js";
 
 const GB = 1024 ** 3;
-const nosferatu = { kind: "film", number: 653 };
+const nosferatu = { kind: "movie", number: 653 };
 const beyond = { kind: "show", number: 76479, seasons: [2] };
 
-test("a film you add is on the list and being looked for", async (t) => {
+test("a movie you add is on the list and being looked for", async (t) => {
   const { ask, world } = await startAll(t);
   assert.equal((await ask("/api/add", nosferatu)).number, 200);
   assert.equal(world.list[0].title, "Nosferatu");
@@ -18,13 +18,13 @@ test("a film you add is on the list and being looked for", async (t) => {
   assert.equal(world.list[0].profile, 4); // HD-1080p
 
   world.setup.radarr.profiles[1].name = "1080p, small"; // did you give it another name? Then not the one that takes everything
-  await ask("/api/add", { kind: "film", number: 19 });
+  await ask("/api/add", { kind: "movie", number: 19 });
   assert.equal(world.list[1].profile, 4);
 
-  // An old film, and Radarr has no date for it? Then it looks right away, or else it would wait forever.
-  Object.assign(world.films.find((film) => film.number === 10331), { undated: true });
-  await ask("/api/add", { kind: "film", number: 10331 });
-  assert.deepEqual(world.list.map((film) => film.from), ["released", "released", "announced"]);
+  // An old movie, and Radarr has no date for it? Then it looks right away, or else it would wait forever.
+  Object.assign(world.movies.find((movie) => movie.number === 10331), { undated: true });
+  await ask("/api/add", { kind: "movie", number: 10331 });
+  assert.deepEqual(world.list.map((movie) => movie.from), ["released", "released", "announced"]);
 });
 
 test("adding it twice shows Radarr's own reason", async (t) => {
@@ -36,11 +36,11 @@ test("adding it twice shows Radarr's own reason", async (t) => {
   assert.equal(world.list.length, 1);
 });
 
-test("a film that won't fit is refused before it's on the list", async (t) => {
+test("a movie that won't fit is refused before it's on the list", async (t) => {
   const { ask, world } = await startAll(t);
   world.freeSpace = 3 * GB;
   const { answer } = await ask("/api/add", nosferatu);
-  assert.match(answer.error, /^Your C: drive is nearly full: 3 GB left\. I keep \d+ GB free for Windows, and this film can take 4 GB\. So make \d+ GB of room first\./);
+  assert.match(answer.error, /^Your C: drive is nearly full: 3 GB left\. I keep \d+ GB free for Windows, and this movie can take 4 GB\. So make \d+ GB of room first\./);
   assert.equal(world.list.length, 0);
 });
 
@@ -64,37 +64,37 @@ test("a full drive without a letter, like in a container, or on another one than
     world.setup.radarr.folders = [folder];
     return (await ask("/api/add", nosferatu)).answer.error;
   };
-  assert.match(await add("d:\\films"), /^Your D: drive is nearly full: 3 GB left\. I keep \d+ GB free, and/);
-  assert.match(await add("/data/films"), /^The drive with \/data\/films is nearly full: 3 GB left\./);
+  assert.match(await add("d:\\movies"), /^Your D: drive is nearly full: 3 GB left\. I keep \d+ GB free, and/);
+  assert.match(await add("/data/movies"), /^The drive with \/data\/movies is nearly full: 3 GB left\./);
 });
 
 test("not in a folder that's gone, and not in OneDrive when there's another one", async (t) => {
   const { ask, world } = await startAll(t);
-  world.gone = "E:\\films";
-  world.setup.radarr.folders = [world.gone, "C:\\Users\\YOU\\OneDrive\\Films", "C:\\Not in OneDrive\\Films"];
+  world.gone = "E:\\movies";
+  world.setup.radarr.folders = [world.gone, "C:\\Users\\YOU\\OneDrive\\Movies", "C:\\Not in OneDrive\\Movies"];
   await ask("/api/add", nosferatu);
-  assert.equal(world.list[0].folder, "C:\\Not in OneDrive\\Films"); // you called it that yourself, so go by the start of a name
+  assert.equal(world.list[0].folder, "C:\\Not in OneDrive\\Movies"); // you called it that yourself, so go by the start of a name
 
   world.setup.radarr.folders = [world.gone];
-  assert.match((await ask("/api/add", { kind: "film", number: 19 })).answer.error, /Radarr can't open E:\\films/);
+  assert.match((await ask("/api/add", { kind: "movie", number: 19 })).answer.error, /Radarr can't open E:\\movies/);
 });
 
 test("two drives: the first one with plenty of room, or else the one with the most", async (t) => {
   const { ask, world } = await startAll(t);
-  world.setup.radarr.folders = ["C:\\films", "D:\\films"];
+  world.setup.radarr.folders = ["C:\\movies", "D:\\movies"];
   const add = async (number, free) => {
-    world.freeIn = { "C:\\films": free[0] * GB, "D:\\films": free[1] * GB };
-    await ask("/api/add", { kind: "film", number });
+    world.freeIn = { "C:\\movies": free[0] * GB, "D:\\movies": free[1] * GB };
+    await ask("/api/add", { kind: "movie", number });
     return world.list.at(-1).folder;
   };
-  assert.equal(await add(653, [300, 2000]), "C:\\films");
-  assert.equal(await add(19, [12, 2000]), "D:\\films");
-  assert.equal(await add(964, [40, 60]), "D:\\films");
+  assert.equal(await add(653, [300, 2000]), "C:\\movies");
+  assert.equal(await add(19, [12, 2000]), "D:\\movies");
+  assert.equal(await add(964, [40, 60]), "D:\\movies");
 });
 
 test("when it can't add something, it says why", async (t) => {
   const { ask, world } = await startAll(t);
-  assert.equal((await ask("/api/add", { kind: "film", number: 1 })).answer.error, "Radarr doesn't know that film.");
+  assert.equal((await ask("/api/add", { kind: "movie", number: 1 })).answer.error, "Radarr doesn't know that movie.");
   assert.equal((await ask("/api/add", { ...beyond, number: 1 })).answer.error, "Sonarr doesn't know that show.");
   world.setup.radarr.folders = []; // like a brand-new Radarr
   assert.match((await ask("/api/add", nosferatu)).answer.error, /^Radarr doesn't know where to put this\. .* Add Root Folder/);

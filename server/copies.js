@@ -1,4 +1,4 @@
-// Pick another copy: every copy that Radarr or Sonarr can find of one film or season, and getting the one you want.
+// Pick another copy: every copy that Radarr or Sonarr can find of one movie or season, and getting the one you want.
 import { ask, Problem } from "./apps.js";
 import { hasOthers, tell } from "./library.js";
 import { latest } from "./radarr.js";
@@ -7,7 +7,7 @@ import { describeDownload, inBytes, secondWords, troubles } from "./words.js";
 
 // Radarr and Sonarr do the same work, with other words for it.
 export const kinds = {
-  film: { type: "radarr", list: "movie", number: "tmdbId", id: "movieId", mapped: "mappedMovieId", history: "history/movie", files: "moviefile" },
+  movie: { type: "radarr", list: "movie", number: "tmdbId", id: "movieId", mapped: "mappedMovieId", history: "history/movie", files: "moviefile" },
   show: { type: "sonarr", list: "series", number: "tvdbId", id: "seriesId", mapped: "mappedSeriesId", history: "history/series", files: "episodefile" },
 };
 
@@ -40,12 +40,12 @@ function describe({ title, size, seeders, quality, languages = [], rejections = 
     bytes: size, // for the order
     size: inBytes(size),
     seeders: seeders ?? null,
-    warning: seeders === 0 ? "Nobody shares it right now, so it won't come in." : warningFor(rejections),
+    warning: seeders === 0 ? "Nobody shares it right now, so it won't download." : warningFor(rejections),
   };
 }
 
 const videos = [[/\b(x|h[. ]?)265\b|\bhevc\b/i, "H.265"], [/\b(x|h[. ]?)264\b|\bavc\b/i, "H.264"], [/\bav1\b/i, "AV1"], [/\b(xvid|divx)\b/i, "XviD"]];
-const sources = [[/scr/i, "leaked early"], [/remux/i, "Remux"], [/bluray|bdrip/i, "Blu-ray"], [/web/i, "web"], [/tv/i, "TV"], [/dvd/i, "DVD"], [/cam|telesync|telecine|workprint|regional/i, "filmed in a cinema"]];
+const sources = [[/scr/i, "leaked early"], [/remux/i, "Remux"], [/bluray|bdrip/i, "Blu-ray"], [/web/i, "web"], [/tv/i, "TV"], [/dvd/i, "DVD"], [/cam|telesync|telecine|workprint|regional/i, "filmed in a theater"]];
 
 // "Bluray-1080p" is what they call it. "1080p Blu-ray" is what a box in a store says.
 function qualityOf({ name = "Unknown", resolution }) {
@@ -73,7 +73,7 @@ const known = [
   [/Not enough seeders/, "Hardly anybody shares it."],
   [/is wanted, but found/, "Not in the language that you asked for."],
   [/Hardcode subs/i, "It has subtitles that you can't turn off."],
-  [/ignored terms|required terms|Custom Formats .* below/, "Your own settings say no to it."],
+  [/ignored terms|required terms|Custom Formats .* below/, "Your settings don't allow it."],
 ];
 const noise = /^(Existing|Release in queue|Quality for release in queue|Has same|Recent grab|CDH|Proper|Repack|Season pack does not|Full season pack|Multi-season|Last episode|Only \d|Release group|Unable to determine)|grab event in history|not monitored|existing release group|contains more episodes|unable to validate size|considered available|matches an alias/;
 
@@ -117,9 +117,9 @@ async function lookNow(stack, { app, words, item }) {
 const namesOf = (downloads) => [...downloads.values()].flatMap((one) => one.names);
 
 // Two copies of the same thing? The one that's in last would win. So the old one goes, and it can't come back by itself.
-// Not when it's shared with another film, or when it still brings episodes that the new one doesn't have. Gives back if one like that goes on.
+// Not when it's shared with another movie, or when it still brings episodes that the new one doesn't have. Gives back if one like that goes on.
 async function stopOld(stack, mine, downloads, release) {
-  const isNew = new Set(release.mappedEpisodeInfo?.map((one) => one.id) ?? [undefined]); // a film has no episodes
+  const isNew = new Set(release.mappedEpisodeInfo?.map((one) => one.id) ?? [undefined]); // a movie has no episodes
   let goesOn = false;
   for (const [id, { lines, torrent, episodes, left, isComing }] of downloads) {
     if (!episodes.some((one) => isNew.has(one))) continue; // it's about other episodes, so leave it
@@ -165,7 +165,7 @@ async function find(stack, kind, number) {
 }
 
 export function makeCopies(stack) {
-  const lists = new Map(); // what they found, so going back to the page doesn't ask every site again. "film 653 0" gives you the list
+  const lists = new Map(); // what they found, so going back to the page doesn't ask every site again. "movie 653 0" gives you the list
   const picks = new Map(); // what you picked a moment ago
   let recalled;
 
@@ -214,7 +214,7 @@ export function makeCopies(stack) {
     if (!release || !isUsable(release, mine)) throw tooOld;
 
     const downloads = await lookNow(stack, mine); // before we ask for the new one, or that one is in here too
-    if (namesOf(downloads).includes(release.title)) throw new Problem("That one is coming in already.", 400);
+    if (namesOf(downloads).includes(release.title)) throw new Problem("You're already getting that one.", 400);
     await checkSize(app, item, release.size);
     try {
       await ask(app, "/api/v3/release", { method: "POST", send: { guid: release.guid, indexerId: release.indexerId }, seconds: 90 });
@@ -243,7 +243,7 @@ export function makeCopies(stack) {
       picks.delete(name);
       return row;
     }
-    const app = row.kind === "film" ? "Radarr" : "Sonarr";
+    const app = row.kind === "movie" ? "Radarr" : "Sonarr";
     const isHere = row.state === "ready";
     if (!isGoing) return { ...row, looked: undefined, words: isHere ? "You can watch it. The copy that you picked is on its way." : "Getting the copy that you picked.", state: isHere ? "ready" : "waiting", second: true };
     const now = describeDownload({ app, lines: [{ downloadId: mine.id }], downloads, paused });

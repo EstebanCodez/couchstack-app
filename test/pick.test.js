@@ -3,15 +3,15 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { startAll } from "../fakes/all.js";
 import { episodeId } from "../fakes/copies.js";
-import { film, minutesAgo, put, show } from "../fakes/world.js";
+import { movie, minutesAgo, put, show } from "../fakes/world.js";
 
-const nosferatu = { kind: "film", number: 653 };
+const nosferatu = { kind: "movie", number: 653 };
 const pioneer = { kind: "show", number: 170551 };
 
 async function begin(t, extra, options) {
   const all = await startAll(t, options);
   const { world, ask } = all;
-  const mine = put(world, film(world, "Nosferatu"), { wanted: true, ...extra });
+  const mine = put(world, movie(world, "Nosferatu"), { wanted: true, ...extra });
   const look = (more) => ask("/api/copies", { ...nosferatu, ...more });
   const pick = async (name, what = nosferatu) => {
     const { answer } = await ask("/api/copies", what);
@@ -31,7 +31,7 @@ test("pick one while another is coming in: the new one comes, and the old one go
   assert.match((await row()).words, /^Downloading, 0%\./);
   const { copies } = (await look()).answer;
   assert.equal(copies.find((one) => one.now === "coming").name, "Nosferatu.1922.1080p.BluRay.x264-GOOD");
-  assert.match((await pick("GOOD")).answer.error, /coming in already/);
+  assert.match((await pick("GOOD")).answer.error, /already getting that one/);
 });
 
 test("one that's stuck goes too. One that's going into your library right now doesn't", async (t) => {
@@ -44,9 +44,9 @@ test("one that's stuck goes too. One that's going into your library right now do
   assert.equal(world.stoppedOne, undefined);
 });
 
-test("a download that two films share stays", async (t) => {
+test("a download that two movies share stays", async (t) => {
   const { world, pick } = await begin(t, { stage: "downloading", downloadId: "BOTH" });
-  put(world, film(world, "Metropolis"), { wanted: true, stage: "downloading", downloadId: "BOTH" });
+  put(world, movie(world, "Metropolis"), { wanted: true, stage: "downloading", downloadId: "BOTH" });
   assert.equal((await pick("GOOD")).answer.words, "Getting it now. The other one keeps downloading too.");
   assert.equal(world.stoppedOne, undefined);
 });
@@ -73,7 +73,7 @@ test("a list that's too old, or that isn't yours, gets you nothing", async (t) =
 test("a copy that doesn't fit on your drive doesn't start", async (t) => {
   const { world, pick, mine } = await begin(t);
   world.freeSpace = 60 * 1024 ** 3;
-  assert.match((await pick("REMUX")).answer.error, /60 GB left\. I keep 20 GB free for Windows, and this film can take 61 GB\. So make 21 GB of room first/);
+  assert.match((await pick("REMUX")).answer.error, /60 GB left\. I keep 20 GB free for Windows, and this movie can take 61 GB\. So make 21 GB of room first/);
   assert.equal(mine.other, undefined);
   assert.equal((await pick("GOOD")).answer.words, "Getting it now.");
 });
@@ -153,7 +153,7 @@ test("qBittorrent gives it another name than the site: it's still the one that's
   await pick("GOOD");
   mine.other.torrentName = "nosferatu 1922 good.mkv";
   assert.equal((await look()).answer.copies.find((one) => one.now).name, "Nosferatu.1922.1080p.BluRay.x264-GOOD");
-  assert.match((await pick("GOOD")).answer.error, /coming in already/);
+  assert.match((await pick("GOOD")).answer.error, /already getting that one/);
 });
 
 test("a show that's still on TV shows the other copy too", async (t) => {

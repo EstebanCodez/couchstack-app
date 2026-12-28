@@ -45,7 +45,7 @@ function show(found, number, text) {
   count.textContent = number;
   message.textContent = text;
   results.replaceChildren(...found.slice(0, firstLot).map(makeCard));
-  // Were you about to press Add? Another film can be under your mouse now. So these cards don't hear a click yet.
+  // Were you about to press Add? Another movie can be under your mouse now. So these cards don't hear a click yet.
   results.style.pointerEvents = "none";
   clearTimeout(wake);
   wake = setTimeout(() => (results.style.pointerEvents = ""), 400);
@@ -55,7 +55,7 @@ function show(found, number, text) {
     results.append(...rest.map(makeCard));
     const first = results.children[firstLot];
     first.tabIndex = -1;
-    first.focus({ preventScroll: true }); // on the film and not on its button, because there the space bar is a click
+    first.focus({ preventScroll: true }); // on the movie and not on its button, because there the space bar is a click
     more.hidden = true;
   };
 }
@@ -80,9 +80,9 @@ function makeCard(item) {
   return card;
 }
 
-// "Film, 1925" or "Show, 1959, 3 seasons"
+// "Movie, 1925" or "Show, 1959, 3 seasons"
 function facts(item) {
-  const parts = [item.kind === "show" ? "Show" : "Film"];
+  const parts = [item.kind === "show" ? "Show" : "Movie"];
   if (item.year) parts.push(item.year);
   if (item.seasons) parts.push(item.seasons === 1 ? "1 season" : `${item.seasons} seasons`);
   return parts.join(", ");
@@ -93,7 +93,7 @@ async function add(item, button, problemLine) {
   button.textContent = "Adding...";
   say(problemLine, "");
   try {
-    await ask("/api/add", { kind: "film", number: item.number });
+    await ask("/api/add", { kind: "movie", number: item.number });
     button.textContent = "Added";
     refresh();
   } catch (problem) {
