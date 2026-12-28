@@ -8,7 +8,6 @@
   --soft: #a9b6bc;
   --lamp: #5fe3c0;
   --on-lamp: #04120e;
-  --wait: #f2c14e;
 }
 @font-face { font-family: "Plex Sans"; src: url("plex-sans.woff2"); font-weight: 100 700; }
 
@@ -32,7 +31,7 @@ main { display: grid; gap: clamp(48px, 8vw, 76px); margin: clamp(48px, 8vw, 76px
 :focus-visible { outline: 2px solid var(--lamp); outline-offset: 3px; }
 
 /* The first thing they see */
-.top, p, ol, ul { max-width: 800px; }
+.top, p, ol { max-width: 800px; }
 .top h2 { margin-bottom: 20px; color: var(--text); font: 300 clamp(36px, 6vw, 60px)/1.06 "Plex Sans", system-ui, sans-serif; letter-spacing: -0.02em; }
 .button {
   display: inline-block;
@@ -49,5 +48,11 @@ img { display: block; width: 100%; height: auto; border: 1px solid var(--line); 
 /* Blocks next to each other. When there's no room, they go below each other */
 .blocks { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 32px; }
 
-#warnings { padding: 32px; border: 1px dashed var(--wait); }
-ol, ul { display: grid; gap: 10px; margin-bottom: 14px; padding-left: 24px; }
+/* A question you click open */
+details { max-width: 800px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.top details { padding: 6px 0; border: 0; color: var(--soft); }
+summary { cursor: pointer; }
+summary:hover { color: var(--lamp); }
+details[open] summary { margin-bottom: 10px; }
+details p { color: var(--soft); }
+ol { display: grid; gap: 10px; margin-bottom: 14px; padding-left: 24px; }

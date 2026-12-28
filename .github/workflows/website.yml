@@ -1,7 +1,10 @@
-# Puts the website folder online when you press Run workflow. Turn on Pages in the repo's settings first.
+# Puts the website folder online when something in it changes on main.
 name: Website
 
 on:
+  push:
+    branches: [main]
+    paths: ["website/**", ".github/workflows/website.yml"]
   workflow_dispatch:
 
 permissions:
