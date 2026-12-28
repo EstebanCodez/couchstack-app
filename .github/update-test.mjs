@@ -32,12 +32,13 @@ await step("one click, and the app comes back by itself", async () => {
     const names = powershell("(Get-Process | Where-Object { $_.Name -like '*couchstack*' } | ForEach-Object { $_.Name + '[' + $_.MainWindowTitle + ']' } | Sort-Object -Unique) -join ' '") || "nothing";
     if (seen.at(-1)?.names !== names) seen.push({ at: Math.round((Date.now() - start) / 1000), names });
     if (!isRunning()) closed = true;
-    back = closed && names.includes("couchstack[couchstack]");
+    back = closed && /couchstack\[[^\]]+\]/.test(names);
     await wait(300);
   }
   wholeScreen("after-the-update");
   const story = seen.map(({ at, names }) => `${at}s ${names}`).join(" > ");
   assert.ok(back, `it never came back. ${story}`);
+  assert.ok(seen.some(({ names }) => /couchstack-setup\[[^\]]+\]/.test(names)), `nobody can see that it's busy. ${story}`);
   return story;
 });
 

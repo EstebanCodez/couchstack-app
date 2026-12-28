@@ -27,7 +27,7 @@ export const installer = app.isPackaged ? {
   },
   async restart() {
     await access(file); // did a virus scanner take it away? Then stop here, while the app is still open
-    autoUpdater.quitAndInstall(true, true); // the first true: without questions. The second: open the app again after that
+    autoUpdater.quitAndInstall(false, true); // false: show the small "Installing" window, so you see that it's busy. After that the app opens again
   },
 } : null;
 

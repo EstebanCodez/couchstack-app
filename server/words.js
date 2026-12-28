@@ -82,6 +82,10 @@ function describeDownload({ app, lines, downloads, paused }) {
     const advice = `Was your PC or your VPN off? Then give it an hour first. To get another copy, ${swapIt.replace("APP", app)}`;
     return { words: `Nobody has sent a piece of this for ${amount(quiet)}. ${advice}`, state: "stuck", percent };
   }
+  if (busy.state === "metaDL" && busy.time_active > 600) { // ten minutes is a lot for this
+    const advice = "Look at Your VPN first. Is it on? Then close qBittorrent with File > Exit, and open it again.";
+    return { words: `Nobody has answered for ${amount(busy.time_active / 60)}. ${advice}`, state: "stuck", percent };
+  }
   if (downloadWords[busy.state]) return { words: downloadWords[busy.state], state: "stuck", percent };
   const longest = Math.max(...going.map((one) => one.eta)); // a few episodes at once? Then the slowest one counts
   return { words: `Downloading, ${percent}%.${timeLeft(longest)}`, state: "downloading", percent };
