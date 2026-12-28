@@ -115,9 +115,9 @@ function groupByWhy(unknown) {
   return [...groups];
 }
 
-// Does it send you to My apps? Then the card gets a button that goes there.
+// Does it send you to Apps? Then the card gets a button that goes there.
 function makeSkipped([why, names]) {
-  const there = why.includes("My apps") && { app: "My apps", address: "setup.html" };
+  const there = why.includes("under Apps") && { app: "Apps", address: "setup.html" };
   return makeCard({ wrong: why, why: `So I skipped: ${names.join(", ")}.`, ...there });
 }
 

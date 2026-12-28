@@ -30,7 +30,7 @@ function draw(now) {
   if (now.prowlarr) left.querySelector("[target]").href = now.prowlarr; // yours can be at another door
   list.replaceChildren(...now.steps.map(makeStep));
   if (!form.drive) fillDrives(now.drives); // while it's busy there are none, so then it waits
-  sessionStorage.halfway = now.steps.some((step) => step.state !== "done") ? "yes" : ""; // a note for My apps
+  sessionStorage.halfway = now.steps.some((step) => step.state !== "done") ? "yes" : ""; // a note for Apps
 }
 
 // None of them here yet? Then Windows can be waiting for your Yes. After that it's only downloads, and those can be slow.
@@ -46,7 +46,7 @@ function describe({ can, missing, known, busy, steps }) {
   if (steps.length > done) return [`Not finished yet. ${done} of ${steps.length} done.`, "Start with the first problem, and do what it says. Then try again, with the same name, password and drive. What's done stays done.", list, retry, back];
   if (steps.length && !missing.length) return ["All five are set up and connected", "The last steps are yours. Prowlarr and Jellyfin ask for the name and password you made up.", left, old];
   if (!can) return ["This only works on Windows", "", back];
-  if (!missing.length) return ["You have all five already", "My apps says what each one needs. Did it stop halfway last time? Then do it once more, with the same name, password and drive.", ready];
+  if (!missing.length) return ["You have all five already", "The page Apps says what each one needs. Did it stop halfway last time? Then do it once more, with the same name, password and drive.", ready];
   const here = five.filter((name) => !missing.includes(name));
   const inWords = (names) => new Intl.ListFormat("en").format(names); // Radarr, Sonarr, and Jellyfin
   const words = [

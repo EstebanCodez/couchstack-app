@@ -39,7 +39,7 @@ export async function ask(app, path, { method = "GET", send, form, seconds = 30,
   });
 
   if (status === 401 || status === 403) {
-    throw new Problem(`${app.name} says the key is wrong. On your PC, open My apps, and do what it says there.`, 502, "key");
+    throw new Problem(`${app.name} says the key is wrong. On your PC, open Apps, and do what it says there.`, 502, "key");
   }
   // 503 means "not now". Jellyfin says it to everybody while it's starting.
   if (status === 503 && !reasons(text)) throw new Problem(`${app.name} is still starting. Give it a minute.`, 502, "slow");
@@ -52,7 +52,7 @@ export async function ask(app, path, { method = "GET", send, form, seconds = 30,
   try {
     return JSON.parse(text);
   } catch {
-    throw new Problem(`${app.name} sent something strange. Is its address right? On your PC, look under My apps.`, 502, "strange");
+    throw new Problem(`${app.name} sent something strange. Is its address right? On your PC, look under Apps.`, 502, "strange");
   }
 }
 

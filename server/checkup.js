@@ -35,7 +35,7 @@ function notConnected(stack) {
     id: check.id,
     name: check.name(stack),
     status: "unknown",
-    why: `${easyToForget[check.needs[0]]} isn't connected. Do you use it? Then connect it under My apps.`,
+    why: `${easyToForget[check.needs[0]]} isn't connected. Do you use it? Then connect it under Apps.`,
   }));
 }
 

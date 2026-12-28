@@ -11,7 +11,7 @@ async function look(click) {
   if (!canInstall) say(link, version && `Version ${version} is out`);
   else say(link, problem && "Get it yourself");
 
-  const words = { getting: `Getting it, ${percent}%`, opening: "Closing, and opening again" };
+  const words = { getting: `Getting it, ${percent}%`, opening: "Opening again" };
   say(button, canInstall && (words[step] ?? (problem ? `${problem}. Try again` : "New update available")));
   if (step) setTimeout(look, 1000);
 }

@@ -58,7 +58,7 @@ test("no release yet, no internet and nobody to ask are all fine", async () => {
   assert.deepEqual(await watchReleases(null, "0.1.0")(), {});
 });
 
-// Nothing connected yet? Then your app opens with "Your apps". Maybe connecting is what's broken, and the newer version repairs it.
+// Nothing connected yet? Then your app opens with "Apps". Maybe connecting is what's broken, and the newer version repairs it.
 test("both pages your app can open with tell you about it", async () => {
   const read = (name) => readFile(new URL(`../public/${name}`, import.meta.url), "utf8");
   for (const [page, code] of [["index.html", "page.js"], ["setup.html", "setup.js"]]) {

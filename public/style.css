@@ -13,6 +13,26 @@
   --off: #ff8f7a;
   --wait: #f2c14e;
   --done: #8fd6ff;
+  --lit: #b4f5e3;
+  --on-lit: #0b2a66;
+}
+
+/* Light mode: the same names, with other colors behind them */
+:root[data-theme="light"] {
+  color-scheme: light;
+  --back: #f3f6f7;
+  --panel: #ffffff;
+  --line: #c6d0d5;
+  --edge: #6d7f89;
+  --text: #14202a;
+  --soft: #4a5a64;
+  --lamp: #006b57;
+  --on-lamp: #ffffff;
+  --off: #b3261e;
+  --wait: #7d4f00;
+  --done: #0b5a9c;
+  --lit: #00483a;
+  --on-lit: #ffffff;
 }
 
 /* The letters. They come from two files next to this one, so they look the same on every PC and phone */
@@ -81,7 +101,7 @@ button, .button {
   text-decoration: none;
   cursor: pointer;
 }
-button:hover, .button:hover { background: #b4f5e3; color: #0b2a66; }
+button:hover, .button:hover { background: var(--lit); color: var(--on-lit); }
 button:disabled, [inert] button { border-color: var(--line); background: none; color: var(--soft); cursor: default; }
 .quiet { border-color: var(--edge); background: none; color: var(--text); }
 .quiet:hover:not(:disabled) { border-color: var(--lamp); background: none; color: var(--lamp); }
@@ -93,7 +113,7 @@ footer .lights { min-height: 18px; margin-bottom: 18px; font: 12px/1.5 "Plex Mon
 .lights { display: flex; flex-wrap: wrap; gap: 6px 20px; color: var(--soft); }
 .lights li { display: flex; align-items: center; gap: 8px; }
 .lights li::before { content: ""; width: 9px; height: 9px; background: var(--edge); forced-color-adjust: none; }
-.lights .on::before { background: var(--on); box-shadow: 0 0 10px 1px rgb(95 227 192 / 0.45); }
+.lights .on::before { background: var(--on); box-shadow: 0 0 10px 1px rgb(from var(--on) r g b / 0.45); }
 .lights .off { color: var(--text); }
 /* Not everybody can tell red from green. So red gets a sign too. Behind the / is what a screen reader says for it */
 .lights .off::before { content: "!"; content: "!" / "Not working:"; display: grid; place-items: center; width: 17px; height: 17px; background: var(--off); color: var(--back); font: 700 13px/1 "Plex Sans", sans-serif; }
@@ -137,18 +157,27 @@ nav a { padding: 6px 0; border-bottom: 2px solid transparent; text-decoration: n
 nav a:hover { border-color: var(--edge); }
 nav a[aria-current] { border-color: var(--lamp); color: var(--text); } /* you are here */
 header { align-items: baseline; }
-nav { flex: 1 1 680px; row-gap: 12px; } /* the same room on every page, with or without the update button */
-nav #update { margin: -8px 0; } /* it's higher than the links, and it may not push them down */
+nav { flex: 1 1 680px; gap: 12px 16px; } /* the same room on every page, with or without the update button */
+nav #update { margin: -8px 0; padding: 10px 12px; } /* it's higher than the links, and it may not push them down */
 html { scrollbar-gutter: stable; } /* keeps room for the scrollbar, so nothing moves when you go to a longer page */
 
-/* My apps: a line for each app. Does it need something from you? Then the steps and the boxes are below that */
+/* Light or dark: a moon when it's light, and a sun when it's dark. There's no picture, only a round box */
+#theme { display: grid; place-items: center; align-self: start; width: 46px; margin: -5px -12px -8px auto; padding: 0; background: none; color: var(--soft); }
+#theme:hover { color: var(--lamp); }
+#theme::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: currentcolor; outline: 3px dotted currentcolor; outline-offset: 3px; forced-color-adjust: none; }
+@media (forced-colors: active) { #theme::before { color: ButtonText; } } /* Windows can pick all the colors itself, for people who see less */
+[data-theme="light"] #theme::before { width: 20px; height: 20px; background: none; outline: none; box-shadow: inset 6px -4px 0 0 currentcolor; }
+@media (max-width: 1040px) { nav { order: 1; } } /* no room for all of it on one line? Then the menu goes below the button */
+
+/* Apps: a line for each app. Does it need something from you? Then the steps and the boxes are below that */
 #apps > li { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-bottom: 10px; padding: 18px; border: 1px solid var(--line); background: var(--panel); }
 #apps h3 { display: flex; align-items: center; gap: 10px; }
 #apps h3::before { content: ""; width: 9px; height: 9px; background: var(--off); forced-color-adjust: none; }
-#apps .found h3::before { background: var(--on); box-shadow: 0 0 10px 1px rgb(95 227 192 / 0.45); }
+#apps .found h3::before { background: var(--on); box-shadow: 0 0 10px 1px rgb(from var(--on) r g b / 0.45); }
 #apps .missing h3::before { background: var(--edge); }
 #apps .words { flex: 1; min-width: min(260px, 100%); }
 #apps .words p { max-width: 80ch; color: var(--soft); }
+#apps .found .words { display: grid; grid-template-columns: 130px 1fr; align-items: baseline; } /* it works? Then the name and the word fit on one line */
 #apps ol, #apps form, #apps form p { flex-basis: 100%; margin: 0; }
 #apps ol { display: grid; grid-template-columns: minmax(0, 80ch); gap: 6px; padding-left: 24px; }
 #apps form { display: flex; flex-wrap: wrap; align-items: end; gap: 10px 12px; }
@@ -166,7 +195,7 @@ section { display: grid; gap: 14px; }
 section > div { display: grid; gap: 12px; }
 #later .card { border: 1px dashed var(--wait); } /* no red around it, because nothing is broken */
 
-/* Your phones: the list, the QR codes and what you can fold open */
+/* Phones: the list, the QR codes and what you can fold open */
 #scan ol { display: grid; gap: 6px; padding-left: 24px; }
 #phones li { display: grid; grid-template-columns: 1fr auto; gap: 0 18px; align-items: center; margin-bottom: 10px; padding: 14px 18px; border: 1px solid var(--line); background: var(--panel); }
 #phones:empty { display: none; }
@@ -195,7 +224,7 @@ code { padding: 2px 6px; border: 1px solid var(--line); font: 0.9em "Plex Mono",
 #about dd { margin: 4px 0 0; color: var(--soft); }
 #fine .lights { margin-top: 14px; }
 
-/* Your VPN: why you need one, how it is now, and a button for each one you can pick */
+/* VPN: why you need one, how it is now, and a button for each one you can pick */
 #vpn { max-width: 760px; }
 #cards:empty { display: none; }
 .good { display: grid; grid-template-columns: 34px 1fr; align-items: center; gap: 4px 18px; padding: 22px; border: 1px solid var(--lamp); background: var(--panel); }

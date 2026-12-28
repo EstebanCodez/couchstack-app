@@ -1,5 +1,5 @@
 // The Windows app. It starts the middleman, and shows the page in a window of its own.
-import { app, BrowserWindow, dialog, Menu, nativeImage, screen, shell, Tray } from "electron";
+import { app, BrowserWindow, dialog, Menu, nativeImage, screen, session, shell, Tray } from "electron";
 import { once } from "node:events";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -42,7 +42,8 @@ async function open() {
   await once(server, "listening");
   const home = `http://127.0.0.1:${server.address().port}`;
 
-  win = makeWindow(home, settings.apps);
+  const [theme] = await session.defaultSession.cookies.get({ name: "theme" }); // see public/theme.js
+  win = makeWindow(home, settings.apps, theme?.value === "light" ? "#f3f6f7" : "#070a0c");
   tray = makeTray(home);
   if (asked || !process.argv.includes(quietly)) show();
 }
@@ -57,7 +58,7 @@ async function takeAlong(settings) {
   await settings.savePhones();
 }
 
-function makeWindow(home, apps) {
+function makeWindow(home, apps, backgroundColor) {
   const room = screen.getPrimaryDisplay().workAreaSize; // your screen without the taskbar
   const made = new BrowserWindow({
     width: Math.min(1240, room.width), // so it fits on a small laptop too
@@ -65,7 +66,7 @@ function makeWindow(home, apps) {
     show: false,
     paintWhenInitiallyHidden: false, // tell the page that nobody sees it yet, so it doesn't keep asking
     icon,
-    backgroundColor: "#070a0c", // the same as the page, so you don't see a white flash
+    backgroundColor, // the same as the page, so you don't see a flash
     autoHideMenuBar: true, // press Alt to see it
   });
 
@@ -123,7 +124,7 @@ function makeTray(home) {
   made.on("click", show);
   made.setContextMenu(Menu.buildFromTemplate([
     { label: "Open", click: show },
-    { label: "Check my setup", click: () => win.loadURL(`${home}/checkup.html`).then(show) },
+    { label: "Setup", click: () => win.loadURL(`${home}/checkup.html`).then(show) },
     { label: "Phones", click: () => win.loadURL(`${home}/phones.html`).then(show) },
     { type: "separator" },
     {

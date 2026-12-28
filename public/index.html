@@ -8,6 +8,7 @@
   <link rel="icon" href="icon.svg">
   <link rel="apple-touch-icon" href="icon.png">
   <link rel="manifest" href="couchstack.webmanifest">
+  <script src="theme.js"></script>
   <link rel="stylesheet" href="style.css">
   <script type="module" src="page.js"></script>
 </head>
@@ -15,15 +16,16 @@
   <header>
     <h1>couchstack</h1>
     <nav hidden>
-      <a href="index.html" aria-current="page">Find a film</a>
-      <a href="setup.html">My apps</a>
-      <a href="vpn.html">Your VPN</a>
-      <a href="checkup.html">Check my setup</a>
+      <a href="index.html" aria-current="page">Search</a>
+      <a href="setup.html">Apps</a>
+      <a href="vpn.html">VPN</a>
+      <a href="checkup.html">Setup</a>
       <a href="phones.html">Phones</a>
       <a href="about.html">About</a>
       <a id="newer" target="_blank" rel="noopener" hidden></a>
       <button id="update" aria-live="polite" hidden></button>
     </nav>
+    <button id="theme"></button>
   </header>
 
   <main>

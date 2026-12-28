@@ -49,7 +49,7 @@ test("nobody sent a piece for days: say so, and how to get another copy", () => 
 test("while it's looking, it says so. After that you see when it looked", () => {
   const looked = (extra) => film({ lines: [], looked: ago(180), ...extra });
   assert.equal(looked({ searching: true }).words, "Looking for it now."); // a search can take two minutes
-  assert.equal(looked({}).looked, "Looked 3 hours ago");
+  assert.equal(looked({}).looked, "Looked everywhere 3 hours ago");
   assert.equal(looked({ looked: ago(1) }).words, "Looking for it now."); // what it found can take a minute to show up
 });
 
@@ -127,8 +127,8 @@ test("no answer from qBittorrent: no made-up numbers", () => {
 test("just looked isn't the same as found nothing", () => {
   const looked = (minutes) => film({ lines: [], looked: ago(minutes) });
   assert.equal(looked(0.5).words, "Looking for it now.");
-  assert.match(looked(20).words, /^No good copy right now/);
-  assert.equal(looked(20).looked, "Looked 20 minutes ago");
+  assert.match(looked(20).words, /^No good copy yet/);
+  assert.equal(looked(20).looked, "Looked everywhere 20 minutes ago");
 });
 
 test("found, and waiting for its turn: not started, so there's no download to talk about", () => {

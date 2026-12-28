@@ -3,8 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Your phones</title>
+  <title>Phones</title>
   <link rel="icon" href="icon.svg">
+  <script src="theme.js"></script>
   <link rel="stylesheet" href="style.css">
   <script type="module" src="phones.js"></script>
 </head>
@@ -12,19 +13,20 @@
   <header>
     <h1>couchstack</h1>
     <nav>
-      <a href="index.html">Find a film</a>
-      <a href="setup.html">My apps</a>
-      <a href="vpn.html">Your VPN</a>
-      <a href="checkup.html">Check my setup</a>
+      <a href="index.html">Search</a>
+      <a href="setup.html">Apps</a>
+      <a href="vpn.html">VPN</a>
+      <a href="checkup.html">Setup</a>
       <a href="phones.html" aria-current="page">Phones</a>
       <a href="about.html">About</a>
       <a id="newer" target="_blank" rel="noopener" hidden></a>
       <button id="update" aria-live="polite" hidden></button>
     </nav>
+    <button id="theme"></button>
   </header>
 
   <main>
-    <h2>Your phones</h2>
+    <h2>Phones</h2>
     <p class="soft">Your phone can be the remote. It can search, add, and show you what's ready, as long as this PC is awake and couchstack is open on it. It can't touch anything else.</p>
     <ul id="phones"></ul>
     <div class="buttons">

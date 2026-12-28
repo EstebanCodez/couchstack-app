@@ -3,8 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Your VPN</title>
+  <title>VPN</title>
   <link rel="icon" href="icon.svg">
+  <script src="theme.js"></script>
   <link rel="stylesheet" href="style.css">
   <script type="module" src="vpn.js"></script>
 </head>
@@ -12,19 +13,20 @@
   <header>
     <h1>couchstack</h1>
     <nav>
-      <a href="index.html">Find a film</a>
-      <a href="setup.html">My apps</a>
-      <a href="vpn.html" aria-current="page">Your VPN</a>
-      <a href="checkup.html">Check my setup</a>
+      <a href="index.html">Search</a>
+      <a href="setup.html">Apps</a>
+      <a href="vpn.html" aria-current="page">VPN</a>
+      <a href="checkup.html">Setup</a>
       <a href="phones.html">Phones</a>
       <a href="about.html">About</a>
       <a id="newer" target="_blank" rel="noopener" hidden></a>
       <button id="update" aria-live="polite" hidden></button>
     </nav>
+    <button id="theme"></button>
   </header>
 
   <main id="vpn">
-    <h2>Your VPN</h2>
+    <h2>VPN</h2>
     <section>
       <h3>Why you need one</h3>
       <p>A download comes in small pieces, from strangers who have the same film. Without a VPN, all of them can see your home's internet address. With a VPN, they see the VPN's address, and not yours.</p>
@@ -38,7 +40,6 @@
     </div>
     <div id="cards" class="buttons"></div>
     <div class="buttons">
-      <a id="next" class="button" href="index.html" hidden>Find a film</a>
       <button id="again" class="quiet">Look again</button>
     </div>
     <details id="others" hidden>

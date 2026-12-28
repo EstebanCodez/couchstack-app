@@ -3,8 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Your apps</title>
+  <title>Apps</title>
   <link rel="icon" href="icon.svg">
+  <script src="theme.js"></script>
   <link rel="stylesheet" href="style.css">
   <script type="module" src="setup.js"></script>
 </head>
@@ -12,25 +13,26 @@
   <header>
     <h1>couchstack</h1>
     <nav>
-      <a href="index.html">Find a film</a>
-      <a href="setup.html" aria-current="page">My apps</a>
-      <a href="vpn.html">Your VPN</a>
-      <a href="checkup.html">Check my setup</a>
+      <a href="index.html">Search</a>
+      <a href="setup.html" aria-current="page">Apps</a>
+      <a href="vpn.html">VPN</a>
+      <a href="checkup.html">Setup</a>
       <a href="phones.html">Phones</a>
       <a href="about.html">About</a>
       <a id="newer" target="_blank" rel="noopener" hidden></a>
       <button id="update" aria-live="polite" hidden></button>
     </nav>
+    <button id="theme"></button>
   </header>
 
   <main>
-    <h2>Your apps</h2>
+    <h2>Apps</h2>
     <p id="message" role="status">Looking on this PC...</p>
     <p class="soft">Never heard of these? <a href="about.html">Here's what each one does.</a></p>
     <p id="missing" hidden>Don't have all five yet, or did it stop halfway? <a class="button" href="fresh.html">Set it all up for me</a></p>
     <ul id="apps"></ul>
     <div class="buttons">
-      <a id="next" class="button" href="checkup.html" hidden>Check my setup</a>
+      <a id="next" class="button" href="fresh.html" hidden>Go on with the rest</a>
       <button id="again" class="quiet look" hidden>Look again</button>
     </div>
     <details>
@@ -64,8 +66,8 @@
         <p class="problem" role="alert" hidden></p>
       </form>
       <button class="look">Look again</button>
+      <a class="button quiet open" target="_blank" rel="noopener" hidden></a>
       <button class="quiet other"></button>
-      <a class="button quiet" href="vpn.html" hidden>Your VPN</a>
     </li>
   </template>
 </body>

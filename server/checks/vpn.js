@@ -13,6 +13,6 @@ export const vpn = {
     if (light.state === "on") return null;
     // The light says why it can't tell. The one of the VPN box doesn't, but that one looks again by itself.
     if (light.state === "unknown") throw light.problem ?? new Problem("I can't tell yet. Look again in a minute.");
-    return { later: light.note.later, wrong: `${light.note.title}.`, why: light.note.words, open: box ? undefined : { name: "Your VPN", address: "vpn.html" } };
+    return { later: light.note.later, wrong: `${light.note.title}.`, why: light.note.words, open: box ? undefined : { name: "VPN", address: "vpn.html" } };
   },
 };

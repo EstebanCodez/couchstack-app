@@ -36,7 +36,7 @@ function draw(status, mine) {
   const cantTell = status.notes.some(({ title }) => /Radarr|Sonarr/.test(title)); // then an empty list can mean anything
   const nothing = document.querySelector("#nothing");
   nothing.hidden = status.asked.length > 0 || cantTell;
-  if (!status.lights.length) nothing.textContent = "Connect your apps first, under My apps."; // no app, so nothing to find films with
+  if (!status.lights.length) nothing.textContent = "Connect your apps first, under Apps."; // no app, so nothing to find films with
   say(document.querySelector("#rest"), status.more ? `And ${status.more} more, in Radarr and Sonarr.` : "");
 }
 

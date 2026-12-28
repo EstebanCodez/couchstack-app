@@ -5,7 +5,7 @@ import { findShows } from "./sonarr.js";
 
 export async function search({ radarr, sonarr }, words) {
   if (!words) throw new Problem("Type a title first.", 400);
-  if (!radarr && !sonarr) throw new Problem("Connect Radarr or Sonarr first, under My apps.", 400);
+  if (!radarr && !sonarr) throw new Problem("Connect Radarr or Sonarr first, under Apps.", 400);
   const answers = await Promise.allSettled([
     radarr ? findFilms(radarr, words) : [],
     sonarr ? findShows(sonarr, words) : [],
@@ -16,7 +16,7 @@ export async function search({ radarr, sonarr }, words) {
   // Is only one of the two connected? Then nobody looked for the other half, and an empty page has to say so.
   if (!found.length && !problems.length && !(radarr && sonarr)) {
     const [kind, others, app] = radarr ? ["film", "shows", "Sonarr"] : ["show", "films", "Radarr"];
-    problems.push(`No ${kind} with that name. Looking for ${others} too? Then connect ${app} on your PC, under My apps.`);
+    problems.push(`No ${kind} with that name. Looking for ${others} too? Then connect ${app} on your PC, under Apps.`);
   }
   return { found, problems };
 }

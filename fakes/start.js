@@ -109,7 +109,7 @@ Now make things go wrong. Type one of these and press Enter:
   stuck            the last thing you asked for won't go into your library
   dead             nobody has sent a piece of it for three days
   full             your drive is nearly full
-Then load the page again, and click "Check my setup":
+Then load the page again, and click "Setup":
   break ${Object.keys(breaks).join("    break ")}
   break all
 And to see what somebody sees the first time, or when you've made a new version:

@@ -14,7 +14,7 @@ test("your downloads wait until you pick your VPN", async (t) => {
   const words = async () => (await ask("/api/status")).answer.asked[0].words;
   assert.match(await words(), /^Paused at 40%/);
   const card = (await ask("/api/checkup", {})).answer.find((one) => one.id === "vpn");
-  assert.deepEqual([card.app, card.address], ["Your VPN", "vpn.html"]);
+  assert.deepEqual([card.app, card.address], ["VPN", "vpn.html"]);
   assert.equal((await fetch(`${home}/${card.address}`)).status, 200);
 
   const { cards, light } = (await ask("/api/vpn")).answer;

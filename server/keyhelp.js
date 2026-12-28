@@ -1,9 +1,9 @@
-// What My apps says next to each app, and what you do about it. finder.js finds out how far it got, and this has the words.
+// What the page Apps says next to each app, and what you do about it. finder.js finds out how far it got, and this has the words.
 import { isOnThisPC, wakeUp } from "./apps.js";
 
 // APP turns into its name, HERE into its address, and THAT PC into the one it's on.
 const sentences = {
-  found: "Found.",
+  found: "Connected.",
   slow: "It takes very long to answer. Give it a minute, then click Look again at the bottom.",
   strange: "Something answers at HERE, but not the way APP does. Restart THAT PC first. Still the same? Then click Change, and fix its address.",
   new: "It's here, but nobody has set it up yet. Open APP in your browser and answer its questions. Then click Look again at the bottom.",

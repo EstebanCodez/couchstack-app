@@ -28,7 +28,7 @@ test("the very first time, the page looks for your apps", async (t) => {
 
 test("nothing to search in yet: it says what to do first", async (t) => {
   const { ask } = await startAll(t, { fresh: true });
-  assert.equal((await ask("/api/search?q=nosferatu")).answer.error, "Connect Radarr or Sonarr first, under My apps.");
+  assert.equal((await ask("/api/search?q=nosferatu")).answer.error, "Connect Radarr or Sonarr first, under Apps.");
 });
 
 test("on your own PC it reads the files that Radarr and qBittorrent keep their key in", async (t) => {
@@ -299,7 +299,7 @@ test("only Jellyfin ever gets to hear a name and a password", async (t) => {
   assert.deepEqual(heard, []);
 });
 
-// Signs in to a pretend Jellyfin, the way My apps does it.
+// Signs in to a pretend Jellyfin, the way Apps does it.
 const you = { name: "sam", password: "correcthorse" };
 async function startJellyfin(t) {
   const all = await startAll(t, { fresh: true });

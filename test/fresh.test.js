@@ -131,7 +131,7 @@ test("your PC restarts halfway, five times: press again, and it does what's left
     await begin();
     await stopped;
     await restart();
-    await ask("/api/find", {}); // couchstack opens on My apps, and that one saves what it finds
+    await ask("/api/find", {}); // couchstack opens on Apps, and that one saves what it finds
     assert.equal(world.network.save_path, "D:\\data\\downloads"); // from its first second on, and never somewhere on C:
   }
   assert.deepEqual(await press(), []);
@@ -273,8 +273,8 @@ test("the apps you had already stay the way you like them", async (t) => {
   const yours = () => structuredClone({ radarr: { ...radarr, links: [] }, sonarr: { ...sonarr, links: [] }, qbittorrent, jellyfin, network: world.network });
   const before = yours();
   assert.deepEqual(await press(), [
-    "Set up qBittorrent: You had this one already, with a password of its own. Open My apps and connect it there. Then come back, and try again.",
-    "Set up Jellyfin: You had this one already, with a password of its own. Open My apps and connect it there. Then come back, and try again.",
+    "Set up qBittorrent: You had this one already, with a password of its own. Open Apps and connect it there. Then come back, and try again.",
+    "Set up Jellyfin: You had this one already, with a password of its own. Open Apps and connect it there. Then come back, and try again.",
     "Connect them to each other: This one needs all five apps first. Did something go wrong above? Fix that, then try again.",
   ]);
   assert.deepEqual(yours(), before);
@@ -439,7 +439,7 @@ test("Sonarr can't see which versions there are: it stays old, so its link to qB
   rush(t);
   world.noUpdates = true;
   const [first, ...others] = await press();
-  assert.match(first, /^Connect them to each other: This didn't work yet: Sonarr to qBittorrent.* "Check my setup" says more\.$/);
+  assert.match(first, /^Connect them to each other: This didn't work yet: Sonarr to qBittorrent.* "Setup" says more\.$/);
   assert.deepEqual(others, []);
   world.noUpdates = false;
   assert.deepEqual(await press(), []);
@@ -493,11 +493,11 @@ test("a Jellyfin from last year still has the password from then: it says so, an
   const { ask, press, world } = await startEmpty(t);
   const { jellyfin } = world.setup;
   Object.assign(jellyfin, { isNew: false, who: longAgo, folders: ["D:\\data"] });
-  const advice = /^Set up Jellyfin: It was on this PC before, .* Fill those in under My apps, next to Jellyfin\. .* Uninstall Jellyfin\./;
+  const advice = /^Set up Jellyfin: It was on this PC before, .* Fill those in under Apps, next to Jellyfin\. .* Uninstall Jellyfin\./;
   assert.match((await press())[0], advice);
   assert.match((await press())[0], advice); // you did nothing in between, so it says all of that again
 
-  // You do still know that password. So you fill it in under My apps. From then on it's one you had already.
+  // You do still know that password. So you fill it in under Apps. From then on it's one you had already.
   await ask("/api/connect", { type: "jellyfin", address: world.addresses.jellyfin, user: longAgo.name, password: longAgo.password });
   assert.deepEqual(await press(), []);
   assert.deepEqual(jellyfin.who, longAgo);
@@ -511,7 +511,7 @@ test("qBittorrent opens too late, and then you fill in another password: once yo
   assert.match((await press())[0], /^Set up qBittorrent: Its web page doesn't open\./);
   mock.restore();
   await open("qbittorrent");
-  assert.match((await press({ password: "another one" }))[0], /^Set up qBittorrent: You had this one already, with a password of its own\. Open My apps and connect it there\./);
+  assert.match((await press({ password: "another one" }))[0], /^Set up qBittorrent: You had this one already, with a password of its own\. Open Apps and connect it there\./);
   await ask("/api/connect", { type: "qbittorrent", address: world.addresses.qbittorrent, key: "pretend-key" });
   assert.deepEqual(await press({ password: "another one" }), []);
   assert.deepEqual([world.setup.qbittorrent.who, world.network.save_path], [you, "D:\\data\\downloads"]);
@@ -585,7 +585,7 @@ test("another program is at the door of your own qBittorrent: it never gets to h
   const { heard, port } = await startOther(t);
   world.addresses.qbittorrent = `http://127.0.0.1:${port}`;
   rush(t);
-  assert.match((await press())[0], new RegExp(`^Set up qBittorrent: Another program uses its number, ${port}, .* connect it under My apps\\.$`));
+  assert.match((await press())[0], new RegExp(`^Set up qBittorrent: Another program uses its number, ${port}, .* connect it under Apps\\.$`));
   assert.ok(heard.length > 0);
   assert.ok(!heard.join("\n").includes(you.password), heard.find((one) => one.includes(you.password)));
 });

@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>About couchstack</title>
   <link rel="icon" href="icon.svg">
+  <script src="theme.js"></script>
   <link rel="stylesheet" href="style.css">
   <script type="module" src="newer.js"></script>
 </head>
@@ -12,15 +13,16 @@
   <header>
     <h1>couchstack</h1>
     <nav>
-      <a href="index.html">Find a film</a>
-      <a href="setup.html">My apps</a>
-      <a href="vpn.html">Your VPN</a>
-      <a href="checkup.html">Check my setup</a>
+      <a href="index.html">Search</a>
+      <a href="setup.html">Apps</a>
+      <a href="vpn.html">VPN</a>
+      <a href="checkup.html">Setup</a>
       <a href="phones.html">Phones</a>
       <a href="about.html" aria-current="page">About</a>
       <a id="newer" target="_blank" rel="noopener" hidden></a>
       <button id="update" aria-live="polite" hidden></button>
     </nav>
+    <button id="theme"></button>
   </header>
 
   <main id="about">
@@ -44,17 +46,12 @@
       <div><dt>Prowlarr</dt><dd>The address book. It keeps the list of places to search, and you choose what's on it.</dd></div>
       <div><dt>qBittorrent</dt><dd>The downloader. It gets a file in small pieces from other people who have it, and gives pieces to others too.</dd></div>
       <div><dt>Jellyfin</dt><dd>The one you watch with. It has your films and shows, and plays them on your TV, phone or PC.</dd></div>
-      <div><dt>Your VPN</dt><dd>Not one of the five. It hides your home's internet address from the people you download from.</dd></div>
+      <div><dt>VPN</dt><dd>Not one of the five. It hides your home's internet address from the people you download from.</dd></div>
     </dl>
 
     <h2>Good to know</h2>
     <p>Everything is on your own PC. So it has to be on and awake when you want to watch.</p>
     <p>Couchstack comes with no films and no places to search. You add those yourself, so only get what you're allowed to.</p>
-
-    <div class="buttons">
-      <a class="button" href="index.html">Find a film</a>
-      <a class="button quiet" href="setup.html">My apps</a>
-    </div>
   </main>
 </body>
 </html>

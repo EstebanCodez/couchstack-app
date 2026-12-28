@@ -8,7 +8,6 @@ const message = document.querySelector("#message");
 const now = document.querySelector("#now");
 const others = document.querySelector("#others");
 const help = document.querySelector("#help");
-const next = document.querySelector("#next");
 
 const pickOne = "Click the one that's yours. Not sure? Turn your VPN off and look again. The one that's gone is yours.";
 const noneHere = "I don't see a VPN on this PC. Do you have one? Turn it on in its own program, then press Look again. Don't have one? It's a service that you sign up for. Downloads work without it, but then strangers can see your home's internet address.";
@@ -56,7 +55,6 @@ function showNow(isOn, name, light) {
   now.hidden = !note;
   say(now.querySelector("h3"), note?.title);
   say(now.querySelector("p"), note?.words);
-  next.hidden = !isOn;
   help.hidden = isOn;
 }
 

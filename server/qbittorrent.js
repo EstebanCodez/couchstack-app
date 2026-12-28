@@ -32,8 +32,8 @@ export async function checkVpn(qbittorrent, pc) {
         words:
           "It works like this, but other downloaders can see the internet address of your home. " +
           (hasVpn
-            ? "On your PC, pick your VPN under My apps > Your VPN."
-            : "A VPN hides that. Do you have one? Turn it on, and pick it on your PC, under My apps > Your VPN. Don't have one? Then you can leave this."),
+            ? "On your PC, pick your VPN on the VPN page."
+            : "A VPN hides that. Do you have one? Turn it on, and pick it on your PC, on the VPN page. Don't have one? Then you can leave this."),
         later: !hasVpn,
       },
     };
@@ -43,7 +43,7 @@ export async function checkVpn(qbittorrent, pc) {
       name: "VPN not picked yet",
       state: "off",
       paused: true,
-      note: { title: "Your downloads wait for your VPN", words: "On your PC, pick it under My apps > Your VPN." },
+      note: { title: "Your downloads wait for your VPN", words: "On your PC, pick it on the VPN page." },
     };
   }
   if (addresses.every(isMadeUp) || isUnplugged(card, cards, pc)) {
@@ -55,7 +55,7 @@ export async function checkVpn(qbittorrent, pc) {
         title: "Downloads are paused",
         words:
           "The VPN on your PC is off. Turn it on and they carry on by themselves. " +
-          "Is it on already? Then pick it again, under My apps > Your VPN.",
+          "Is it on already? Then pick it again, on the VPN page.",
       },
     };
   }
@@ -68,7 +68,7 @@ export async function checkVpn(qbittorrent, pc) {
       state: "off",
       note: {
         title: `qBittorrent uses ${fixed}, and that isn't your VPN's address`,
-        words: "On your PC, pick your VPN again, under My apps > Your VPN.",
+        words: "On your PC, pick your VPN again, on the VPN page.",
       },
     };
   }
@@ -105,7 +105,7 @@ async function findVpns(qbittorrent, pc) {
 }
 
 export async function readVpn({ qbittorrent, box, pc }) {
-  if (!qbittorrent) throw new Problem("qBittorrent isn't connected yet. Do that first, under My apps.", 400);
+  if (!qbittorrent) throw new Problem("qBittorrent isn't connected yet. Do that first, under Apps.", 400);
   if (box) throw new Problem("You have a VPN box, and that one does this already.", 400);
   const [cards, light, settings] = await Promise.all([findVpns(qbittorrent, pc), checkVpn(qbittorrent, pc), ask(qbittorrent, "/api/v2/app/preferences")]);
   return { cards, light, picked: settings.current_network_interface };

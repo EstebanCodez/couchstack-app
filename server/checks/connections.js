@@ -20,7 +20,7 @@ function twoOfThem(from, to, other) {
     open: from,
     steps: [
       `Is ${host} the right one? In ${from.name}, open Settings > Download Clients and click on "${other.name}". Untick Enable, and save. Then look again.`,
-      `Is ${other.address} the right one? Then give this page that address and its key, under My apps.`,
+      `Is ${other.address} the right one? Then give this page that address and its key, under Apps.`,
     ],
   };
 }

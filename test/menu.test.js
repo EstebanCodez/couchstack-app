@@ -5,7 +5,7 @@ import { readFile } from "node:fs/promises";
 const read = (name) => readFile(new URL(`../public/${name}`, import.meta.url), "utf8");
 const here = ' aria-current="page"';
 
-// Which link is lit up on which page. "Set it all up for me" is a part of My apps.
+// Which link is lit up on which page. "Set it all up for me" is a part of Apps.
 const pages = {
   index: "index.html", setup: "setup.html", vpn: "vpn.html", checkup: "checkup.html", phones: "phones.html", fresh: "setup.html", about: "about.html",
 };

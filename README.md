@@ -5,8 +5,8 @@ Find a film, press one button, watch it in Jellyfin. couchstack is one page on t
 ![Searching for a film in couchstack](website/screenshot.png)
 
 - **Find a film or a show** and press Add. You see how far the download is, and when it's ready.
-- **Check my setup** looks at the five apps and says what's wrong in plain words, often with a button that fixes it.
-- **Your VPN** shows if the downloads go through it.
+- **Setup** looks at the five apps and says what's wrong in plain words, often with a button that fixes it.
+- **VPN** shows if the downloads go through it.
 - **Phones** makes your phone the remote.
 - **Set it all up for me** gets the five apps for you when you don't have them yet.
 

@@ -8,12 +8,6 @@ const missing = document.querySelector("#missing");
 const again = document.querySelector("#again");
 const next = document.querySelector("#next");
 
-// Did "Set it all up for me" stop halfway? Then it isn't done yet, so the mint button brings you back to it.
-if (sessionStorage.halfway) {
-  next.href = "fresh.html";
-  next.textContent = "Go on with the rest";
-}
-
 async function look(event) {
   const button = event?.target ?? again;
   const place = [...list.children].indexOf(button.closest("li")); // which row it's in
@@ -38,7 +32,7 @@ async function look(event) {
 }
 
 // Where your keyboard goes on: the first box or button that waits for you, in this row or else in the whole list.
-// None? Then the one to the next page.
+// None? Then the ones at the bottom.
 const waiting = "input:enabled, .look:not([hidden])";
 const nextOne = (row) => row?.querySelector(waiting) ?? list.querySelector(waiting) ?? (next.hidden ? again : next);
 
@@ -51,7 +45,10 @@ function makeRow(app) {
   const form = row.querySelector("form");
   row.className = app.state;
   row.querySelector("h3").textContent = app.name;
-  row.querySelector("a").hidden = app.type !== "qbittorrent" || app.state !== "found"; // only downloads go through a VPN
+  const open = row.querySelector(".open"); // every app has a page of its own, and this opens it in your browser
+  open.href = app.address;
+  open.textContent = `Open ${app.name}`;
+  open.hidden = app.state !== "found";
   row.querySelector(".look").addEventListener("click", look);
   // Not found? Then its address was only a guess. So that's the example now, for one on another PC.
   if (app.state === "missing") form.address.placeholder = `like ${app.address.replace("127.0.0.1", "192.168.1.20")}`;
@@ -136,12 +133,12 @@ function pauseLooking() {
 // One app is enough to go on.
 function count() {
   const ready = list.querySelectorAll(".found").length;
-  next.hidden = ready === 0;
+  next.hidden = ready === 0 || !sessionStorage.halfway; // did "Set it all up for me" stop halfway? Then this brings you back to it
   missing.hidden = !list.querySelector(".missing, .closed, .new"); // one you uninstalled counts as closed
   missing.querySelector("a").classList.toggle("quiet", ready > 0); // with one app you can go on, so it doesn't have to shout
   if (ready === 5) message.textContent = "All five are here.";
   else if (ready && sessionStorage.halfway) message.textContent = "Not everything is set up yet. Did the last page ask you to connect an app here? Do that first. Then click Go on with the rest.";
-  else if (ready) message.textContent = `${ready} of 5 are ready. Don't use one of them? Leave it, and go on.`;
+  else if (ready) message.textContent = `${ready} of 5 are ready. Don't use one of them? That's fine.`;
   else message.textContent = "None of them is ready yet. Each one says what it needs.";
 }
 

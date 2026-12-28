@@ -25,7 +25,7 @@ function tooFull(app, folder, needs, folders) {
   const kept = `${inGB(keepFree)} GB free${/^c:/i.test(folder.path) ? " for Windows" : ""}`;
   const what = app.type === "radarr" ? "this film" : "these episodes";
   const short = inGB(needs) + inGB(keepFree) - Math.floor(folder.freeSpace / GB);
-  const help = isFull(app, folder, folders) ? ' On your PC, "Check my setup" shows you how.' : "";
+  const help = isFull(app, folder, folders) ? ' On your PC, "Setup" shows you how.' : "";
   return new Problem(`${howFull(folder)} I keep ${kept}, and ${what} can take ${inGB(needs)} GB. So make ${short} GB of room first.${help}`, 400);
 }
 
@@ -52,7 +52,7 @@ async function checkGiants(app, item, minutes, free) {
   if (free === undefined && !noLimits) return; // nobody knows how much is free. With limits on, that's fine
 
   const left = free === undefined ? "" : ` Your drive has ${Math.floor(free / GB)} GB left, and I keep ${inGB(keepFree)} GB free. So one like that doesn't fit.`;
-  const help = noLimits ? 'On your PC, open "Check my setup" and press Set limits.' : await fixProfile(app, profile);
+  const help = noLimits ? 'On your PC, open "Setup" and press Set limits.' : await fixProfile(app, profile);
   throw new Problem(`${app.name} may pick giant files for this, up to ${inGB(needs)} GB.${left} ${help} Then try again.`, 400);
 }
 

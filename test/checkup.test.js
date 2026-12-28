@@ -179,7 +179,7 @@ test("one drive is full and there's room on the other: fine for films. A show st
   world.setup.radarr.folders = ["C:\\films", "E:\\films"];
   world.freeIn = { "C:\\films": 3 * GB, "E:\\films": 5 * GB }; // a new film goes to the one with the most room
   const { error } = (await ask("/api/add", { kind: "film", number: 653 })).answer;
-  assert.match(error, /^Your E: drive is nearly full: 5 GB left\..*"Check my setup" shows you how\.$/);
+  assert.match(error, /^Your E: drive is nearly full: 5 GB left\..*"Setup" shows you how\.$/);
   assert.equal((await look("folder-radarr")).wrong, "Your E: drive is nearly full: 5 GB left.");
 
   world.freeIn["E:\\films"] = 500 * GB; // now all is well, and only what's on C already has a problem
@@ -204,7 +204,7 @@ test("a film of two hours doesn't fit: Add sends you to the check-up, and that o
   world.freeSpace = 3.5 * GB;
   film(world, "Nosferatu").minutes = 120;
   const { error } = (await ask("/api/add", { kind: "film", number: 653 })).answer;
-  assert.match(error, /On your PC, "Check my setup" shows you how\.$/);
+  assert.match(error, /On your PC, "Setup" shows you how\.$/);
   const { wrong, why, steps, app, address, more } = await look("folder-radarr");
   assert.equal(wrong, "Your C: drive is nearly full: 3 GB left.");
   assert.ok(error.startsWith(wrong));
@@ -218,7 +218,7 @@ test("a film of two hours doesn't fit: Add sends you to the check-up, and that o
   film(world, "Metropolis").minutes = 900; // this one can take 37 GB, so the drive doesn't have to be nearly full
   world.freeSpace = 37 * GB;
   const long = (await ask("/api/add", { kind: "film", number: 19 })).answer.error;
-  assert.equal(long.includes("nearly full"), long.includes("Check my setup"), "it sends you there only when there's a card about it");
+  assert.equal(long.includes("nearly full"), long.includes("Setup"), "it sends you there only when there's a card about it");
   world.freeSpace = 3 * GB;
 
   // Cleaning up Windows makes no room on another drive, or on another PC.
@@ -313,7 +313,7 @@ test("no limits? Then a film counts as a giant file, and it says which button fi
   world.setup.radarr.profiles[1].items[2].allowed = true; // Remux
   for (const { number, answer } of [await add(), await look()]) {
     assert.equal(number, 400);
-    assert.match(answer.error, /^Radarr may pick giant files for this, up to 206 GB\. Your drive has 200 GB left, and I keep \d+ GB free\. So one like that doesn't fit\. On your PC, open "Check my setup" and press Set limits\. Then try again\.$/);
+    assert.match(answer.error, /^Radarr may pick giant files for this, up to 206 GB\. Your drive has 200 GB left, and I keep \d+ GB free\. So one like that doesn't fit\. On your PC, open "Setup" and press Set limits\. Then try again\.$/);
   }
   assert.equal(world.list.length, 1);
   assert.equal(old.times, undefined, "nobody started looking");

@@ -3,8 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Check my setup</title>
+  <title>Setup</title>
   <link rel="icon" href="icon.svg">
+  <script src="theme.js"></script>
   <link rel="stylesheet" href="style.css">
   <script type="module" src="checkup.js"></script>
 </head>
@@ -12,15 +13,16 @@
   <header>
     <h1>couchstack</h1>
     <nav>
-      <a href="index.html">Find a film</a>
-      <a href="setup.html">My apps</a>
-      <a href="vpn.html">Your VPN</a>
-      <a href="checkup.html" aria-current="page">Check my setup</a>
+      <a href="index.html">Search</a>
+      <a href="setup.html">Apps</a>
+      <a href="vpn.html">VPN</a>
+      <a href="checkup.html" aria-current="page">Setup</a>
       <a href="phones.html">Phones</a>
       <a href="about.html">About</a>
       <a id="newer" target="_blank" rel="noopener" hidden></a>
       <button id="update" aria-live="polite" hidden></button>
     </nav>
+    <button id="theme"></button>
   </header>
 
   <main>
@@ -41,7 +43,6 @@
     <p id="calm" hidden>What you connected works, and there's nothing for you to do here.</p>
 
     <div class="buttons">
-      <a class="button" href="/">Find a film</a>
       <button id="again" class="quiet" hidden>Check again</button>
     </div>
     <details id="fine" hidden>

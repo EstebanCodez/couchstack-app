@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Set it all up for me</title>
   <link rel="icon" href="icon.svg">
+  <script src="theme.js"></script>
   <link rel="stylesheet" href="style.css">
   <script type="module" src="fresh.js"></script>
 </head>
@@ -12,15 +13,16 @@
   <header>
     <h1>couchstack</h1>
     <nav>
-      <a href="index.html">Find a film</a>
-      <a href="setup.html" aria-current="page">My apps</a>
-      <a href="vpn.html">Your VPN</a>
-      <a href="checkup.html">Check my setup</a>
+      <a href="index.html">Search</a>
+      <a href="setup.html" aria-current="page">Apps</a>
+      <a href="vpn.html">VPN</a>
+      <a href="checkup.html">Setup</a>
       <a href="phones.html">Phones</a>
       <a href="about.html">About</a>
       <a id="newer" target="_blank" rel="noopener" hidden></a>
       <button id="update" aria-live="polite" hidden></button>
     </nav>
+    <button id="theme"></button>
   </header>
 
   <main>
@@ -56,15 +58,15 @@
     <ol id="left" hidden>
       <li><a class="button" href="vpn.html">Pick your VPN</a><br>A new qBittorrent downloads nothing until you do.</li>
       <li><a class="button quiet" href="http://localhost:9696" target="_blank">Open Prowlarr</a><br>Go to Indexers there, click Add Indexer, and pick the sites you want to search. Without one, nothing can be found.</li>
-      <li><a class="button quiet" href="checkup.html">Check my setup</a><br>It says if anything is still wrong.</li>
-      <li>Do you want to watch on your TV? <a href="setup.html">My apps</a> says how, at the bottom.</li>
+      <li><a class="button quiet" href="checkup.html">Setup</a><br>It says if anything is still wrong.</li>
+      <li>Do you want to watch on your TV? <a href="setup.html">Apps</a> says how, at the bottom.</li>
     </ol>
     <details id="old" hidden>
       <summary>One of them doesn't take my name and password</summary>
       <p>Did you have that app before today? Then it still wants the old ones. Don't know those anymore? Uninstall it, and open this page again. Does Jellyfin ask if you want to keep its data folder? Say No, or the old password stays. Then it forgets what you watched, but your films stay.</p>
     </details>
-    <p><button id="retry" hidden>Try again</button> <a id="back" class="button quiet" href="setup.html" hidden>My apps</a></p>
-    <p id="ready" hidden><a class="button" href="setup.html">Go to My apps</a> <button id="halfway" class="quiet">It stopped halfway</button></p>
+    <p><button id="retry" hidden>Try again</button> <a id="back" class="button quiet" href="setup.html" hidden>Apps</a></p>
+    <p id="ready" hidden><a class="button" href="setup.html">Go to Apps</a> <button id="halfway" class="quiet">It stopped halfway</button></p>
   </main>
 </body>
 </html>

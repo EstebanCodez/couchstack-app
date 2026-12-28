@@ -87,8 +87,8 @@ function inOneDrive(app, all, jellyfin) {
     if (!jellyfin) {
       return {
         ...card,
-        open: { name: "My apps", address: "setup.html" },
-        steps: ["Press Open My apps, and connect Jellyfin.", "Come back here. Then there's a button that does the rest."],
+        open: { name: "Apps", address: "setup.html" },
+        steps: ["Press Open Apps, and connect Jellyfin.", "Come back here. Then there's a button that does the rest."],
       };
     }
     const makes = `This makes the folder ${newHome(app, all)}, and tells ${app.name} and Jellyfin about it.`;

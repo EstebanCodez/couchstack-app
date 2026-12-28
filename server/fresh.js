@@ -96,7 +96,7 @@ export function makeFresh({ stack, save, pc }) {
 
 function wordsFor(error) {
   if (!(error instanceof Problem)) console.error(error); // a mistake in our own code, or Windows said no
-  if (error.what === "key") return "You had this one already, with a password of its own. Open My apps and connect it there. Then come back, and try again.";
+  if (error.what === "key") return "You had this one already, with a password of its own. Open Apps and connect it there. Then come back, and try again.";
   if (error.what === "closed") return "It isn't running. Open it, or restart the PC it's on. Then try again.";
   return error instanceof Problem ? error.message : ourFault;
 }
@@ -142,7 +142,7 @@ async function wake(job, type, prepare = async () => {}) {
   await pc.open(type);
   if (await until(isUp, 90)) return app;
   if (app.state === "slow") throw new Problem("It's still starting. Give it a minute, then try again.");
-  if (app.state === "strange") throw new Problem(`Another program uses its number, ${new URL(app.address).port}, and only one can have that. Close what you don't need, also next to the clock, and try again. Did you give ${app.name} another number yourself? Then connect it under My apps.`);
+  if (app.state === "strange") throw new Problem(`Another program uses its number, ${new URL(app.address).port}, and only one can have that. Close what you don't need, also next to the clock, and try again. Did you give ${app.name} another number yourself? Then connect it under Apps.`);
   throw new Problem(noAnswer[type] ?? "It doesn't answer. Open it yourself, or restart your PC. Then try again.");
 }
 
@@ -193,7 +193,7 @@ async function setUpOne(job, say, type, folder) {
   const isNew = noLogin.has(type);
   // Its key can come a second later. Did you have it already? Then one look is enough.
   const hasKey = async () => (await findOne(job, type)).state === "found" || (stack[type] && !isNew);
-  if (!(await until(hasKey, 30))) throw new Problem("It runs, but I can't read its key. Connect it under My apps.");
+  if (!(await until(hasKey, 30))) throw new Problem("It runs, but I can't read its key. Connect it under Apps.");
   const app = stack[type];
   const api = type === "prowlarr" ? "/api/v1" : "/api/v3";
   const screen = `${api}/config/host`; // Settings > General
@@ -249,7 +249,7 @@ async function setUpWatching(job) {
 }
 
 const oldJellyfin =
-  "It was on this PC before, and it still has the name and password from then. Fill those in under My apps, next to Jellyfin. " +
+  "It was on this PC before, and it still has the name and password from then. Fill those in under Apps, next to Jellyfin. " +
   "Don't know them anymore? Uninstall Jellyfin. It asks if you want to keep its data folder, and then say No. After that, try again.";
 
 // You had Jellyfin already, or Radarr or Sonarr? Then the folders in there are up to you. But does Jellyfin look where your
@@ -284,7 +284,7 @@ async function pressTheButtons({ stack, ours }) {
   await until(goRound, 60);
   if (stack.list.length < 5) throw new Problem("This one needs all five apps first. Did something go wrong above? Fix that, then try again.");
   // Is an app too old, for example? Then that's in why, with what you can do about it. The first one will do.
-  if (left.length) throw new Problem(`This didn't work yet: ${inWords(left.map((one) => one.name))}. ${left[0].why} "Check my setup" says more.`);
+  if (left.length) throw new Problem(`This didn't work yet: ${inWords(left.map((one) => one.name))}. ${left[0].why} "Setup" says more.`);
 }
 
 // Some cards have no button, like the one about your VPN. And in an app you had already, your own choices stay. When your PC

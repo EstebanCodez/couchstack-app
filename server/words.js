@@ -34,8 +34,8 @@ const oldNews = /stalled with no connections|downloading metadata|magnet link/;
 
 // Something wrong with the app itself. Then nothing can start, whatever you ask for.
 const troubles = {
-  DownloadClientCheck: "APP can't reach qBittorrent, so nothing can start. Is it open? Then click Check my setup, on your PC.",
-  IndexerSearchCheck: "APP can't look for it, because none of its search sites work right now. On your PC, click Check my setup.",
+  DownloadClientCheck: "APP can't reach qBittorrent, so nothing can start. Is it open? Then click Setup, on your PC.",
+  IndexerSearchCheck: "APP can't look for it, because none of its search sites work right now. On your PC, click Setup.",
 };
 
 // One film or show. The first question that gets a yes decides.
@@ -56,9 +56,9 @@ export function describe({ app, here, lines, health, wanted, out, searching, jus
   if (justStarted) return { words: `${app} started a moment ago. Give it a minute.`, state: "waiting" };
   if (!looked) return { words: `${app} hasn't searched for it yet. It does pick up new copies by itself.`, state: "looking" };
   return {
-    words: "No good copy right now. It keeps looking by itself.",
+    words: "No good copy yet. If a new one shows up, it downloads by itself.",
     state: "looking",
-    looked: `Looked ${amount(minutes)} ago`,
+    looked: `Looked everywhere ${amount(minutes)} ago`,
   };
 }
 
@@ -66,7 +66,7 @@ export function describe({ app, here, lines, health, wanted, out, searching, jus
 function describeDownload({ app, lines, downloads, paused }) {
   if (downloads === "not connected") {
     if (lines.some((line) => messagesOf(line).length)) return describeMove(app, lines); // the app knows what's wrong
-    return { words: "qBittorrent has this one. To see how far it is, connect qBittorrent on your PC, under My apps.", state: "waiting" };
+    return { words: "qBittorrent has this one. To see how far it is, connect qBittorrent on your PC, under Apps.", state: "waiting" };
   }
   if (!downloads) return { words: "qBittorrent has this one, but it isn't telling me how far it is. Is it closed? Then the download waits until it's back.", state: "stuck" };
 
@@ -83,7 +83,7 @@ function describeDownload({ app, lines, downloads, paused }) {
     return { words: `Nobody has sent a piece of this for ${amount(quiet)}. ${advice}`, state: "stuck", percent };
   }
   if (busy.state === "metaDL" && busy.time_active > 600) { // ten minutes is a lot for this
-    const advice = "Look at Your VPN first. Is it on? Then close qBittorrent with File > Exit, and open it again.";
+    const advice = "Look on the VPN page first. Is it on? Then close qBittorrent with File > Exit, and open it again.";
     return { words: `Nobody has answered for ${amount(busy.time_active / 60)}. ${advice}`, state: "stuck", percent };
   }
   if (downloadWords[busy.state]) return { words: downloadWords[busy.state], state: "stuck", percent };

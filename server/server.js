@@ -22,7 +22,7 @@ const files = [
   "plex-sans.woff2", "plex-mono.woff2", "plex-license.txt",
   "index.html", "setup.html", "checkup.html", "phones.html", "style.css", "icon.svg", "icon.png", "couchstack.webmanifest",
   "page.js", "ask.js", "search.js", "seasons.js", "asked.js", "newer.js", "setup.js", "checkup.js", "phones.js",
-  "fresh.html", "fresh.js", "vpn.html", "vpn.js", "about.html",
+  "fresh.html", "fresh.js", "vpn.html", "vpn.js", "about.html", "theme.js",
 ];
 
 // port is the number of its door. apps, getSecret, save, phones and savePhones come from settings.js.
