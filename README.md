@@ -41,3 +41,9 @@ Open http://localhost:3000 and search for `phantom`.
 For a new version, change `version` in `package.json` and `package-lock.json`, and push that to `main`. GitHub makes the setup file and puts it online by itself, and the app finds it within a day.
 
 Film details and posters come from TMDB, show details from TheTVDB. This application uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB.
+
+## License
+
+Free to use, change and share. If you hand out a changed version, you hand out its code too, under the same license.
+
+License: GNU General Public License, version 3 or (at your option) any later version. The whole text is in [LICENSE](LICENSE). The letters, IBM Plex, have [a license of their own](public/plex-license.txt).
