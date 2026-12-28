@@ -126,8 +126,7 @@ function tell(line, text) {
 // What the button says, and what it asks. Most rows don't need one, and a phone never gets one.
 function buttonFor(item) {
   if (onPhone) return [];
-  if (item.state === "looking") return [item.looked ? "Look again" : "Look now", "/api/look"];
-  if (item.state === "idle" && item.kind === "film") return ["Start looking", "/api/look"];
+  if (item.state === "looking" || (item.state === "idle" && item.kind === "film")) return ["Find and download", "/api/look"];
   if (item.state === "unseen") return ["Tell Jellyfin", "/api/notice"];
   return [];
 }

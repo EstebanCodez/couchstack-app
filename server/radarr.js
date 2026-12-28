@@ -63,7 +63,7 @@ export async function listFilms(radarr, { downloads, paused }) {
     year: film.year,
     folder: folderName(film.path),
     poster: posterOf(film),
-    asked: latest(film.added, film.lastSearchTime, searches.get(film.id)?.since), // with Add, or with Look again
+    asked: latest(film.added, film.lastSearchTime, searches.get(film.id)?.since), // with Add, or with Find and download
     found: queue.find((line) => line.movieId === film.id)?.added, // when it found the copy that's coming in
     came: film.movieFile?.dateAdded, // when it got here. There's no file yet? Then it's empty
     ...describe({
@@ -83,7 +83,7 @@ export async function listFilms(radarr, { downloads, paused }) {
   }));
 }
 
-// Look again, right now. A film nobody was looking for gets switched on first.
+// Find and download, right now. A film nobody was looking for gets switched on first.
 export async function lookForFilm(radarr, number) {
   const [film] = await ask(radarr, `/api/v3/movie?tmdbId=${number}`);
   if (!film) throw new Problem("That film isn't on your list.", 400);

@@ -102,7 +102,7 @@ export function put(world, item, extra = {}) {
   return asked;
 }
 
-// Somebody pressed "Look again". Like the real ones, it only writes down that it looked when it's done.
+// Somebody pressed "Find and download". Like the real ones, it only writes down that it looked when it's done.
 export const lookAgain = (item) => Object.assign(item, { searching: true, began: minutesAgo(0), times: (item.times ?? 0) + 1 });
 
 // Radarr's and Sonarr's to-do list. what turns an item into the part that says which one it's about.

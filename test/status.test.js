@@ -25,7 +25,7 @@ test("one film, from asked to ready", async (t) => {
   world.justStarted = minutesAgo(0.3);
   assert.equal(await words(), "Looking for it now.");
   item.looked = minutesAgo(20);
-  // Radarr doesn't know its downloads yet. "Look again" could bring in a second copy, so there's no button either.
+  // Radarr doesn't know its downloads yet. "Find and download" could bring in a second copy, so there's no button either.
   Object.assign(item, { stage: "downloading", percent: 40 });
   assert.equal(await words(), "Radarr started a moment ago. Give it a minute.");
   assert.equal((await ask("/api/status")).answer.asked[0].state, "waiting");
@@ -336,7 +336,7 @@ test("a show you added a second ago has no numbers yet. The others are still the
   assert.deepEqual(answer.notes, []);
 });
 
-test("Look again asks for a new search, and switches a forgotten film on", async (t) => {
+test("Find and download asks for a new search, and switches a forgotten film on", async (t) => {
   const { ask, world } = await startAll(t);
   const item = nosferatu(world, { wanted: false, looked: minutesAgo(500) });
   assert.match((await ask("/api/status")).answer.asked[0].words, /isn't looking for it/);
@@ -351,7 +351,7 @@ test("Look again asks for a new search, and switches a forgotten film on", async
   assert.equal((await ask("/api/status")).answer.asked[0].words, "Looking for it now.");
 });
 
-test("Look again works for a show too, and it says when it looked last", async (t) => {
+test("Find and download works for a show too, and it says when it looked last", async (t) => {
   const { ask, world } = await startAll(t);
   put(world, show(world, "One Step Beyond"), { wanted: true, seasons: [1], looked: minutesAgo(1) });
   put(world, show(world, "Pioneer One"), { wanted: true, seasons: [1], looked: minutesAgo(180) });
@@ -363,7 +363,7 @@ test("Look again works for a show too, and it says when it looked last", async (
   assert.equal((await ask("/api/look", { kind: "film", number: 1 })).answer.error, "That film isn't on your list.");
 });
 
-test("Look again can bring in a whole film, so it needs room for that too", async (t) => {
+test("Find and download can bring in a whole film, so it needs room for that too", async (t) => {
   const { ask, world } = await startAll(t);
   const film = nosferatu(world, { wanted: false, looked: minutesAgo(20) });
   const beyond = put(world, show(world, "One Step Beyond"), { wanted: true, seasons: [2], have: 35, looked: minutesAgo(20) });
