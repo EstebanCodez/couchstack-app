@@ -38,6 +38,6 @@ Open http://localhost:3000 and search for `phantom`.
 | `npm run desktop` | the app in its own window |
 | `npm run setup-file` | makes the setup file, in `dist` |
 
-For a new version, change `version` in `package.json` and `package-lock.json`, and push a tag with the same number, like `v0.2.1`. GitHub makes the setup file and puts it in a draft release. Publish the draft, and the app finds it within a day.
+For a new version, change `version` in `package.json` and `package-lock.json`, and push that to `main`. Then go to Actions > Release and press **Run workflow**. GitHub makes the setup file and puts it online, and the app finds it within a day.
 
 Film details and posters come from TMDB, show details from TheTVDB. This application uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB.

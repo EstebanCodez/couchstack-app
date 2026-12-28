@@ -1,9 +1,11 @@
-# Push a tag like v0.2.0, and this makes the setup file and puts it in a draft that only you can see.
+# Press Run workflow, and this makes the setup file and puts it online as the version in package.json.
+# Or push a tag like v0.2.0. Then it goes in a draft that only you can see.
 name: Release
 
 on:
   push:
     tags: ["v*"]
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -20,10 +22,16 @@ jobs:
         with:
           node-version: 26
       - name: Tag must match package.json
+        if: github.event_name == 'push'
         run: node -e "if (process.env.GITHUB_REF_NAME !== 'v' + require('./package.json').version) throw 'The tag and package.json disagree'"
       - run: npm ci
       - run: npm test
       - run: npx electron-builder --win --publish never
-      - run: gh release create $env:GITHUB_REF_NAME --draft --notes "Write what changed" dist/couchstack-setup.exe dist/couchstack-setup.exe.blockmap dist/latest.yml
+      - if: github.event_name == 'push'
+        run: gh release create $env:GITHUB_REF_NAME --draft --notes "Write what changed" dist/couchstack-setup.exe dist/couchstack-setup.exe.blockmap dist/latest.yml
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      - if: github.event_name == 'workflow_dispatch'
+        run: gh release create "v$(node -p "require('./package.json').version")" --target $env:GITHUB_SHA --generate-notes dist/couchstack-setup.exe dist/couchstack-setup.exe.blockmap dist/latest.yml
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
