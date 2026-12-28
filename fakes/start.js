@@ -12,15 +12,16 @@ import { canDownload, film, makeWorld, minutesAgo, put, show } from "./world.js"
 
 const world = makeWorld();
 
+// Three in your library, from long ago.
+for (const [title, gigabytes] of [["The General", 4.4], ["His Girl Friday", 11.8], ["Charade", 9.2]]) {
+  put(world, film(world, title), { wanted: true, stage: "here", asked: minutesAgo(90_000), size: gigabytes * 1024 ** 3 });
+}
+
 // Four things you asked for before. One each: long ago, ready, nothing found, downloading.
 put(world, film(world, "The Phantom of the Opera"), { wanted: true, stage: "here", asked: minutesAgo(60_000) });
 put(world, film(world, "Nosferatu"), { wanted: true, stage: "here", asked: minutesAgo(300) });
 put(world, show(world, "Pioneer One"), { wanted: true, seasons: [1], asked: minutesAgo(200), looked: minutesAgo(20), rare: true });
 put(world, film(world, "Night of the Living Dead"), { wanted: true, stage: "downloading", percent: 40, asked: minutesAgo(5) });
-// And three more in your library, from long ago.
-for (const [title, gigabytes] of [["The General", 4.4], ["His Girl Friday", 11.8], ["Charade", 9.2]]) {
-  put(world, film(world, title), { wanted: true, stage: "here", asked: minutesAgo(90_000), size: gigabytes * 1024 ** 3 });
-}
 
 const { apps } = await startFakes(world);
 connectAll(world);
@@ -113,6 +114,7 @@ Now make things go wrong. Type one of these and press Enter:
   stuck            the last thing you asked for won't go into your library
   dead             nobody has sent a piece of it for three days
   full             your drive is nearly full
+  watching on      somebody's watching in Jellyfin. watching off, and nobody is
 Then load the page again, and click "Setup":
   break ${Object.keys(breaks).join("    break ")}
   break all
@@ -132,6 +134,7 @@ const commands = {
     said: "No files found are eligible for import in C:\\data\\downloads",
   }),
   dead: () => Object.assign(world.list.at(-1) ?? {}, { stage: "downloading", percent: 40, dead: true, said: undefined }),
+  watching: (state) => (world.watching = state === "on"),
   full: () => (world.freeSpace = 5 * 1024 ** 3),
   break: (what) => (what === "all" ? Object.keys(breaks) : [what]).forEach((one) => breaks[one]?.()),
   forget: () => {
@@ -156,6 +159,7 @@ const commands = {
 const behind = {
   ...Object.fromEntries(apps.map(({ type }) => [type, ["closed", "slow", "rubbish", "starting", "newkey", "ok"]])),
   vpn: ["off", "on"],
+  watching: ["on", "off"],
   break: [...Object.keys(breaks), "all"],
   new: ["version"],
 };

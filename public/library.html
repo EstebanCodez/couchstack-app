@@ -36,6 +36,7 @@
         <option value="big">Biggest first</option>
         <option value="title">A to Z</option>
       </select>
+      <button id="seeding" class="quiet" hidden>Seeding</button>
     </div>
     <p id="message" role="status" tabindex="-1">One moment...</p>
     <div id="notes" role="status"></div>
@@ -56,6 +57,36 @@
       <button id="yes">Delete it</button>
       <button id="no" class="quiet" aria-describedby="more">Keep it</button>
     </div>
+  </dialog>
+
+  <dialog id="share" aria-labelledby="share-title">
+    <h2 id="share-title">Seeding</h2>
+    <p>You get a download in pieces from other people. Seeding is giving pieces back.</p>
+    <p id="now" role="status">One moment...</p>
+    <div id="choices" hidden>
+      <label for="stop">Stop seeding</label>
+      <div class="pick">
+        <select id="stop" aria-describedby="rule">
+          <option value="day">After a day</option>
+          <option value="week">After a week</option>
+          <option value="twoWeeks">After two weeks</option>
+          <option value="month">After a month</option>
+          <option value="even">Once I gave back as much as I got</option>
+          <option value="never">Never</option>
+          <option value="own" hidden>What I set in qBittorrent</option>
+        </select>
+        <button id="save" class="quiet">Save</button>
+      </div>
+      <p id="rule">Downloads that shared enough already stop right away, and don't start again. Your films stay in your library. Some private sites want you to share for longer, so look up their rule first.</p>
+      <p id="own-rules" hidden></p>
+      <label class="tick"><input id="slow" type="checkbox"> Go slow while somebody's watching in Jellyfin</label>
+      <details id="who">
+        <summary></summary>
+        <ul></ul>
+      </details>
+    </div>
+    <p class="problem" role="alert" hidden></p>
+    <div class="buttons"><button class="close quiet">Close</button></div>
   </dialog>
 
   <template id="cover">

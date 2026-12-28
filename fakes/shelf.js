@@ -25,7 +25,7 @@ export function filesOf(item) {
 export function shelf(world, app) {
   const { list, files, id, ids, fileIds } = words[app];
   const mine = () => world.list.filter((item) => isShow(item) === (app === "sonarr"));
-  const line = (item) => ({ [id]: item.id, downloadId: idOf(item) });
+  const line = (item, params) => ({ [id]: item.id, downloadId: idOf(item), ...(params?.get(app === "sonarr" ? "includeSeries" : "includeMovie") === "true" && { [app === "sonarr" ? "series" : "movie"]: { title: item.title } }) });
   return {
     [`GET /api/v3/${files}`]: ({ params }) => [200, mine().filter((item) => item.id === Number(params.get(id))).flatMap(filesOf)],
     [`DELETE /api/v3/${files}/bulk`]: ({ body }) => {
@@ -43,7 +43,7 @@ export function shelf(world, app) {
       return [200, {}];
     },
     [`GET /api/v3/history/${list}`]: ({ params }) => [200, mine().filter((item) => item.id === Number(params.get(id)) && !item.byHand).flatMap((item) => [line(item), { [id]: item.id, eventType: "movieFileDeleted" }, line(item)])],
-    "GET /api/v3/history": ({ params }) => [200, { records: mine().filter((item) => idOf(item) === params.get("downloadId")).flatMap((item) => Array(isShow(item) ? 12 : 1).fill(line(item))).slice(0, params.get("pageSize") ?? 10) }],
+    "GET /api/v3/history": ({ params }) => [200, { records: mine().filter((item) => !params.has("downloadId") || idOf(item) === params.get("downloadId")).flatMap((item) => Array(isShow(item) ? 12 : 1).fill(line(item, params))).slice(0, params.get("pageSize") ?? 10) }],
     "GET /api/v3/config/mediamanagement": () => [200, { recycleBin: world.setup[app].bin ?? "" }],
     [`DELETE /api/v3/${list}/:id`]: ({ id: number, params }) => {
       world.removed = { ...mine().find((item) => item.id === number), withFolder: params.get("deleteFiles") === "true", excluded: params.has(app === "radarr" ? "addImportExclusion" : "addImportListExclusion") };
@@ -59,7 +59,11 @@ export function torrentsOf(world) {
   for (const item of world.list) {
     if (item.stage !== "here" && !item.leftover) continue;
     const hash = idOf(item).toLowerCase();
-    if (!world.thrownOut.includes(hash)) all.set(hash, { hash, state: world.stopped.includes(hash) ? "stoppedUP" : "stalledUP" });
+    if (world.thrownOut.includes(hash)) continue;
+    const isStopped = world.stopped.includes(hash);
+    const upspeed = isStopped ? 0 : Math.min((item.id % 3) * 700 * 1024, world.network.up_limit || Infinity); // some are busier than others
+    const name = `${item.title.replaceAll(" ", ".")}.1080p.WEB-DL`;
+    all.set(hash, { hash, name, upspeed, uploaded: (item.id % 4) * 1.3 * GB, state: isStopped ? "stoppedUP" : "stalledUP", ratio_limit: item.goal ?? -2, seeding_time_limit: -2, inactive_seeding_time_limit: -2 });
   }
   return [...all.values()];
 }
@@ -67,6 +71,7 @@ export function torrentsOf(world) {
 export function seeds(world) {
   const hashes = (body) => body.hashes.split("|");
   return {
+    "GET /api/v2/transfer/speedLimitsMode": () => [200, world.turtle ? 1 : 0],
     "POST /api/v2/torrents/stop": ({ body }) => [200, void world.stopped.push(...hashes(body))],
     "POST /api/v2/torrents/start": ({ body }) => [200, void (world.stopped = world.stopped.filter((one) => !hashes(body).includes(one)))],
     "POST /api/v2/torrents/delete": ({ body }) => {

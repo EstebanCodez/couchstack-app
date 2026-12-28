@@ -2,6 +2,7 @@
 import { ask, onPhone, say, showPoster } from "./ask.js";
 import "./menu.js";
 import "./newer.js";
+import "./seeding.js";
 
 const covers = document.querySelector("#covers");
 const message = document.querySelector("#message");
@@ -134,5 +135,5 @@ part("#yes").addEventListener("click", async () => {
 
 load();
 document.addEventListener("visibilitychange", () => {
-  if (!document.hidden && !box.open) load();
+  if (!document.hidden && !document.querySelector("dialog[open]")) load();
 });

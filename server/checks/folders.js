@@ -137,10 +137,8 @@ export function nearlyFull(app, folder, all) {
     more: {
       title: "Do you delete things in Radarr and Sonarr yourself?",
       steps: [
-        "Then the download in qBittorrent stays, and you don't get the room back. qBittorrent can stop sharing after a week, so they clean up there too.",
-        "In qBittorrent, open Tools > Options > BitTorrent.",
-        'Under Seeding Limits, tick "When total seeding time reaches", and fill in 10080 minutes. That\'s a week.',
-        "Below that, pick Stop torrent, and click OK. From then on, Radarr and Sonarr clean up there. Your library keeps its films.",
+        "Then the download in qBittorrent stays, and you don't get the room back.",
+        "Open Library, at the top of this page, click Seeding, and let it stop after a week. From then on, Radarr and Sonarr clean up there. Your library keeps its films.",
       ],
     },
   };

@@ -230,11 +230,19 @@ code { padding: 2px 6px; border: 1px solid var(--line); font: inherit; }
 
 /* Library: only covers, and a window for the one you click */
 .top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px 18px; }
-.top select { min-height: 46px; margin-left: auto; padding: 8px 12px; border: 1px solid var(--edge); background: var(--panel); color: var(--text); font: inherit; cursor: pointer; }
+.top select, #share select { min-height: 46px; padding: 8px 12px; border: 1px solid var(--edge); background: var(--panel); color: var(--text); font: inherit; cursor: pointer; }
+.top select, .top select[hidden] + button { margin-left: auto; } /* the first one on the right */
 #covers { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 18px; }
 #covers button { display: grid; place-items: center; width: 100%; padding: 0; background: var(--panel); color: var(--soft); }
 #covers button:hover { border-color: var(--lamp); }
 #covers button:not(:has(img))::after { content: attr(data-title); padding: 12px; }
+#share label { display: block; margin-top: 18px; font-weight: 500; }
+#share .pick { display: flex; gap: 10px; margin: 6px 0 8px; }
+#share select { flex: 1; min-width: 0; }
+#share .tick { display: flex; gap: 12px; align-items: baseline; font-weight: 400; }
+#who { margin: 18px 0; }
+#who ul { max-height: 220px; margin: 10px 0 0; padding: 0; overflow: auto; list-style: none; }
+#who li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 2px 18px; padding: 6px 0; color: var(--soft); } /* no room next to it? Then below it */
 #library #notes:empty { position: absolute; } /* no notes? Then no gap either */
 
 /* VPN: why you need one, how it is now, and a button for each one you can pick */

@@ -44,7 +44,10 @@ async function open() {
 
   const [theme] = await session.defaultSession.cookies.get({ name: "theme" }); // see public/theme.js
   win = makeWindow(home, settings.apps, theme?.value === "light" ? "#f3f6f7" : "#070a0c");
-  tray = makeTray(home);
+  tray = makeTray(home, async () => {
+    await server.giveBack(); // did we slow down your uploads? Then not anymore
+    app.quit();
+  });
   if (asked || !process.argv.includes(quietly)) show();
 }
 
@@ -56,6 +59,8 @@ async function takeAlong(settings) {
   for (const one of old.apps) await settings.save({ ...one, key: old.getSecret(one.key) });
   if (!settings.phones.list.length) Object.assign(settings.phones, old.phones);
   await settings.savePhones();
+  Object.assign(settings.seeding, old.seeding);
+  await settings.saveSeeding();
 }
 
 function makeWindow(home, apps, backgroundColor) {
@@ -118,7 +123,7 @@ function show() {
 // The icon next to the clock. Windows may hide it behind the small arrow there.
 const quietly = "--quietly";
 
-function makeTray(home) {
+function makeTray(home, quit) {
   const made = new Tray(icon.resize({ width: 32 }));
   made.setToolTip("couchstack");
   made.on("click", show);
@@ -136,7 +141,7 @@ function makeTray(home) {
     },
     { label: "Open log folder", click: () => shell.openPath(app.getPath("logs")) },
     { type: "separator" },
-    { label: "Quit", click: () => app.quit() },
+    { label: "Quit", click: quit },
   ]));
   return made;
 }

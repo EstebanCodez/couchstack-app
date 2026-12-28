@@ -3,6 +3,7 @@ import { setTimeout as wait } from "node:timers/promises";
 import { ask, Problem } from "./apps.js";
 import { findPages, folderName, lookNow } from "./jellyfin.js";
 import { posterOf } from "./radarr.js";
+import { isSeeding } from "./seeding.js";
 import { inBytes } from "./words.js";
 
 // Radarr and Sonarr do the same work, with other words for it.
@@ -177,7 +178,6 @@ async function findTorrents({ qbittorrent }, { app, words, item }) {
   return { hasDiary: ids.size > 0, torrents: all.filter(({ hash }) => ids.has(hash)) };
 }
 
-const isSeeding = ({ state }) => /^(uploading|stalledUP|forcedUP|queuedUP)$/.test(state);
 const isRunning = ({ state }) => !/^(stopped|paused)/.test(state);
 
 // Some downloads have three films in them. Is one of the others still on your list? Then it isn't ours to delete.

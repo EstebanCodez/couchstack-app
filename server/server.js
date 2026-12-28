@@ -12,6 +12,7 @@ import { makePhoneDoor } from "./phone.js";
 import { lookAgain, pickVpn, readVpn } from "./qbittorrent.js";
 import { addFilm, lookForFilm } from "./radarr.js";
 import { search } from "./search.js";
+import { makeSeeding } from "./seeding.js";
 import { openSettings, usualFolder } from "./settings.js";
 import { addShow, listSeasons, lookForShow } from "./sonarr.js";
 import { readStatus } from "./status.js";
@@ -24,13 +25,14 @@ const files = [
   "index.html", "setup.html", "checkup.html", "phones.html", "style.css", "icon.svg", "icon.png", "couchstack.webmanifest",
   "page.js", "ask.js", "search.js", "seasons.js", "asked.js", "newer.js", "setup.js", "checkup.js", "phones.js",
   "fresh.html", "fresh.js", "vpn.html", "vpn.js", "about.html", "theme.js",
-  "library.html", "library.js", "menu.js",
+  "library.html", "library.js", "menu.js", "seeding.js",
 ];
 
-// port is the number of its door. apps, getSecret, save, phones and savePhones come from settings.js.
+// port is the number of its door. Everything on the first two lines comes from settings.js.
 // The rest is only for the tests, which bring pretend ones.
 export function start({
   port, apps, getSecret, save, phones = { list: [] }, savePhones = async () => {},
+  seeding = { goSlow: true, before: null }, saveSeeding = async () => {},
   engine, pc = { ...thisPC, ...windows }, releases, installer, phoneDoor,
 }) {
   const stack = {};
@@ -47,7 +49,10 @@ export function start({
   // Once a minute, also when nobody has the page open. No qBittorrent, or one in a box? Then this does nothing.
   setInterval(() => lookAgain(stack).catch(() => {}), 60_000).unref();
   setInterval(() => bringBack(stack).catch(() => {}), 60_000).unref();
+  const sharing = makeSeeding({ stack, settings: seeding, save: saveSeeding });
+  setInterval(() => sharing.look().catch(() => {}), 15_000).unref();
   const saveAndFill = async (app) => {
+    if (app.type === "qbittorrent") await sharing.giveBack().catch(() => {}); // maybe it's another one, so leave the old one as it was
     await save(app);
     fill();
   };
@@ -82,6 +87,7 @@ export function start({
     "POST /api/look": ({ body }) =>
       body.kind === "show" ? lookForShow(stack.sonarr, body.number) : lookForFilm(stack.radarr, body.number),
     "POST /api/remove": ({ body }) => inTurn(`${body.kind} ${body.number}`, () => inTurn("remove", () => remove(stack, body.kind, body.number))), // two films can share one download
+    ...sharing.jobs,
     "POST /api/notice": () => lookNow(stack.jellyfin),
     "POST /api/find": () => findApps(stack, saveAndFill, pc),
     "POST /api/connect": ({ body }) => connectApp(body, saveAndFill),
@@ -102,6 +108,7 @@ export function start({
     process.exit(1);
   });
   door.on("close", forPhones.close);
+  door.giveBack = sharing.close; // for when you quit while somebody's watching
   return door;
 }
 
@@ -110,5 +117,6 @@ const namesOf = (door) => [`localhost:${door.address().port}`, `127.0.0.1:${door
 // Started by hand? Then use your own settings, or the ones in the folder you name behind it.
 if (import.meta.main) {
   const settings = await openSettings(process.argv[2] ?? usualFolder);
-  start({ port: 3000, ...settings }).on("listening", () => console.log("Open http://localhost:3000"));
+  const server = start({ port: 3000, ...settings }).on("listening", () => console.log("Open http://localhost:3000"));
+  process.once("SIGINT", () => server.giveBack().then(() => process.exit())); // that's Ctrl+C
 }

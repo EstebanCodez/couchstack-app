@@ -212,7 +212,7 @@ test("a film of two hours doesn't fit: Add sends you to the check-up, and that o
   assert.ok(onCard >= forAdd, "do what the card says, and the film fits");
   assert.deepEqual([app, address], ["Storage", "ms-settings:storagesense"]);
   assert.match(steps[2], /Is Downloads ticked\? Untick it/); // or your own files are gone
-  assert.match(more.steps.join(" "), /10080 minutes.*Stop torrent/);
+  assert.match(more.steps.join(" "), /10080 minutes.*Stop torrent|Seeding.*after a week/);
   assert.equal((await look("folder-sonarr")).wrong, wrong); // the page makes one card of those two
 
   film(world, "Metropolis").minutes = 900; // this one can take 37 GB, so the drive doesn't have to be nearly full
