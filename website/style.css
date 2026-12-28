@@ -49,10 +49,10 @@ img { display: block; width: 100%; height: auto; border: 1px solid var(--line); 
 .blocks { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 32px; }
 
 /* A question you click open */
-details { max-width: 800px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+details { max-width: 800px; padding: 20px 0; border-bottom: 1px solid var(--line); }
 .top details { padding: 6px 0; border: 0; color: var(--soft); }
 summary { cursor: pointer; }
 summary:hover { color: var(--lamp); }
-details[open] summary { margin-bottom: 10px; }
+details[open] summary { margin-bottom: 14px; }
 details p { color: var(--soft); }
 ol { display: grid; gap: 10px; margin-bottom: 14px; padding-left: 24px; }
