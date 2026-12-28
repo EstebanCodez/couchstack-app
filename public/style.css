@@ -152,13 +152,17 @@ header a { color: var(--soft); font-size: 17px; text-underline-offset: 5px; }
 header a:hover { color: var(--lamp); }
 #newer { color: var(--lamp); }
 nav { align-items: baseline; }
-#update::before { content: "\2193  " / ""; } /* an arrow. A screen reader skips it */
+#update { padding: 10px 0; border: 0; background: none; color: var(--lamp); } /* no block, only words with a small light in front */
+#update:hover { color: var(--text); }
+#update::before { content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 10px; background: var(--on); box-shadow: var(--glow); forced-color-adjust: none; animation: breathe 2s ease-in-out infinite alternate; }
+@keyframes breathe { from { opacity: 0.3; } } /* the light goes softer and brighter, like something that sleeps */
+@media (prefers-reduced-motion: reduce) { #update::before { animation: none; } } /* some people get dizzy when things move, and tell Windows so */
 nav a { padding: 6px 0; border-bottom: 2px solid transparent; text-decoration: none; }
 nav a:hover { border-color: var(--edge); }
 nav a[aria-current] { border-color: var(--lamp); color: var(--text); } /* you are here */
 header { align-items: baseline; }
 nav { flex: 1 1 560px; gap: 12px 16px; } /* the same room on every page, with or without the update button */
-nav #update { margin: -8px 0; padding: 10px 12px; } /* it's higher than the links, and it may not push them down */
+nav #update { margin: -8px 0 -8px 8px; } /* it's higher than the links, and it may not push them down */
 html { scrollbar-gutter: stable; } /* keeps room for the scrollbar, so nothing moves when you go to a longer page */
 
 /* Light or dark: a moon when it's light, and a sun when it's dark. There's no picture, only a round box */
