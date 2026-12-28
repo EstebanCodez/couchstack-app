@@ -1,17 +1,41 @@
-# Press Run workflow, and this makes the setup file and puts it online as the version in package.json.
-# Or push a tag like v0.2.0. Then it goes in a draft that only you can see.
+# Is there a new version number in package.json? Then this makes the setup file and puts it online.
 name: Release
 
 on:
   push:
-    tags: ["v*"]
+    branches: [main]
+    paths: [package.json]
   workflow_dispatch:
 
 permissions:
   contents: write
 
+concurrency: release
+
 jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      new: ${{ steps.look.outputs.new }}
+      tag: ${{ steps.look.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - id: look
+        name: Is this version online already?
+        run: |
+          tag="v$(jq -r .version package.json)"
+          have=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq '.[].tag_name')
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          if grep -qxF "$tag" <<< "$have"; then echo "new=no" >> "$GITHUB_OUTPUT"; else echo "new=yes" >> "$GITHUB_OUTPUT"; fi
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
   build:
+    needs: look
+    if: needs.look.outputs.new == 'yes'
     runs-on: windows-2025
     timeout-minutes: 30
     steps:
@@ -21,17 +45,10 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 26
-      - name: Tag must match package.json
-        if: github.event_name == 'push'
-        run: node -e "if (process.env.GITHUB_REF_NAME !== 'v' + require('./package.json').version) throw 'The tag and package.json disagree'"
       - run: npm ci
       - run: npm test
       - run: npx electron-builder --win --publish never
-      - if: github.event_name == 'push'
-        run: gh release create $env:GITHUB_REF_NAME --draft --notes "Write what changed" dist/couchstack-setup.exe dist/couchstack-setup.exe.blockmap dist/latest.yml
+      - run: gh release create $env:TAG --target $env:GITHUB_SHA --generate-notes dist/couchstack-setup.exe dist/couchstack-setup.exe.blockmap dist/latest.yml
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      - if: github.event_name == 'workflow_dispatch'
-        run: gh release create "v$(node -p "require('./package.json').version")" --target $env:GITHUB_SHA --generate-notes dist/couchstack-setup.exe dist/couchstack-setup.exe.blockmap dist/latest.yml
-        env:
+          TAG: ${{ needs.look.outputs.tag }}
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

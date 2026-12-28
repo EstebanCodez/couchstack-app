@@ -27,7 +27,7 @@ a:hover { color: var(--lamp); }
 h1 { font-size: 22px; line-height: 1; font-weight: 300; letter-spacing: 0.14em; text-transform: uppercase; overflow-wrap: anywhere; }
 h2 { margin-bottom: 18px; color: var(--lamp); font: 13px/1.5 "Plex Mono", monospace; letter-spacing: 0.14em; text-transform: uppercase; }
 h3 { margin-bottom: 6px; font-size: 20px; font-weight: 500; }
-header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 24px; padding: 20px 0; border-bottom: 1px solid; border-image: repeating-linear-gradient(90deg, transparent 0 6px, rgb(95 227 192 / 0.06) 6px 7px) 0 fill / 0 / 0 100vw; }
+header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 24px; padding: 20px 0; border-bottom: 1px solid var(--line); }
 main { display: grid; gap: clamp(48px, 8vw, 76px); margin: clamp(48px, 8vw, 76px) 0; }
 .soft, footer { color: var(--soft); }
 :focus-visible { outline: 2px solid var(--lamp); outline-offset: 3px; }

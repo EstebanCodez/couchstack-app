@@ -34,8 +34,8 @@ h2 { font-size: 34px; line-height: 1.15; font-weight: 300; letter-spacing: -0.01
 h3 { font-size: 18px; line-height: 1.3; font-weight: 500; }
 h1, h2, h3, p, li { text-wrap: pretty; overflow-wrap: anywhere; } /* a word that's too long to fit, like a file name, goes on below */
 
-/* The top line. Its border is a picture of thin stripes, and it goes on past the page, to both sides of your window */
-header { display: flex; align-items: center; gap: 12px 24px; flex-wrap: wrap; margin-bottom: 34px; padding: 20px 0; border-bottom: 1px solid; border-image: repeating-linear-gradient(90deg, transparent 0 6px, rgb(95 227 192 / 0.06) 6px 7px) 0 fill / 0 / 0 100vw; }
+/* The top line */
+header { display: flex; align-items: center; gap: 12px 24px; flex-wrap: wrap; margin-bottom: 34px; padding: 20px 0; border-bottom: 1px solid var(--line); }
 h1 { font-size: 22px; line-height: 1; font-weight: 300; letter-spacing: 0.14em; text-transform: uppercase; }
 
 /* The search box, and the line at the bottom */
@@ -88,8 +88,8 @@ button:disabled, [inert] button { border-color: var(--line); background: none; c
 :focus-visible { outline: 2px solid var(--lamp); outline-offset: 3px; }
 .problem { margin-top: 8px; color: var(--off); }
 
-/* The lights in the top line, and the red notes */
-header .lights { margin-left: auto; font: 12px/1.5 "Plex Mono", monospace; letter-spacing: 0.08em; text-transform: uppercase; }
+/* The lights at the bottom, and the red notes */
+footer .lights { min-height: 18px; margin-bottom: 18px; font: 12px/1.5 "Plex Mono", monospace; letter-spacing: 0.08em; text-transform: uppercase; }
 .lights { display: flex; flex-wrap: wrap; gap: 6px 20px; color: var(--soft); }
 .lights li { display: flex; align-items: center; gap: 8px; }
 .lights li::before { content: ""; width: 9px; height: 9px; background: var(--edge); forced-color-adjust: none; }
@@ -136,7 +136,6 @@ nav { align-items: center; }
 nav a { padding: 6px 0; border-bottom: 2px solid transparent; text-decoration: none; }
 nav a:hover { border-color: var(--edge); }
 nav a[aria-current] { border-color: var(--lamp); color: var(--text); } /* you are here */
-nav ~ .lights { flex-basis: 100%; min-height: 18px; margin-left: 0; justify-content: start; } /* the lights get a row of their own, below the menu */
 header { align-items: baseline; }
 nav { flex: 1 1 560px; row-gap: 12px; } /* the same room on every page, with or without the update button */
 nav #update { margin: -8px 0; } /* it's higher than the links, and it may not push them down */
@@ -218,7 +217,6 @@ fieldset, legend { padding: 0 0 8px; border: 0; }
   body { padding: 0 18px 26px; }
   header { margin-bottom: 20px; padding: 16px 0; }
   h2 { font-size: 28px; }
-  header .lights { width: 100%; min-height: 48px; margin-left: 0; }
   #box { height: 54px; padding: 0 16px; font-size: 20px; }
   #results { grid-template-columns: repeat(auto-fill, minmax(min(160px, 45%), 1fr)); gap: 20px 14px; }
   #asked li { grid-template-columns: 52px 1fr; gap: 10px 18px; padding: 12px; align-items: start; }
