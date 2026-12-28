@@ -3,7 +3,7 @@ import { ask, Problem } from "./apps.js";
 
 // qBittorrent has no idea what a VPN is. It does know which network card it's tied to, and which cards there are right now.
 // VPN off means that one is gone. Some VPNs leave it there, and then it has no real address.
-export async function checkVpn(qbittorrent) {
+export async function checkVpn(qbittorrent, pc) {
   let settings, cards, addresses;
   try {
     [settings, cards] = await Promise.all([
@@ -46,7 +46,7 @@ export async function checkVpn(qbittorrent) {
       note: { title: "Your downloads wait for your VPN", words: "On your PC, pick it under My apps > Your VPN." },
     };
   }
-  if (addresses.every(isMadeUp)) {
+  if (addresses.every(isMadeUp) || isUnplugged(card, cards, pc)) {
     return {
       name: "VPN off",
       state: "off",
@@ -84,22 +84,30 @@ const addressesOf = (qbittorrent, card) =>
 // Windows gives a card that's connected to nothing an address like this, so it has something.
 const isMadeUp = (address) => /^(169\.254\.|fe80)/i.test(address);
 
+// An old VPN can leave its card behind, with an address and all. qBittorrent can't tell that it isn't connected, but this PC can.
+// Does this PC know none of the cards? Then qBittorrent runs somewhere else, and we can't tell either.
+function isUnplugged(card, cards, pc) {
+  const up = pc.cardsUp() ?? [];
+  return cards.some(({ name }) => up.includes(name)) && !up.includes(card.name);
+}
+
 // These are never a VPN: your own cable, Wi-Fi and SIM card, and what Windows and other programs make. value starts with the
 // kind of card, and that's the same word in every language. Some VPNs are the same kind as your own line. Then the name tells.
 const isHome = ({ name, value } = {}) =>
   /^(eth|en|wl|wireless|iftype24|ppp|lo|tunnel)/.test(value) ? !/vpn|tap/i.test(name) : /^tailscale/i.test(name);
 
-// The cards that can be your VPN. One without a real address is switched off, so it isn't on the list.
-async function findVpns(qbittorrent) {
-  const cards = (await ask(qbittorrent, "/api/v2/app/networkInterfaceList")).filter((card) => !isHome(card));
+// The cards that can be your VPN. One that's switched off isn't on the list.
+async function findVpns(qbittorrent, pc) {
+  const all = await ask(qbittorrent, "/api/v2/app/networkInterfaceList");
+  const cards = all.filter((card) => !isHome(card) && !isUnplugged(card, all, pc));
   const addresses = await Promise.all(cards.map((card) => addressesOf(qbittorrent, card.value)));
   return cards.filter((card, i) => !addresses[i].every(isMadeUp));
 }
 
-export async function readVpn({ qbittorrent, box }) {
+export async function readVpn({ qbittorrent, box, pc }) {
   if (!qbittorrent) throw new Problem("qBittorrent isn't connected yet. Do that first, under My apps.", 400);
   if (box) throw new Problem("You have a VPN box, and that one does this already.", 400);
-  const [cards, light, settings] = await Promise.all([findVpns(qbittorrent), checkVpn(qbittorrent), ask(qbittorrent, "/api/v2/app/preferences")]);
+  const [cards, light, settings] = await Promise.all([findVpns(qbittorrent, pc), checkVpn(qbittorrent, pc), ask(qbittorrent, "/api/v2/app/preferences")]);
   return { cards, light, picked: settings.current_network_interface };
 }
 

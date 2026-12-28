@@ -53,11 +53,11 @@ const titleOf = ({ title, year }, shown) =>
   year && shown.filter((one) => one.title === title).length > 1 ? `${title} (${year})` : title;
 
 // One light for each app, and one for the VPN.
-async function readLights({ list, qbittorrent, box }) {
+async function readLights({ list, qbittorrent, box, pc }) {
   // All at the same moment. One after the other, five closed apps would take ten seconds.
   const [lights, vpn] = await Promise.all([
     Promise.all(list.filter((app) => app.type !== "gluetun").map(lightFor)),
-    qbittorrent && !box ? checkVpn(qbittorrent) : null,
+    qbittorrent && !box ? checkVpn(qbittorrent, pc) : null,
   ]);
   if (!box) return vpn ? [...lights, vpn] : lights;
 

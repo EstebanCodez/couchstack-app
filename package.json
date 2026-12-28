@@ -1,6 +1,6 @@
 {
   "name": "couchstack",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Find a film, press one button, watch it in Jellyfin. And a check-up for the apps behind it.",
   "author": "couchstack",
   "repository": "github:EstebanCodez/couchstack-app",

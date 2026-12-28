@@ -20,6 +20,7 @@ const itsOff = {
   title: "Your VPN is off",
   words: "Your downloads wait until it's back. Turn it on in its own program, then press Look again. Did you switch to another one? Turn that one on, look again, and pick it.",
 };
+const anotherOne = { title: "The VPN you picked is off", words: "So your downloads wait. But there's another one that's on. Is that yours? Then click it." };
 
 // Asks which ones there are. With one that you click, it ties qBittorrent to that one first.
 async function look(card) {
@@ -32,14 +33,13 @@ async function look(card) {
     const isOn = light.state === "on";
     const mine = cards.find((one) => one.value === picked);
     const isAway = light.paused && picked !== "not-picked-yet"; // you picked one, and it's off now
-    const isPicked = isOn || isAway; // then the others can go behind a click
-    const rest = cards.filter((one) => !isPicked || one !== mine);
-    list.replaceChildren(...(isPicked ? [] : rest).map(makeButton));
-    others.querySelector(".buttons").replaceChildren(...(isPicked ? rest : []).map(makeButton));
-    others.hidden = !isPicked || !rest.length;
+    const rest = cards.filter((one) => !isOn || one !== mine); // yours works? Then the others can go behind a click
+    list.replaceChildren(...(isOn ? [] : rest).map(makeButton));
+    others.querySelector(".buttons").replaceChildren(...(isOn ? rest : []).map(makeButton));
+    others.hidden = !isOn || !rest.length;
     others.open = false;
-    say(message, isPicked ? "" : cards.length ? pickOne : light.paused ? waitsForOne : noneHere);
-    if (isAway) light.note = itsOff;
+    say(message, isOn || isAway ? "" : cards.length ? pickOne : light.paused ? waitsForOne : noneHere);
+    if (isAway) light.note = rest.length ? anotherOne : itsOff;
     else if (!mine) delete light.note; // the line above says what to do, so don't say it twice
     showNow(isOn, mine?.name ?? "Your VPN", light);
   } catch (problem) {

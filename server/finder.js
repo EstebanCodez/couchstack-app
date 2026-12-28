@@ -2,7 +2,7 @@
 // It reads four small files and knocks on this PC's own doors. It never looks around on your Wi-Fi.
 import { execFile } from "node:child_process";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { homedir } from "node:os";
+import { homedir, networkInterfaces } from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
 import { getKey } from "../setup/jellyfin.js";
@@ -73,6 +73,9 @@ export const thisPC = {
     return Number(numbers.at(-2) ?? 0) / 60; // the last two are in seconds: plugged in, and on its battery
   },
   stayAwake: () => run("powercfg", ["/change", "standby-timeout-ac", "0"]),
+
+  // The network cards that are connected right now. Only on Windows, because there they have the same names in qBittorrent.
+  cardsUp: () => (process.platform === "win32" ? Object.keys(networkInterfaces()) : null),
 
   // Jellyfin skips a folder that's empty, so this one gets a small file.
   async makeFolder(folder) {

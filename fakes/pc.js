@@ -1,7 +1,7 @@
 // A pretend PC. All of them but Jellyfin left a settings file on it, and it knows which door each app has.
 // On an empty one it can also get the five programs, start them and make folders.
 import { setTimeout as wait } from "node:timers/promises";
-import { soon } from "./world.js";
+import { cardsOf, soon } from "./world.js";
 
 const byThemselves = ["radarr", "prowlarr", "jellyfin"]; // Windows starts these, the moment they're there
 
@@ -34,6 +34,7 @@ export function pretendPC(world) {
 
     sleepsAfter: async () => world.sleepsAfter,
     stayAwake: async () => (world.sleepsAfter = 0),
+    cardsUp: () => cardsOf(world).map(({ name }) => name).filter((name) => !world.asleep.includes(name)),
     makeFolder: async (folder) => world.onDisk.push(folder),
 
     drives: async () => world.drives,
