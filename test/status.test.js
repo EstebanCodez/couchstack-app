@@ -31,7 +31,7 @@ test("one movie, from asked to ready", async (t) => {
   assert.equal((await ask("/api/status")).answer.asked[0].state, "waiting");
   world.justStarted = undefined;
   item.stage = undefined;
-  assert.equal(await words(), "Couldn't find a good copy.");
+  assert.equal(await words(), "No good download found.");
   Object.assign(item, { stage: "downloading", percent: 40 });
   assert.equal(await words(), "Downloading, 40%. About 6 minutes left.");
   Object.assign(item, { stage: "moving", percent: 100 });
@@ -155,7 +155,7 @@ test("a season you switched off again doesn't count, even when its files are sti
   const { ask, world } = await startAll(t);
   put(world, show(world, "One Step Beyond"), { wanted: true, seasons: [2], kept: [1], looked: minutesAgo(20) });
   const words = async () => (await ask("/api/status")).answer.asked[0].words;
-  assert.equal(await words(), "Couldn't find a good copy.");
+  assert.equal(await words(), "No good download found.");
   world.list[0].have = 5;
   assert.match(await words(), /^5 of 37 episodes are here\. /);
 });
@@ -168,7 +168,7 @@ test("you watched an old show and threw it away: nobody is looking for it, and i
   // The same numbers, for another reason: Sonarr has no dates for these episodes. It does look for those.
   Object.assign(world.list[0], { thrownAway: [], undated: [1], looked: minutesAgo(20) });
   const read = async () => (await ask("/api/status")).answer.asked[0];
-  assert.equal((await read()).words, "Couldn't find a good copy.");
+  assert.equal((await read()).words, "No good download found.");
   assert.equal((await read()).looked, "Last searched 20 minutes ago");
 
   // It counts one as soon as it's here. So with 1 of the 22, its numbers look like you have them all.
@@ -192,7 +192,7 @@ test("no season switched on: then the whole show counts", async (t) => {
   const words = async () => (await ask("/api/status")).answer.asked[0].words;
   assert.equal(await words(), "Ready.");
   Object.assign(pioneer, { kept: [], loose: 3, stage: "looking", looked: minutesAgo(20) }); // only three episodes are switched on
-  assert.equal(await words(), "Couldn't find a good copy.");
+  assert.equal(await words(), "No good download found.");
 });
 
 test("it only says that the rest comes by itself when there is a rest", async (t) => {

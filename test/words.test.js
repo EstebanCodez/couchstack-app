@@ -127,7 +127,7 @@ test("no answer from qBittorrent: no made-up numbers", () => {
 test("just looked isn't the same as found nothing", () => {
   const looked = (minutes) => movie({ lines: [], looked: ago(minutes) });
   assert.equal(looked(0.5).words, "Looking for it now.");
-  assert.match(looked(20).words, /^Couldn't find a good copy/);
+  assert.match(looked(20).words, /^No good download found/);
   assert.equal(looked(20).looked, "Last searched 20 minutes ago");
 });
 

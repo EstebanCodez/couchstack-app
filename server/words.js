@@ -56,7 +56,7 @@ export function describe({ app, here, lines, health, wanted, out, searching, jus
   if (justStarted) return { words: `${app} started a moment ago. Give it a minute.`, state: "waiting" };
   if (!looked) return { words: `${app} hasn't searched for it yet.`, state: "looking" };
   return {
-    words: "Couldn't find a good copy.",
+    words: "No good download found.",
     state: "looking",
     looked: `Last searched ${amount(minutes)} ago`,
   };
