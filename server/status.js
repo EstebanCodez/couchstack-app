@@ -25,7 +25,8 @@ export async function readStatus(stack, host) {
   ]);
   const asked = answers
     .flatMap((answer) => answer.value ?? [])
-    .filter((item) => item.state !== "ready" || Date.now() - new Date(item.came ?? item.asked) < twoWeeks)
+    .map((item) => stack.lookAtPick(item, how))
+    .filter((item) => item.state !== "ready" || item.second || Date.now() - new Date(item.came ?? item.asked) < twoWeeks)
     .sort((a, b) => lastNews(b) - lastNews(a)); // what happened last is on top
 
   // Awake, and still no list? Nearly always the key. The app's light is green then, so say it in a note.

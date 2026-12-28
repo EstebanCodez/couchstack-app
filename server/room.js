@@ -20,6 +20,13 @@ export async function checkRoom(app, item, minutes) {
   if (needs + keepFree > folder?.freeSpace) throw tooFull(app, folder, needs, folders);
 }
 
+// Here you know how big it is, because you picked it yourself.
+export async function checkSize(app, item, bytes) {
+  const folders = await ask(app, "/api/v3/rootfolder");
+  const folder = folders.find((one) => one.path === item.rootFolderPath);
+  if (bytes + keepFree > folder?.freeSpace) throw tooFull(app, folder, bytes, folders);
+}
+
 // The sum in here uses the same round numbers that you read. Or else it says 5 and 20 and 22, and that you're 2 short.
 function tooFull(app, folder, needs, folders) {
   const kept = `${inGB(keepFree)} GB free${/^c:/i.test(folder.path) ? " for Windows" : ""}`;

@@ -1,5 +1,6 @@
 // The middleman. It has the keys, so the page never sees them.
 import { fix, runCheckup } from "./checkup.js";
+import { makeCopies } from "./copies.js";
 import { makeDoor } from "./door.js";
 import { connectApp, findApps, thisPC } from "./finder.js";
 import { watchFolders } from "./folderwatch.js";
@@ -9,6 +10,7 @@ import { lookNow } from "./jellyfin.js";
 import { bringBack, lookInside, readLibrary, remove } from "./library.js";
 import { watchReleases } from "./newer.js";
 import { makePhoneDoor } from "./phone.js";
+import { makePicked } from "./picked.js";
 import { lookAgain, pickVpn, readVpn } from "./qbittorrent.js";
 import { addFilm, lookForFilm } from "./radarr.js";
 import { search } from "./search.js";
@@ -25,7 +27,7 @@ const files = [
   "index.html", "setup.html", "checkup.html", "phones.html", "style.css", "icon.svg", "icon.png", "couchstack.webmanifest",
   "page.js", "ask.js", "search.js", "seasons.js", "asked.js", "newer.js", "setup.js", "checkup.js", "phones.js",
   "fresh.html", "fresh.js", "vpn.html", "vpn.js", "about.html", "theme.js",
-  "library.html", "library.js", "menu.js", "seeding.js",
+  "library.html", "library.js", "menu.js", "seeding.js", "copies.html", "copies.js",
 ];
 
 // port is the number of its door. Everything on the first two lines comes from settings.js.
@@ -49,6 +51,14 @@ export function start({
   // Once a minute, also when nobody has the page open. No qBittorrent, or one in a box? Then this does nothing.
   setInterval(() => lookAgain(stack).catch(() => {}), 60_000).unref();
   setInterval(() => bringBack(stack).catch(() => {}), 60_000).unref();
+  const copies = makeCopies(stack);
+  const finishPicked = makePicked(stack);
+  stack.lookAtPick = copies.lookAt; // the Search page wants to know
+  copies.recall().catch(() => {});
+  setInterval(() => {
+    finishPicked().catch(() => {});
+    copies.recall().catch(() => {}); // Sonarr can start later than we do
+  }, 15_000).unref();
   const sharing = makeSeeding({ stack, settings: seeding, save: saveSeeding });
   setInterval(() => sharing.look().catch(() => {}), 15_000).unref();
   const saveAndFill = async (app) => {
@@ -87,6 +97,8 @@ export function start({
     "POST /api/look": ({ body }) =>
       body.kind === "show" ? lookForShow(stack.sonarr, body.number) : lookForFilm(stack.radarr, body.number),
     "POST /api/remove": ({ body }) => inTurn(`${body.kind} ${body.number}`, () => inTurn("remove", () => remove(stack, body.kind, body.number))), // two films can share one download
+    "POST /api/copies": ({ body }) => copies.list(body),
+    "POST /api/pick": ({ body }) => inTurn(`${body.kind} ${body.number}`, () => copies.pick(body)),
     ...sharing.jobs,
     "POST /api/notice": () => lookNow(stack.jellyfin),
     "POST /api/find": () => findApps(stack, saveAndFill, pc),

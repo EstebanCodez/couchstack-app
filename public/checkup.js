@@ -16,7 +16,8 @@ const setBusy = (isBusy) => (again.disabled = problems.inert = later.inert = isB
 
 async function check() {
   setBusy(true);
-  title.textContent = "Checking your setup. That can take half a minute.";
+  title.textContent = "Checking your setup...";
+  title.className = "busy";
   calm.hidden = true; // that was about last time
   try {
     results = await ask("/api/checkup", {});
@@ -24,6 +25,7 @@ async function check() {
   } catch (problem) {
     title.textContent = problem.message;
   }
+  title.className = "";
   again.hidden = false;
   setBusy(false);
 }

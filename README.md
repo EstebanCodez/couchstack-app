@@ -5,12 +5,13 @@ Find a film, press one button, watch it in Jellyfin. couchstack is one page on t
 ![Searching for a film in couchstack](website/screenshot.png)
 
 - **Find a film or a show** and press Add. You see how far the download is, and when it's ready.
+- **Library** has everything that's here already. You can watch it, remove it, or pick another copy.
 - **Setup** looks at the five apps and says what's wrong in plain words, often with a button that fixes it.
 - **VPN** shows if the downloads go through it.
 - **Phones** makes your phone the remote.
 - **Set it all up for me** gets the five apps for you when you don't have them yet.
 
-It comes with no films and no places to search. You add those yourself, so only get what you're allowed to.
+couchstack doesn't come with any films or shows. You pick the sites it searches, in Prowlarr. Only download what you're allowed to.
 
 ## Install it
 

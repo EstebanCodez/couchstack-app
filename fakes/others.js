@@ -60,7 +60,8 @@ export function startQbittorrent({ port, world }) {
       "GET /api/v2/torrents/info": ({ params }) => [
         200,
         [
-          ...world.list.filter((item) => item.stage === "downloading").map((item) => download(world, item)),
+          ...world.list.flatMap((item) => [item, item.other && { ...item, ...item.other }])
+            .filter((item) => item?.stage === "downloading" && (item.percent < 100 || params.get("filter") !== "downloading")).map((item) => download(world, item)),
           ...(params.get("filter") === "downloading" ? [] : torrentsOf(world)),
         ],
       ],

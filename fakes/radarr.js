@@ -1,4 +1,5 @@
 // A pretend Radarr. It knows seven films and downloads nothing.
+import { copiesOf, linesOf, swapIn } from "./copies.js";
 import { find, posters, pretend } from "./pretend.js";
 import { frontDoor, linkScreen, otherScreens } from "./settings.js";
 import { filesOf, shelf } from "./shelf.js";
@@ -43,6 +44,7 @@ export function start({ port, world }) {
       ...linkScreen(world, "radarr", "/api/v3/notification", ["MediaBrowser"]),
       ...otherScreens(world, "radarr"),
       ...shelf(world, "radarr"),
+      ...copiesOf(world, "radarr"),
       "POST /api/v3/movie": async ({ body }) => {
         const isThere = () => mine().some((film) => film.number === body.tmdbId);
         if (isThere()) return [400, [{ errorMessage: "This movie has already been added" }]];
@@ -61,16 +63,18 @@ export function start({ port, world }) {
         for (const film of films) Object.assign(film, { wanted: body.monitored, from: body.minimumAvailability ?? film.from });
         return [202, []];
       },
-      "GET /api/v3/command": () => [200, searches(mine(), "MoviesSearch", (film) => ({ movieIds: [film.id] }))],
+      "GET /api/v3/command": () => [200, [...searches(mine(), "MoviesSearch", (film) => ({ movieIds: [film.id] })), ...(world.isImporting ? [{ name: "ManualImport", status: "started" }] : [])]],
       "POST /api/v3/command": ({ body }) => {
         for (const film of mine()) if (body.movieIds?.includes(film.id)) lookAgain(film);
+        world.putIn = body.files ?? world.putIn;
+        for (const { movieId } of body.files ?? []) swapIn(mine().find((film) => film.id === movieId));
         return [201, { id: 1, name: body.name }];
       },
       "GET /api/v3/queue/details": () => [
         200,
         mine()
-          .filter((film) => ["downloading", "moving"].includes(film.stage) && !world.justStarted)
-          .map((film) => ({ movieId: film.id, ...queueLine(film) })),
+          .filter(() => !world.justStarted)
+          .flatMap((film) => linesOf(film, queueLine)),
       ],
     },
   });

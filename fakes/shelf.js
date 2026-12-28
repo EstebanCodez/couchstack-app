@@ -1,4 +1,5 @@
 // What's on the drive, and how you get it off again. Radarr and Sonarr do this the same way, with other words.
+import { grabsOf } from "./copies.js";
 import { isShow } from "./world.js";
 
 const GB = 1024 ** 3;
@@ -8,7 +9,7 @@ const words = {
 };
 
 // One download can have more than one film in it. Then those have the same word behind pack.
-export const idOf = (item) => item.pack ?? `PRETEND${item.id}`;
+export const idOf = (item) => item.pack ?? item.downloadId ?? `PRETEND${item.id}`;
 
 // The files of one film or show. Every file has an id that says whose it is.
 export function filesOf(item) {
@@ -19,6 +20,7 @@ export function filesOf(item) {
     size: item.size ?? (isShow(item) ? 1.2 : 8) * GB,
     dateAdded: item.came ?? item.asked,
     quality: { quality: { resolution: item.lines ?? 1080 } },
+    sceneName: isShow(item) ? undefined : item.release, // what the copy was called, before it got its new name
   }));
 }
 
@@ -42,8 +44,8 @@ export function shelf(world, app) {
       }
       return [200, {}];
     },
-    [`GET /api/v3/history/${list}`]: ({ params }) => [200, mine().filter((item) => item.id === Number(params.get(id)) && !item.byHand).flatMap((item) => [line(item), { [id]: item.id, eventType: "movieFileDeleted" }, line(item)])],
-    "GET /api/v3/history": ({ params }) => [200, { records: mine().filter((item) => !params.has("downloadId") || idOf(item) === params.get("downloadId")).flatMap((item) => Array(isShow(item) ? 12 : 1).fill(line(item, params))).slice(0, params.get("pageSize") ?? 10) }],
+    [`GET /api/v3/history/${list}`]: ({ params }) => [200, mine().filter((item) => item.id === Number(params.get(id)) && !item.byHand).flatMap((item) => [line(item), { [id]: item.id, eventType: "movieFileDeleted" }, line(item), ...grabsOf(item), ...(item.diary ?? [])])],
+    "GET /api/v3/history": ({ params }) => [200, { records: mine().filter((item) => !params.has("downloadId") || idOf(item) === params.get("downloadId")).flatMap((item) => (params.get("sortKey") ? grabsOf(item) : Array(isShow(item) ? 12 : 1).fill(line(item, params)))).slice(0, params.get("pageSize") ?? 10) }],
     "GET /api/v3/config/mediamanagement": () => [200, { recycleBin: world.setup[app].bin ?? "" }],
     [`DELETE /api/v3/${list}/:id`]: ({ id: number, params }) => {
       world.removed = { ...mine().find((item) => item.id === number), withFolder: params.get("deleteFiles") === "true", excluded: params.has(app === "radarr" ? "addImportExclusion" : "addImportListExclusion") };

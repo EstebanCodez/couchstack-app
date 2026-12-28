@@ -5,6 +5,7 @@ import { createInterface } from "node:readline";
 import { setTimeout as wait } from "node:timers/promises";
 import { start as startApp } from "../server/server.js";
 import { startFakes } from "./all.js";
+import { swapIn } from "./copies.js";
 import { emptyPC } from "./empty.js";
 import { pretendPC } from "./pc.js";
 import { connectAll } from "./settings.js";
@@ -78,6 +79,12 @@ const waited = (item, seconds) => {
 setInterval(() => {
   if (world.moods.qbittorrent === "closed") return; // without it nothing starts, and nothing comes in
   for (const item of world.list) {
+    const second = item.other; // the copy that you picked
+    if (second && canDownload(world)) {
+      second.percent = Math.min(100, second.percent + 2);
+      if (second.percent === 100 && second.stage === "moving" && waited(item, 6)) swapIn(item);
+      else if (second.percent === 100) second.stage = "moving";
+    }
     if (!item.wanted) continue;
     if (item.stage === "looking" && (item.searching || !item.looked)) {
       if (!waited(item, 5)) continue;

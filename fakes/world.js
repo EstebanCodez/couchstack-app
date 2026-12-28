@@ -138,7 +138,7 @@ export const minutesAgo = (minutes) => new Date(Date.now() - minutes * 60_000).t
 
 // How a download looks from Radarr or Sonarr.
 export const queueLine = (item) => ({
-  downloadId: `PRETEND${item.id}`,
+  downloadId: item.downloadId ?? `PRETEND${item.id}`,
   added: item.found ?? item.asked, // when it found this copy
   trackedDownloadState: item.stage === "moving" ? "importing" : "downloading",
   statusMessages: item.said ? [{ title: item.title, messages: [item.said] }] : [],
@@ -146,10 +146,12 @@ export const queueLine = (item) => ({
 
 // How the same download looks from qBittorrent. It writes the id in small letters.
 export const download = (world, item) => ({
-  hash: `pretend${item.id}`,
+  hash: (item.downloadId ?? `pretend${item.id}`).toLowerCase(),
   state: item.forced ? "forcedDL" : canDownload(world) && !item.dead ? "downloading" : "stalledDL", // forced: you pressed Force Start
   dlspeed: canDownload(world) && !item.dead ? 2_000_000 : 0,
   size: 10_000,
+  progress: item.percent / 100,
+  completion_on: item.percent === 100 ? Math.floor(Date.now() / 1000) - 30 : -1, // when it was done, in seconds
   amount_left: (100 - item.percent) * 100,
   eta: item.dead ? 8_640_000 : (100 - item.percent) * 6, // seconds. The big number means: no idea
   last_activity: Math.floor(Date.now() / 1000) - (item.dead ? 3 * 86_400 : 0), // in seconds too. Three days ago, or now

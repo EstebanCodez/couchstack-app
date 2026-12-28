@@ -39,7 +39,7 @@ test("a few episodes at once: the time is for the slowest one", () => {
 test("nobody sent a piece for days: say so, and how to get another copy", () => {
   const quiet = (state, days) => film({ download: { state, last_activity: Date.now() / 1000 - days * 86_400 } }).words;
   for (const state of ["stalledDL", "metaDL"]) {
-    assert.match(quiet(state, 3), /^Nobody has sent a piece of this for 3 days\. Was your PC or your VPN off\? .* in Radarr .* Blocklist and Search, then click Remove\.$/);
+    assert.match(quiet(state, 3), /^Nobody has sent a piece of this for 3 days\. Was your PC or your VPN off\? .*(click Remove|on your PC)\.$/);
     assert.doesNotMatch(quiet(state, 0.5), /^Nobody/);
   }
   assert.match(quiet("queuedDL", 3), /^Waiting for its turn/); // that one hasn't started
@@ -61,7 +61,7 @@ test("qBittorrent's words become ours", () => {
 
 test("Radarr's words become ours", () => {
   const said = (text) => film({ line: { statusMessages: [{ title: "a file", messages: [] }, { title: "b", messages: [text] }] } });
-  assert.match(said("No files found are eligible for import in /downloads/x").words, /^This copy is in, but Radarr found no video in it that it can use\. .* in Radarr .* click Remove\.$/);
+  assert.match(said("No files found are eligible for import in /downloads/x").words, /^This copy is in, but Radarr found no video in it that it can use\. .*(click Remove|on your PC)\.$/);
   assert.match(said("Not enough free space. Needed 4 GB").words, /^Your drive is full/);
   assert.equal(said("The moon is in the way").words, "Radarr says: The moon is in the way"); // a new one
   assert.match(film({ line: { errorMessage: "qBittorrent is reporting an error" } }).words, /the drive is full/);
@@ -74,7 +74,7 @@ test("Radarr's words become ours", () => {
   // A season came in as one download, with a few episodes missing and a short clip in it. Then Sonarr has a word for every file.
   const files = ["Sample", "Episode file already imported at 12/25/2026 00:58:07", "Episode file already imported at 12/25/2026 00:58:09"];
   const season = film({ line: { statusMessages: files.map((text) => ({ title: "a file", messages: [text] })) } });
-  assert.match(season.words, /^The rest wasn't in this download, or it's no good\. .* in Radarr .* Blocklist and Search, then click Remove\.$/);
+  assert.match(season.words, /^The rest wasn't in this download, or it's no good\. .*(click Remove|on your PC)\.$/);
   // Your drive was full halfway. Then the rest is fine, so don't throw it away.
   const halfway = ["Episode file already imported at 12/25/2026 02:03:45", "Not enough free space"].map((text) => ({ title: "a file", messages: [text] }));
   assert.match(film({ line: { statusMessages: halfway } }).words, /^Your drive is full/);
@@ -127,7 +127,7 @@ test("no answer from qBittorrent: no made-up numbers", () => {
 test("just looked isn't the same as found nothing", () => {
   const looked = (minutes) => film({ lines: [], looked: ago(minutes) });
   assert.equal(looked(0.5).words, "Looking for it now.");
-  assert.match(looked(20).words, /^No good copy yet/);
+  assert.match(looked(20).words, /^Couldn't find a good copy/);
   assert.equal(looked(20).looked, "Looked everywhere 20 minutes ago");
 });
 
@@ -140,5 +140,5 @@ test("found, and waiting for its turn: not started, so there's no download to ta
 test("never looked: that's fine for a new one, and not for an old one", () => {
   const added = (minutes) => film({ lines: [], added: ago(minutes) }).words;
   assert.equal(added(0.5), "Looking for it now.");
-  assert.equal(added(20), "Radarr hasn't searched for it yet. It does pick up new copies by itself.");
+  assert.equal(added(20), "Radarr hasn't searched for it yet.");
 });

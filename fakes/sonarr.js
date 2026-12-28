@@ -1,4 +1,5 @@
 // A pretend Sonarr. Like the pretend Radarr, with seasons and episodes.
+import { copiesOf, episodeId, linesOf, swapIn } from "./copies.js";
 import { find, posters, pretend } from "./pretend.js";
 import { frontDoor, linkScreen, otherScreens } from "./settings.js";
 import { filesOf, shelf } from "./shelf.js";
@@ -87,6 +88,7 @@ export function start({ port, world }) {
       ...linkScreen(world, "sonarr", "/api/v3/notification", ["MediaBrowser"]),
       ...otherScreens(world, "sonarr"),
       ...shelf(world, "sonarr"),
+      ...copiesOf(world, "sonarr"),
       "POST /api/v3/series": ({ body }) => {
         const show = world.shows.find((one) => one.number === body.tvdbId);
         // The real one switches every season on, unless you say "none".
@@ -130,7 +132,7 @@ export function start({ port, world }) {
         const show = mine().find((one) => one.id === Number(params.get("seriesId")));
         return [200, describe(show).seasons.flatMap(({ seasonNumber, monitored, statistics: all }) =>
           Array.from({ length: all?.totalEpisodeCount ?? 0 }, (_, i) => ({
-            id: show.id * 10_000 + seasonNumber * 100 + i,
+            id: episodeId(show, seasonNumber, i),
             seriesId: show.id,
             seasonNumber,
             monitored: monitored && !show.thrownAway?.includes(seasonNumber),
@@ -147,10 +149,11 @@ export function start({ port, world }) {
         }
         return [202, []];
       },
-      "GET /api/v3/command": () => [200, searches(mine(), "SeasonSearch", (show) => ({ seriesId: show.id }))],
+      "GET /api/v3/command": () => [200, [...searches(mine(), "SeasonSearch", (show) => ({ seriesId: show.id })), ...(world.isImporting ? [{ name: "ManualImport", status: "started" }] : [])]],
       "POST /api/v3/command": ({ body }) => {
         const show = mine().find((one) => one.id === body.seriesId);
         if (show) lookAgain(show);
+        for (const { seriesId } of body.files ?? []) swapIn(mine().find((one) => one.id === seriesId));
         if (body.name === "ApplicationUpdate") update(world);
         if (body.name === "DownloadedEpisodesScan") world.scanned = body;
         return [201, { id: 1, name: body.name }];
@@ -158,14 +161,8 @@ export function start({ port, world }) {
       "GET /api/v3/queue/details": () => [
         200,
         mine()
-          .filter((show) => ["downloading", "moving"].includes(show.stage) && !world.justStarted)
-          .flatMap((show) =>
-            // one download, and a line for every episode in it
-            Array.from({ length: describe(show).statistics.episodeCount }, () => ({
-              seriesId: show.id,
-              ...queueLine(show),
-            })),
-          ),
+          .filter(() => !world.justStarted)
+          .flatMap((show) => linesOf(show, queueLine)),
       ],
       // Its diary starts with the oldest. For a show that came in more than once, came is a list.
       "GET /api/v3/history/since": ({ params }) => [

@@ -146,6 +146,16 @@ progress::-moz-progress-bar { background: var(--lamp); }
 .stuck progress { opacity: 0.55; }
 #asked .stuck p { color: var(--wait); }
 
+/* Pick another copy: a small link in a row, and the page behind it */
+.swap:not(.button) { color: var(--soft); font-size: 15px; text-underline-offset: 4px; }
+.swap:hover { color: var(--lamp); }
+#list li { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; margin-bottom: 10px; padding: 14px 18px; border: 1px solid var(--line); background: var(--panel); }
+#list .words { flex: 1; min-width: min(300px, 100%); }
+#list .name { color: var(--soft); font-size: 14px; overflow-wrap: anywhere; }
+#list .warning { color: var(--wait); }
+#list .now { color: var(--done); }
+@media (max-width: 640px) { #copies .top select, #copies .top button { margin-left: 0; } #copies .top h2 { flex-basis: 100%; } }
+
 /* The other pages, in the top line */
 nav { display: flex; flex-wrap: wrap; gap: 6px 20px; }
 header a { color: var(--soft); font-size: 17px; text-underline-offset: 5px; }
@@ -232,6 +242,7 @@ code { padding: 2px 6px; border: 1px solid var(--line); font: inherit; }
 .top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px 18px; }
 .top select, #share select { min-height: 46px; padding: 8px 12px; border: 1px solid var(--edge); background: var(--panel); color: var(--text); font: inherit; cursor: pointer; }
 .top select, .top select[hidden] + button { margin-left: auto; } /* the first one on the right */
+.top select:not([hidden]) + select { margin-left: 0; } /* two next to each other? Then the second one stays with the first */
 #covers { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 18px; }
 #covers button { display: grid; place-items: center; width: 100%; padding: 0; background: var(--panel); color: var(--soft); }
 #covers button:hover { border-color: var(--lamp); }
@@ -282,3 +293,6 @@ fieldset, legend { padding: 0 0 8px; border: 0; }
   .side { grid-column: 2; flex-wrap: wrap; }
   progress { width: 100%; }
 }
+
+/* Still busy: the words go softer and brighter. Not for people who told Windows that they get dizzy from things that move */
+@media (prefers-reduced-motion: no-preference) { .busy { animation: breathe 1s ease-in-out infinite alternate; } }

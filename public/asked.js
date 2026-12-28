@@ -54,7 +54,7 @@ function drawList(items) {
   while (asked.children.length > items.length) asked.lastElementChild.remove();
   if (old.isConnected) return; // it's still there
   const row = document.getElementById(id);
-  const same = row?.querySelector(`${old.localName}:not([hidden])`) ?? row;
+  const same = row?.querySelector(`${old.localName}${old.className && `.${old.className}`}:not([hidden])`) ?? row;
   same?.focus({ preventScroll: true });
 }
 
@@ -91,11 +91,15 @@ function makeRow(item) {
     bar.hidden = false;
   }
   if (item.link) {
-    const link = row.querySelector("a");
+    const link = row.querySelector("a.button");
     link.href = item.link;
     link.hidden = false;
   }
   say(row.querySelector(".looked"), item.looked);
+  const swap = row.querySelector(".swap");
+  swap.href = `copies.html?kind=${item.kind}&number=${item.number}`;
+  if (["looking", "idle"].includes(item.state)) swap.textContent = "Pick one yourself"; // there's no first one yet
+  swap.hidden = onPhone || !canSwap(item);
 
   const [label, address] = buttonFor(item);
   const button = row.querySelector("button");
@@ -122,6 +126,9 @@ function tell(line, text) {
   line.role = "alert";
   line.textContent = text;
 }
+
+// Something you have already is on the Library page, and you can swap it there.
+const canSwap = ({ state, kind, second }) => ["looking", "downloading", "stuck"].includes(state) || (state === "idle" && kind === "film") || second;
 
 // What the button says, and what it asks. Most rows don't need one, and a phone never gets one.
 function buttonFor(item) {

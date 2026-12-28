@@ -181,7 +181,7 @@ async function findTorrents({ qbittorrent }, { app, words, item }) {
 const isRunning = ({ state }) => !/^(stopped|paused)/.test(state);
 
 // Some downloads have three films in them. Is one of the others still on your list? Then it isn't ours to delete.
-async function hasOthers({ app, words, item }, { hash }) {
+export async function hasOthers({ app, words, item }, { hash }) {
   const { records } = await ask(app, `/api/v3/history?pageSize=1000&downloadId=${hash.toUpperCase()}`);
   return records.some((line) => line[words.id] !== item.id);
 }
@@ -203,7 +203,7 @@ async function findBins({ qbittorrent }, app) {
   return { app: Boolean(recycleBin), qbittorrent: settings?.torrent_content_remove_option === "MoveToTrash" };
 }
 
-async function tell(qbittorrent, what, torrents, more) {
+export async function tell(qbittorrent, what, torrents, more) {
   if (!torrents.length) return;
   await ask(qbittorrent, `/api/v2/torrents/${what}`, { method: "POST", form: { hashes: torrents.map((one) => one.hash).join("|"), ...more } });
 }

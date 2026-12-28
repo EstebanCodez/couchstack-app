@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pick another copy</title>
+  <meta name="theme-color" content="#070a0c">
+  <link rel="icon" href="icon.svg">
+  <script src="theme.js"></script>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="copies.js"></script>
+</head>
+<body>
+  <header>
+    <h1>couchstack</h1>
+    <nav hidden>
+      <a href="index.html">Search</a>
+      <a href="library.html">Library</a>
+      <a href="setup.html">Apps</a>
+      <a href="vpn.html">VPN</a>
+      <a href="checkup.html">Setup</a>
+      <a href="phones.html">Phones</a>
+      <a href="about.html">About</a>
+      <a id="newer" target="_blank" rel="noopener" hidden></a>
+      <button id="update" aria-live="polite" hidden></button>
+    </nav>
+    <button id="theme"></button>
+  </header>
+
+  <main id="copies">
+    <div class="top">
+      <h2 id="title">Pick another copy</h2>
+      <select id="season" aria-label="Which season" hidden></select>
+      <select id="sort" aria-label="Which one goes first" hidden>
+        <option value="best">Best match first</option>
+        <option value="seeders">Most seeders first</option>
+        <option value="small">Smallest first</option>
+      </select>
+      <button id="again" class="quiet" hidden>Look again</button>
+    </div>
+    <p id="help" class="soft" hidden>More seeders means it comes in faster. H.265 is smaller, but an old TV may not play it.</p>
+    <p id="message" role="status" tabindex="-1"></p>
+    <ul id="list"></ul>
+    <button id="more" class="quiet" hidden>Show all of them</button>
+  </main>
+
+  <template id="copy">
+    <li>
+      <div class="words">
+        <h3></h3>
+        <p class="facts"></p>
+        <p class="name"></p>
+        <p class="warning" hidden></p>
+        <p class="problem" role="alert" hidden></p>
+      </div>
+      <button class="quiet">Get this one</button>
+    </li>
+  </template>
+</body>
+</html>

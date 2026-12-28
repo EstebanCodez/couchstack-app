@@ -80,6 +80,8 @@ async function open(item) {
   say(part(".problem"), "");
   part("a").hidden = !item.link;
   part("a").href = item.link ?? "";
+  part("#swap").href = `copies.html?kind=${item.kind}&number=${item.number}`;
+  part("#swap").hidden = onPhone;
   part("#remove").hidden = onPhone; // from the couch you can't throw anything away by accident
   askFirst(false);
   box.showModal();

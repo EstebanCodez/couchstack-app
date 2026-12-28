@@ -103,7 +103,7 @@ export async function listShows(sonarr, { downloads, paused }) {
       paused,
     });
     if (here > 0 && here < asked) how.words = `${here} of ${asked} episodes are here. ${how.words}`;
-    if (how.state === "ready" && show.monitored && seasons.some(hasMore)) how.words = "Everything that's out is here. The rest comes by itself.";
+    if (how.state === "ready" && !how.second && show.monitored && seasons.some(hasMore)) how.words = "Everything that's out is here. The rest comes by itself.";
     return {
       kind: "show",
       number: show.tvdbId,

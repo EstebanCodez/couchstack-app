@@ -9,8 +9,8 @@ const downloadWords = {
   checkingDL: "Checking what's here already.",
 };
 
-// Radarr takes no other copy while this one is in its queue. This is how you swap it.
-const swapIt = "open Activity > Queue in APP and click the X in its row. Pick Blocklist and Search, then click Remove.";
+// When a copy is no good, this is how you swap it.
+const swapIt = "click Pick another copy next to it, on your PC.";
 const pickIt = "In APP, open Activity > Queue and click the little person in its row. Make sure your file has a tick. Is a box behind it red? Click that, and fill it in. Then click Import.";
 
 // A piece of what Radarr or Sonarr says when a finished file won't go into your library.
@@ -33,15 +33,15 @@ const translations = [
 const oldNews = /stalled with no connections|downloading metadata|magnet link/;
 
 // Something wrong with the app itself. Then nothing can start, whatever you ask for.
-const troubles = {
+export const troubles = {
   DownloadClientCheck: "APP can't reach qBittorrent, so nothing can start. Is it open? Then click Setup, on your PC.",
   IndexerSearchCheck: "APP can't look for it, because none of its search sites work right now. On your PC, click Setup.",
 };
 
 // One film or show. The first question that gets a yes decides.
 export function describe({ app, here, lines, health, wanted, out, searching, justStarted, looked, added, downloads, paused }) {
-  if (here) return { words: "Ready.", state: "ready" };
   const started = lines.filter((line) => line.downloadId); // the others are found, and wait for their turn
+  if (here) return describeSecond({ app, lines: started, downloads, paused });
   if (started.length) return describeDownload({ app, lines: started, downloads, paused });
   if (!wanted) return { words: `On the list, but ${app} isn't looking for it.`, state: "idle" };
   if (!out) return { words: "Not out yet. It starts looking by itself.", state: "waiting" };
@@ -54,16 +54,30 @@ export function describe({ app, here, lines, health, wanted, out, searching, jus
   const minutes = (Date.now() - new Date(looked ?? added)) / 60_000;
   if (searching || minutes < 1.5) return { words: "Looking for it now.", state: "waiting" };
   if (justStarted) return { words: `${app} started a moment ago. Give it a minute.`, state: "waiting" };
-  if (!looked) return { words: `${app} hasn't searched for it yet. It does pick up new copies by itself.`, state: "looking" };
+  if (!looked) return { words: `${app} hasn't searched for it yet.`, state: "looking" };
   return {
-    words: "No good copy yet. If a new one shows up, it downloads by itself.",
+    words: "Couldn't find a good copy.",
     state: "looking",
     looked: `Looked everywhere ${amount(minutes)} ago`,
   };
 }
 
+// Radarr or Sonarr says this when a copy isn't better than the one you have.
+export const notBetter = /^Not an? (upgrade|quality revision upgrade|Custom Format upgrade) for existing/;
+
+// Episodes missing in that download? You have them all now, so that's over.
+const nothingMissing = /already imported at|episodes expected in this release/;
+
+// You have it, and you picked another copy. So there can be a download too. The old one stays until the new one is in.
+function describeSecond({ app, lines, downloads, paused }) {
+  const isQuiet = !lines.length || !(downloads instanceof Map) || lines.some((line) => messagesOf(line).some((text) => notBetter.test(text) || nothingMissing.test(text)));
+  if (isQuiet) return { words: "Ready.", state: "ready" };
+  return secondWords(describeDownload({ app, lines, downloads, paused }));
+}
+export const secondWords = ({ words, percent }) => ({ words: `You can watch it. About the other copy: ${words}`, state: "ready", percent, second: true });
+
 // lines are its lines in the queue. A whole season is one download with a line for each episode.
-function describeDownload({ app, lines, downloads, paused }) {
+export function describeDownload({ app, lines, downloads, paused }) {
   if (downloads === "not connected") {
     if (lines.some((line) => messagesOf(line).length)) return describeMove(app, lines); // the app knows what's wrong
     return { words: "qBittorrent has this one. To see how far it is, connect qBittorrent on your PC, under Apps.", state: "waiting" };
@@ -99,7 +113,7 @@ function describeMove(app, lines) {
 }
 
 // Radarr and Sonarr give a list of messages, sometimes with only a title, or one sentence somewhere else.
-function messagesOf(line) {
+export function messagesOf(line) {
   const list = line.statusMessages ?? [];
   const messages = list.flatMap((one) => one.messages);
   if (messages.length) return messages;
