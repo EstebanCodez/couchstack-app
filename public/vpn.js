@@ -5,48 +5,64 @@ import "./newer.js";
 const list = document.querySelector("#cards");
 const notes = document.querySelector("#notes");
 const message = document.querySelector("#message");
-const lamp = document.querySelector(".lights li");
-const noteLine = document.querySelector(".note");
+const now = document.querySelector("#now");
+const others = document.querySelector("#others");
+const help = document.querySelector("#help");
 const next = document.querySelector("#next");
 
 const pickOne = "Click the one that's yours. Not sure? Turn your VPN off and look again. The one that's gone is yours.";
-const noneHere = "I don't see a VPN on this PC. Do you have one? Turn it on in its own program, then press Look again. Don't have one? Then you can leave this page. Downloads work without it.";
+const noneHere = "I don't see a VPN on this PC. Do you have one? Turn it on in its own program, then press Look again. Don't have one? It's a service that you sign up for. Downloads work without it, but then strangers can see your home's internet address.";
 const waitsForOne =
   "I don't see a VPN on this PC, and your downloads wait for one. Turn it on in its own program, then press Look again. " +
   "Don't have one yet? It's a service that you sign up for. Not every free one lets qBittorrent download, so check that first.";
 
+const itsOff = {
+  title: "Your VPN is off",
+  words: "Your downloads wait until it's back. Turn it on in its own program, then press Look again. Did you switch to another one? Turn that one on, look again, and pick it.",
+};
+
 // Asks which ones there are. With one that you click, it ties qBittorrent to that one first.
 async function look(card) {
   if (list.inert) return; // it's still busy with the last one
-  list.inert = true;
+  list.inert = others.inert = true;
   say(message, "One moment...");
   if (card) notes.focus(); // your button is about to go. So the keyboard waits on the line that says how it went
   try {
     const { cards, light, picked } = await ask("/api/vpn", card && { card });
     const isOn = light.state === "on";
-    list.replaceChildren(...cards.map((one) => makeButton(one, picked, isOn)));
-    say(message, isOn ? "" : cards.length ? pickOne : light.paused ? waitsForOne : noneHere);
-    if (!cards.some((one) => one.value === picked)) delete light.note; // the line above says what to do, so don't say it twice
-    showLight(light.paused && !card ? {} : light); // everything waits until you pick one? Then a red light is no news
+    const mine = cards.find((one) => one.value === picked);
+    const isAway = light.paused && picked !== "not-picked-yet"; // you picked one, and it's off now
+    const isPicked = isOn || isAway; // then the others can go behind a click
+    const rest = cards.filter((one) => !isPicked || one !== mine);
+    list.replaceChildren(...(isPicked ? [] : rest).map(makeButton));
+    others.querySelector(".buttons").replaceChildren(...(isPicked ? rest : []).map(makeButton));
+    others.hidden = !isPicked || !rest.length;
+    others.open = false;
+    say(message, isPicked ? "" : cards.length ? pickOne : light.paused ? waitsForOne : noneHere);
+    if (isAway) light.note = itsOff;
+    else if (!mine) delete light.note; // the line above says what to do, so don't say it twice
+    showNow(isOn, mine?.name ?? "Your VPN", light);
   } catch (problem) {
     say(message, problem.message);
-    showLight({}); // now we can't tell. So don't leave "VPN on" there
+    showNow(false); // now we can't tell. So don't leave "is on" there
   }
-  list.inert = false;
+  list.inert = others.inert = false;
 }
 
-function showLight({ name, state = "", note }) {
-  lamp.className = state;
-  say(lamp, name);
-  say(noteLine, note && `${note.title}. ${note.words}`);
-  next.hidden = state !== "on";
+// The one thing you want to know: is it on, or what's wrong?
+function showNow(isOn, name, light) {
+  const note = isOn ? { title: `${name} is on`, words: "Your downloads only go through this one. When it's off, they wait." } : light?.note;
+  now.className = isOn ? "good" : "note";
+  now.hidden = !note;
+  say(now.querySelector("h3"), note?.title);
+  say(now.querySelector("p"), note?.words);
+  next.hidden = !isOn;
+  help.hidden = isOn;
 }
 
-// Is this the one you picked? Then it says so. And is that one on? Then the mint button is your next step.
-function makeButton({ name, value }, picked, isOn) {
+function makeButton({ name, value }) {
   const button = document.createElement("button");
-  button.textContent = value === picked ? `${name}, picked` : name;
-  button.className = isOn ? "quiet" : "";
+  button.textContent = `Use ${name}`;
   button.addEventListener("click", () => look(value));
   return button;
 }

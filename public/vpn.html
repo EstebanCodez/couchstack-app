@@ -23,21 +23,30 @@
     </nav>
   </header>
 
-  <main>
+  <main id="vpn">
     <h2>Your VPN</h2>
-    <p>Other downloaders can see the internet address of your home. With a VPN they see another one. Pick yours here, and qBittorrent only downloads through that one. When it's off, your downloads wait.</p>
-    <p>Turn your VPN on first. Then pick it here.</p>
-    <div id="cards" class="buttons"></div>
+    <section>
+      <h3>Why you need one</h3>
+      <p>A download comes in small pieces, from strangers who have the same film. Without a VPN, all of them can see your home's internet address. With a VPN, they see the VPN's address, and not yours.</p>
+    </section>
     <div id="notes" role="status" tabindex="-1">
       <p id="message"></p>
-      <ul class="lights"><li hidden></li></ul>
-      <p class="note" hidden></p>
+      <div id="now" hidden>
+        <h3></h3>
+        <p></p>
+      </div>
     </div>
+    <div id="cards" class="buttons"></div>
     <div class="buttons">
-      <a id="next" class="button" href="checkup.html" hidden>Check my setup</a>
+      <a id="next" class="button" href="index.html" hidden>Find a film</a>
       <button id="again" class="quiet">Look again</button>
     </div>
-    <details>
+    <details id="others" hidden>
+      <summary>Use another VPN</summary>
+      <p>Windows shows these too, and the names are its own. Only click one if you want to switch.</p>
+      <div class="buttons"></div>
+    </details>
+    <details id="help">
       <summary>Is your VPN on, but not here?</summary>
       <p>Some VPNs look the same to me as your own internet. Put VPN in its name, and I can tell. You do this once.</p>
       <ol>
@@ -49,8 +58,7 @@
         <li>Turn your VPN on, and open qBittorrent. Then come back here, and press Look again.</li>
       </ol>
     </details>
-    <p class="soft">Does your VPN's own program have a kill switch? That stops your internet when the VPN drops. Turn it on too, as a second lock.</p>
-    <p class="soft">Search and everything else works without a VPN too. You can always come back here, from My apps.</p>
+    <p class="soft">Does your VPN's own program have a kill switch? Turn that on too. It stops your internet when the VPN drops, so you have two locks.</p>
   </main>
 </body>
 </html>
