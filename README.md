@@ -13,6 +13,8 @@ Find a movie, press one button, watch it in Jellyfin. Couchstack is one page on 
 
 Couchstack doesn't include any media or search sources. It connects to your own apps and whatever sources you add in Prowlarr. Only download what you're allowed to.
 
+Downloads clean up after themselves. Couchstack sets qBittorrent once to stop seeding after 5 minutes, and Radarr or Sonarr then removes the download. Your library keeps its copy. If a site wants you to seed longer, set your own limit in qBittorrent, under Tools > Options > BitTorrent, before you connect it. Couchstack leaves that alone.
+
 ## Install it
 
 For Windows 11. Get [couchstack-setup.exe](https://github.com/EstebanCodez/couchstack-app/releases/latest/download/couchstack-setup.exe) and open it. Windows may show a blue box, "Windows protected your PC", because the file isn't signed. Click **More info**, then **Run anyway**. When there's a new version, a button at the top of the app gets it.

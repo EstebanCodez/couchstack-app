@@ -137,8 +137,8 @@ export function nearlyFull(app, folder, all) {
     more: {
       title: "If you delete things in Radarr and Sonarr yourself",
       steps: [
-        "Then the download in qBittorrent stays, and you don't get the room back.",
-        "Open Library, at the top of this page, click Seeding, and let it stop after a week. From then on, Radarr and Sonarr clean up there. Your library keeps its movies.",
+        "If the download is still in qBittorrent, its files stay on your drive, and you don't get the room back yet.",
+        "The Remove button in Library deletes the movie and its download.",
       ],
     },
   };

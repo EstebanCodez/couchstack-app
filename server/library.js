@@ -3,7 +3,6 @@ import { setTimeout as wait } from "node:timers/promises";
 import { ask, Problem } from "./apps.js";
 import { findPages, folderName, lookNow } from "./jellyfin.js";
 import { posterOf } from "./radarr.js";
-import { isSeeding } from "./seeding.js";
 import { inBytes } from "./words.js";
 
 // Radarr and Sonarr do the same work, with other words for it.
@@ -58,17 +57,13 @@ function describe(kind, item, about) {
   };
 }
 
-// You clicked one. How good is the picture, and are you still sharing it with others?
+// You clicked one. How good is the picture?
 export async function lookInside(stack, kind, number) {
   const mine = await find(stack, kind, number);
-  const [files, found] = await Promise.all([filesOf(mine), findTorrents(stack, mine).catch(() => null)]);
-  const torrents = found?.torrents;
+  const files = await filesOf(mine);
   const sharpness = files.map((file) => file.quality?.quality?.resolution).filter(Boolean);
   const quality = [...new Set(sharpness)].sort((a, b) => b - a).map((lines) => (lines >= 2160 ? "4K" : `${lines}p`));
-  return {
-    quality: new Intl.ListFormat("en").format(quality),
-    seeding: torrents?.length ? torrents.some(isSeeding) : null, // null: we can't tell, or there's no download anymore
-  };
+  return { quality: new Intl.ListFormat("en").format(quality) };
 }
 
 // Throws it away: the files, the download in qBittorrent, and its place on the list. All three, or else it downloads again,

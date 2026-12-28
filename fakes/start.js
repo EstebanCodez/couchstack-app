@@ -123,7 +123,6 @@ Now make things go wrong. Type one of these and press Enter:
   stuck            the last thing you asked for won't go into your library
   dead             nobody has sent a piece of it for three days
   full             your drive is nearly full
-  watching on      somebody's watching in Jellyfin. watching off, and nobody is
 Then load the page again, and click "Setup":
   break ${Object.keys(breaks).join("    break ")}
   break all
@@ -143,7 +142,6 @@ const commands = {
     said: "No files found are eligible for import in C:\\data\\downloads",
   }),
   dead: () => Object.assign(world.list.at(-1) ?? {}, { stage: "downloading", percent: 40, dead: true, said: undefined }),
-  watching: (state) => (world.watching = state === "on"),
   full: () => (world.freeSpace = 5 * 1024 ** 3),
   // These two only break when you ask for them by name.
   break: (what) => (what === "all" ? Object.keys(breaks).filter((one) => !["dropped", "files"].includes(one)) : [what]).forEach((one) => breaks[one]?.()),
@@ -169,7 +167,6 @@ const commands = {
 const behind = {
   ...Object.fromEntries(apps.map(({ type }) => [type, ["closed", "slow", "rubbish", "starting", "newkey", "ok"]])),
   vpn: ["off", "on"],
-  watching: ["on", "off"],
   break: [...Object.keys(breaks), "all"],
   new: ["version"],
 };

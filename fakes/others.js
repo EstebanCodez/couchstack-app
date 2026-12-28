@@ -128,8 +128,6 @@ export function startJellyfin({ port, world }) {
         mine().keys.push(params.get("app"));
         return [204];
       },
-      // One is watching, and one only has it open.
-      "GET /Sessions": () => [200, [{ Client: "Jellyfin Web" }, ...(world.watching ? [{ NowPlayingItem: { Name: "Nosferatu", MediaType: world.watching === "music" ? "Audio" : "Video" }, PlayState: { IsPaused: world.watching === "paused" } }] : [])]],
       "POST /Library/Refresh": () => {
         for (const item of world.list) item.unseen = false;
         mine().skipped = [];

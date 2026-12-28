@@ -44,10 +44,7 @@ async function open() {
 
   const [theme] = await session.defaultSession.cookies.get({ name: "theme" }); // see public/theme.js
   win = makeWindow(home, settings.apps, theme?.value === "light" ? "#f3f6f7" : "#070a0c");
-  tray = makeTray(home, async () => {
-    await server.giveBack(); // did we slow down your uploads? Then not anymore
-    app.quit();
-  });
+  tray = makeTray(home);
   if (asked || !process.argv.includes(quietly)) show();
 }
 
@@ -123,7 +120,7 @@ function show() {
 // The icon next to the clock. Windows may hide it behind the small arrow there.
 const quietly = "--quietly";
 
-function makeTray(home, quit) {
+function makeTray(home) {
   const made = new Tray(icon.resize({ width: 32 }));
   made.setToolTip("Couchstack");
   made.on("click", show);
@@ -141,7 +138,7 @@ function makeTray(home, quit) {
     },
     { label: "Open log folder", click: () => shell.openPath(app.getPath("logs")) },
     { type: "separator" },
-    { label: "Quit", click: quit },
+    { label: "Quit", click: () => app.quit() },
   ]));
   return made;
 }

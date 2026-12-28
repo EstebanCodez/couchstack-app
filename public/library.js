@@ -2,7 +2,6 @@
 import { ask, onPhone, say, showPoster } from "./ask.js";
 import "./menu.js";
 import "./newer.js";
-import "./seeding.js";
 
 const covers = document.querySelector("#covers");
 const message = document.querySelector("#message");
@@ -86,10 +85,9 @@ async function open(item) {
   askFirst(false);
   box.showModal();
   try {
-    const { quality, seeding } = await ask(`/api/library/item?kind=${item.kind}&number=${item.number}`);
+    const { quality } = await ask(`/api/library/item?kind=${item.kind}&number=${item.number}`);
     if (shown !== item || part("#look").hidden) return; // you opened another one, or you pressed Remove already
     tellFacts(item, quality);
-    if (seeding) say(part("#more"), `${part("#more").textContent} Still seeding, so your PC shares it with others.`.trim());
   } catch {} // then you see the size, and that's most of it
 }
 
@@ -137,5 +135,5 @@ part("#yes").addEventListener("click", async () => {
 
 load();
 document.addEventListener("visibilitychange", () => {
-  if (!document.hidden && !document.querySelector("dialog[open]")) load();
+  if (!document.hidden && !box.open) load();
 });

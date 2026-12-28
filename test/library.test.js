@@ -47,17 +47,13 @@ test("without Jellyfin, or without Sonarr, the page works too", async (t) => {
   }
 });
 
-test("click one: how sharp it is, and is it still seeding?", async (t) => {
+test("click one: how sharp it is", async (t) => {
   const { ask, world } = await startAll(t);
-  const item = here(world, { lines: 2160 });
-  const look = async () => (await ask("/api/library/item?kind=movie&number=653")).answer;
-  assert.deepEqual(await look(), { quality: "4K", seeding: true });
-  world.stopped = ["pretend1"];
-  assert.deepEqual(await look(), { quality: "4K", seeding: false });
-  item.byHand = true; // you put this file there yourself, so there's no download
-  assert.deepEqual(await look(), { quality: "4K", seeding: null });
+  here(world, { lines: 2160 });
+  const look = async () => (await ask("/api/library/item?kind=movie&number=653")).answer.quality;
+  assert.equal(await look(), "4K");
   world.moods.qbittorrent = "closed";
-  assert.equal((await look()).quality, "4K");
+  assert.equal(await look(), "4K");
 });
 
 test("sizes the way Windows writes them", () => {

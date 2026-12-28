@@ -12,7 +12,7 @@ export const usualFolder = path.join(homedir(), ".couchstack");
 export async function openSettings(folder, keys = keysInFile(folder)) {
   const apps = await readList(folder, "apps.json", []); // nothing there yet? Then this is the first time
   const phones = await readList(folder, "phones.json", { away: "", list: [] }); // the ones you said yes to
-  const seeding = { goSlow: true, before: null, ...(await readList(folder, "seeding.json", {})) }; // see seeding.js
+  const seeding = await readList(folder, "seeding.json", {}); // see seeding.js
   const secrets = await keys.read();
 
   // Remember where an app is, and the key that worked. apps.json only gets the name of the key.

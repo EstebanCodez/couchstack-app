@@ -11,7 +11,7 @@ const files = [
   "plex-sans.woff2",
   "index.html", "pair.html", "style.css", "icon.svg", "icon.png", "couchstack.webmanifest",
   "page.js", "ask.js", "search.js", "seasons.js", "asked.js", "newer.js", "pair.js", "theme.js",
-  "library.html", "library.js", "menu.js", "seeding.js", "keep.js",
+  "library.html", "library.js", "menu.js", "keep.js",
 ];
 const twoMinutes = 2 * 60 * 1000;
 const halfAYear = 180 * 24 * 60 * 60 * 1000;
