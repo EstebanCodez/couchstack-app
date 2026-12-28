@@ -8,6 +8,7 @@ const message = document.querySelector("#message");
 const now = document.querySelector("#now");
 const others = document.querySelector("#others");
 const help = document.querySelector("#help");
+let last = ""; // what it said the last time
 
 const pickOne = "Click the one that's yours. Not sure? Turn your VPN off and look again. The one that's gone is yours.";
 const noneHere = "I don't see a VPN on this PC. Do you have one? Turn it on in its own program, then press Look again. Don't have one? It's a service that you sign up for. Downloads work without it, but then strangers can see your home's internet address.";
@@ -22,13 +23,20 @@ const itsOff = {
 const anotherOne = { title: "The VPN you picked is off", words: "So your downloads wait. But there's another one that's on. Is that yours? Then click it." };
 
 // Asks which ones there are. With one that you click, it ties qBittorrent to that one first.
-async function look(card) {
+// A quiet look happens by itself every five seconds. You only notice it when something changed.
+async function look(card, isQuiet) {
   if (list.inert) return; // it's still busy with the last one
-  list.inert = others.inert = true;
-  say(message, "One moment...");
+  if (!isQuiet) {
+    list.inert = others.inert = true;
+    say(message, "One moment...");
+  }
   if (card) notes.focus(); // your button is about to go. So the keyboard waits on the line that says how it went
   try {
-    const { cards, light, picked } = await ask("/api/vpn", card && { card });
+    const answer = await ask("/api/vpn", card && { card });
+    const isSame = last === JSON.stringify(answer);
+    if (isQuiet && (isSame || list.inert)) return; // nothing new, or you clicked something in the meantime
+    last = JSON.stringify(answer);
+    const { cards, light, picked } = answer;
     const isOn = light.state === "on";
     const mine = cards.find((one) => one.value === picked);
     const isAway = light.paused && picked !== "not-picked-yet"; // you picked one, and it's off now
@@ -44,8 +52,10 @@ async function look(card) {
   } catch (problem) {
     say(message, problem.message);
     showNow(false); // now we can't tell. So don't leave "is on" there
+    help.hidden = true; // that's about another problem
+    if (!card) last = "";
   }
-  list.inert = others.inert = false;
+  if (!isQuiet) list.inert = others.inert = false;
 }
 
 // The one thing you want to know: is it on, or what's wrong?
@@ -67,3 +77,7 @@ function makeButton({ name, value }) {
 
 document.querySelector("#again").addEventListener("click", () => look());
 look();
+
+const lookQuietly = () => document.hidden || look(undefined, true);
+setInterval(lookQuietly, 5000);
+document.addEventListener("visibilitychange", lookQuietly);

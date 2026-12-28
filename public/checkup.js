@@ -75,7 +75,7 @@ function makeCard(result) {
     const link = card.querySelector("a");
     link.href = result.address;
     if (result.address.endsWith(".html")) link.target = ""; // a page of our own, so stay in this window
-    say(link, `Open ${result.app}`);
+    say(link, `${result.address.endsWith(".html") ? "Go to" : "Open"} ${result.app}`);
   }
   say(card.querySelector(".says"), result.says);
   say(card.querySelector(".problem"), result.failed);

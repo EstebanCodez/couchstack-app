@@ -10,7 +10,6 @@ const list = document.querySelector("#steps");
 const left = document.querySelector("#left");
 const old = document.querySelector("#old");
 const retry = document.querySelector("#retry");
-const back = document.querySelector("#back");
 const ready = document.querySelector("#ready");
 const halfway = document.querySelector("#halfway");
 const five = [...form.querySelectorAll("li a")].map((link) => link.textContent);
@@ -43,9 +42,9 @@ const meanwhile = ({ words = "" } = {}) =>
 function describe({ can, missing, known, busy, steps }) {
   const done = steps.filter((step) => step.state === "done").length;
   if (busy) return [`Setting it all up. ${done} of ${steps.length} done.`, done ? "" : meanwhile(steps[0]), list];
-  if (steps.length > done) return [`Not finished yet. ${done} of ${steps.length} done.`, "Start with the first problem, and do what it says. Then try again, with the same name, password and drive. What's done stays done.", list, retry, back];
+  if (steps.length > done) return [`Not finished yet. ${done} of ${steps.length} done.`, "Start with the first problem, and do what it says. Then try again, with the same name, password and drive. What's done stays done.", list, retry];
   if (steps.length && !missing.length) return ["All five are set up and connected", "The last steps are yours. Prowlarr and Jellyfin ask for the name and password you made up.", left, old];
-  if (!can) return ["This only works on Windows", "", back];
+  if (!can) return ["This only works on Windows", ""];
   if (!missing.length) return ["You have all five already", "The page Apps says what each one needs. Did it stop halfway last time? Then do it once more, with the same name, password and drive.", ready];
   const here = five.filter((name) => !missing.includes(name));
   const inWords = (names) => new Intl.ListFormat("en").format(names); // Radarr, Sonarr, and Jellyfin
@@ -57,7 +56,7 @@ function describe({ can, missing, known, busy, steps }) {
 }
 
 function show(...parts) {
-  for (const part of [form, list, left, old, retry, back, ready]) part.hidden = !parts.includes(part);
+  for (const part of [form, list, left, old, retry, ready]) part.hidden = !parts.includes(part);
 }
 
 // The same lights as on your main page. The word is for whoever can't tell the colors apart.

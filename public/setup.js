@@ -64,6 +64,7 @@ function makeRow(app) {
   };
   other.addEventListener("click", () => {
     const way = ways.shift();
+    open.hidden = true; // you're filling in a new address, and this one has the old one
     show(row, app, way);
     offer();
     form[way.boxes[0]].focus();
@@ -134,7 +135,7 @@ function pauseLooking() {
 function count() {
   const ready = list.querySelectorAll(".found").length;
   next.hidden = ready === 0 || !sessionStorage.halfway; // did "Set it all up for me" stop halfway? Then this brings you back to it
-  missing.hidden = !list.querySelector(".missing, .closed, .new"); // one you uninstalled counts as closed
+  missing.hidden = !next.hidden || !list.querySelector(".missing, .closed, .new"); // one you uninstalled counts as closed
   missing.querySelector("a").classList.toggle("quiet", ready > 0); // with one app you can go on, so it doesn't have to shout
   if (ready === 5) message.textContent = "All five are here.";
   else if (ready && sessionStorage.halfway) message.textContent = "Not everything is set up yet. Did the last page ask you to connect an app here? Do that first. Then click Go on with the rest.";

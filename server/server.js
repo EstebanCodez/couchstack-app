@@ -19,7 +19,7 @@ import { watchBox } from "./vpnbox.js";
 import { windows } from "./windows.js";
 
 const files = [
-  "plex-sans.woff2", "plex-mono.woff2", "plex-license.txt",
+  "plex-sans.woff2", "plex-license.txt",
   "index.html", "setup.html", "checkup.html", "phones.html", "style.css", "icon.svg", "icon.png", "couchstack.webmanifest",
   "page.js", "ask.js", "search.js", "seasons.js", "asked.js", "newer.js", "setup.js", "checkup.js", "phones.js",
   "fresh.html", "fresh.js", "vpn.html", "vpn.js", "about.html", "theme.js",

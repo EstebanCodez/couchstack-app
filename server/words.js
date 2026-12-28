@@ -83,7 +83,7 @@ function describeDownload({ app, lines, downloads, paused }) {
     return { words: `Nobody has sent a piece of this for ${amount(quiet)}. ${advice}`, state: "stuck", percent };
   }
   if (busy.state === "metaDL" && busy.time_active > 600) { // ten minutes is a lot for this
-    const advice = "Look on the VPN page first. Is it on? Then close qBittorrent with File > Exit, and open it again.";
+    const advice = "On your PC, look on the VPN page first. Is it on? Then close qBittorrent with File > Exit, and open it again.";
     return { words: `Nobody has answered for ${amount(busy.time_active / 60)}. ${advice}`, state: "stuck", percent };
   }
   if (downloadWords[busy.state]) return { words: downloadWords[busy.state], state: "stuck", percent };

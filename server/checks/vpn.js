@@ -1,4 +1,4 @@
-// Do downloads go through the VPN? The light at the top of the page has worked that out already.
+// Do downloads go through the VPN? The light on the main page has worked that out already.
 import { Problem } from "../apps.js";
 import { checkVpn } from "../qbittorrent.js";
 

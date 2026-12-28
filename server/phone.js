@@ -8,7 +8,7 @@ import { homeAddresses } from "./homes.js";
 
 // Any phone in your home can load these, even before you said yes to it. There's nothing secret in them.
 const files = [
-  "plex-sans.woff2", "plex-mono.woff2",
+  "plex-sans.woff2",
   "index.html", "pair.html", "style.css", "icon.svg", "icon.png", "couchstack.webmanifest",
   "page.js", "ask.js", "search.js", "seasons.js", "asked.js", "newer.js", "pair.js", "theme.js",
 ];
