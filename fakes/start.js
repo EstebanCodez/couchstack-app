@@ -17,6 +17,10 @@ put(world, film(world, "The Phantom of the Opera"), { wanted: true, stage: "here
 put(world, film(world, "Nosferatu"), { wanted: true, stage: "here", asked: minutesAgo(300) });
 put(world, show(world, "Pioneer One"), { wanted: true, seasons: [1], asked: minutesAgo(200), looked: minutesAgo(20), rare: true });
 put(world, film(world, "Night of the Living Dead"), { wanted: true, stage: "downloading", percent: 40, asked: minutesAgo(5) });
+// And three more in your library, from long ago.
+for (const [title, gigabytes] of [["The General", 4.4], ["His Girl Friday", 11.8], ["Charade", 9.2]]) {
+  put(world, film(world, title), { wanted: true, stage: "here", asked: minutesAgo(90_000), size: gigabytes * 1024 ** 3 });
+}
 
 const { apps } = await startFakes(world);
 connectAll(world);

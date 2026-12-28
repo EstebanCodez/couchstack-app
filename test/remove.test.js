@@ -1,0 +1,208 @@
+// Throwing something away. This one deletes real files, so it gets the most tests.
+import assert from "node:assert/strict";
+import test from "node:test";
+import { startAll } from "../fakes/all.js";
+import { torrentsOf } from "../fakes/shelf.js";
+import { film, put, show } from "../fakes/world.js";
+import { bringBack } from "../server/library.js";
+
+const GB = 1024 ** 3;
+const nosferatu = { kind: "film", number: 653 };
+const pioneer = { kind: "show", number: 170551 };
+const here = (world, extra) => put(world, film(world, "Nosferatu"), { wanted: true, stage: "here", ...extra });
+const states = (world) => Object.fromEntries(torrentsOf(world).map(({ hash, state }) => [hash, state]));
+
+test("remove a film: the file, the download and its place on the list", async (t) => {
+  const { ask, world } = await startAll(t);
+  here(world);
+  put(world, film(world, "Metropolis"), { wanted: true, stage: "here" });
+  world.others = [{ hash: "abc", state: "uploading" }]; // yours, from somewhere else
+  world.isWindows = true; // then Radarr can only delete it once qBittorrent has stopped
+  world.stopped = ["pretend2"];
+  const { number, answer } = await ask("/api/remove", nosferatu);
+  assert.equal(number, 200, answer.error);
+  assert.equal(answer.words, "Nosferatu is gone, and you have 8 GB back.");
+  assert.deepEqual(world.list.map((item) => item.title), ["Metropolis"]);
+  assert.deepEqual([world.removed.withFolder, world.removed.excluded, world.refreshed], [true, true, true]);
+  assert.deepEqual(world.thrownOut, ["pretend1"], "with its files, or the space doesn't come back");
+  assert.deepEqual(states(world), { abc: "uploading", pretend2: "stoppedUP" }, "nobody else's download may go");
+});
+
+test("remove a show: all of its episodes", async (t) => {
+  const { ask, world } = await startAll(t);
+  put(world, show(world, "Pioneer One"), { wanted: true, seasons: [1], stage: "here" });
+  assert.equal((await ask("/api/remove", pioneer)).answer.words, "Pioneer One is gone, and you have 7.2 GB back.");
+  assert.deepEqual([world.list, torrentsOf(world)], [[], []]);
+});
+
+test("somebody is watching it: nothing goes, and everything is back the way it was", async (t) => {
+  const { ask, world } = await startAll(t);
+  const item = here(world);
+  world.locked = true;
+  const { number, answer } = await ask("/api/remove", nosferatu);
+  assert.equal(number, 502);
+  assert.match(answer.error, /^Radarr can't delete it. Is somebody watching it/);
+  assert.equal(item.wanted, true);
+  assert.equal(item.stage, "here");
+  assert.deepEqual(states(world), { pretend1: "stalledUP" });
+
+  // Did you stop that download yourself, and switch the film off? Then that stays so.
+  Object.assign(world, { stopped: ["pretend1"] });
+  item.wanted = false;
+  await ask("/api/remove", nosferatu);
+  assert.equal(item.wanted, false);
+  assert.deepEqual(states(world), { pretend1: "stoppedUP" });
+});
+
+test("qBittorrent is closed: it stops before anything happened", async (t) => {
+  for (const mood of ["closed", "newkey"]) {
+    const { ask, world } = await startAll(t);
+    const item = here(world);
+    world.moods.qbittorrent = mood;
+    assert.match((await ask("/api/remove", nosferatu)).answer.error, /^qBittorrent /);
+    assert.deepEqual([item.stage, item.wanted], ["here", true]);
+  }
+});
+
+// Your PC can crash halfway, or an app can. Whatever step that is at, pressing Remove again finishes the job.
+test("it goes wrong halfway: nothing downloads again, and Remove again finishes it", async (t) => {
+  const steps = [
+    "GET /api/v3/movie", "GET /api/v3/moviefile", "GET /api/v3/history/movie", "GET /api/v3/history", "GET /api/v3/rootfolder",
+    "GET /api/v3/config/mediamanagement", "GET /api/v2/torrents/info", "POST /api/v2/torrents/stop", "PUT /api/v3/movie/editor",
+    "DELETE /api/v3/moviefile/bulk", "POST /api/v2/torrents/delete", "DELETE /api/v3/movie/1",
+  ];
+  for (const step of steps) {
+    const { ask, world } = await startAll(t);
+    const item = here(world);
+    world.trips = step;
+    assert.notEqual((await ask("/api/remove", nosferatu)).number, 200, step);
+    assert.equal(world.list.length, 1, `${step}: it has to stay on the list, or you can't try again`);
+    assert.ok(item.stage === "here" || !item.wanted, `${step}: the file is gone and Radarr still looks for it`);
+    const { answer } = await ask("/api/library");
+    if (!step.startsWith("GET")) assert.deepEqual(answer.items.map((one) => one.size), step === "GET /api/v3/movie" ? [] : ["8 GB"], `${step}: it left the page, so there's no button anymore`);
+    delete world.trips;
+    const again = await ask("/api/remove", nosferatu);
+    assert.equal(again.answer.words, "Nosferatu is gone, and you have 8 GB back.", step);
+    assert.deepEqual([world.list, torrentsOf(world)], [[], []], step);
+  }
+});
+
+test("Jellyfin is closed: it's still gone", async (t) => {
+  const { ask, world } = await startAll(t);
+  here(world);
+  world.moods.jellyfin = "closed";
+  assert.equal((await ask("/api/remove", nosferatu)).number, 200);
+  assert.equal(world.list.length, 0);
+});
+
+test("one download with two films in it stays until you remove the last one", async (t) => {
+  const { ask, world } = await startAll(t);
+  here(world, { pack: "THREE" });
+  world.isWindows = true;
+  put(world, film(world, "Metropolis"), { wanted: true, stage: "here", pack: "THREE" });
+  assert.match((await ask("/api/remove", nosferatu)).answer.words, /^Nosferatu is gone from your library. Its download has more in it/);
+  assert.deepEqual(states(world), { three: "stalledUP" });
+  assert.match((await ask("/api/remove", { kind: "film", number: 19 })).answer.words, /you have 8 GB back/);
+  assert.deepEqual(states(world), {});
+});
+
+test("a film that has your whole library as its folder doesn't take the rest along", async (t) => {
+  const folders = {
+    "C:\\data\\media\\movies": false, "c:/data/media/movies/": false, "C:\\data\\media": false, "D:\\somewhere\\Nosferatu": false,
+    "C:\\data\\media\\movies2\\Nosferatu": false, "c:/data/media/movies/Nosferatu": true,
+  };
+  for (const [path, isItsOwn] of Object.entries(folders)) {
+    const { ask, world } = await startAll(t);
+    here(world, { path });
+    assert.equal((await ask("/api/remove", nosferatu)).number, 200);
+    assert.equal(world.removed.withFolder, isItsOwn, path);
+  }
+});
+
+test("qBittorrent needs a moment to let go", async (t) => {
+  const { ask, world } = await startAll(t);
+  here(world);
+  world.letsGoLater = [true];
+  assert.equal((await ask("/api/remove", nosferatu)).answer.words, "Nosferatu is gone, and you have 8 GB back.");
+});
+
+test("a show that's half gone doesn't download again, and it says so", async (t) => {
+  const { ask, world } = await startAll(t);
+  const item = put(world, show(world, "Pioneer One"), { wanted: true, seasons: [1], stage: "here" });
+  world.partly = 2;
+  const { answer } = await ask("/api/remove", pioneer);
+  assert.match(answer.error, /^2 of the 6 files are gone, and Sonarr can't delete the rest/);
+  assert.equal(item.wanted, false);
+  assert.deepEqual(states(world), { pretend1: "stoppedUP" });
+  delete world.partly;
+  assert.equal((await ask("/api/remove", pioneer)).number, 200);
+});
+
+test("two shows in one download, and the other one has a lot of episodes", async (t) => {
+  const { ask, world } = await startAll(t);
+  put(world, show(world, "Pioneer One"), { wanted: true, seasons: [1], stage: "here", pack: "TWO" });
+  put(world, show(world, "The Phantom Empire"), { wanted: true, seasons: [1], stage: "here", pack: "TWO" });
+  assert.match((await ask("/api/remove", pioneer)).answer.words, /stays in qBittorrent/);
+  // And the last two at the same moment: then one of them really is the last.
+  put(world, show(world, "Pioneer One"), { wanted: true, seasons: [1], stage: "here", pack: "TWO" });
+  await Promise.all([ask("/api/remove", pioneer), ask("/api/remove", { kind: "show", number: 135911 })]);
+  assert.deepEqual([world.list, torrentsOf(world)], [[], []]);
+});
+
+test("we don't know where it came from: don't promise the space", async (t) => {
+  const { ask, world } = await startAll(t);
+  here(world, { byHand: true });
+  world.network.torrent_content_remove_option = "MoveToTrash"; // that's only for what qBittorrent deletes
+  assert.match((await ask("/api/remove", nosferatu)).answer.words, /^Nosferatu is gone. Radarr doesn't know where it came from/);
+  const other = await startAll(t, { without: "qbittorrent" });
+  here(other.world);
+  assert.match((await other.ask("/api/remove", nosferatu)).answer.words, /I don't know your qBittorrent/);
+});
+
+test("there's a recycle bin: then you don't have the space back yet", async (t) => {
+  const { ask, world } = await startAll(t);
+  here(world);
+  world.setup.radarr.bin = "C:\\bin";
+  assert.match((await ask("/api/remove", nosferatu)).answer.words, /It's in Radarr's recycle bin now, so you get the 8 GB back when/);
+  here(world);
+  world.setup.radarr.bin = "";
+  world.thrownOut = [];
+  world.network.torrent_content_remove_option = "MoveToTrash";
+  assert.match((await ask("/api/remove", nosferatu)).answer.words, /your PC's Recycle Bin/);
+});
+
+test("two clicks, or something that isn't there", async (t) => {
+  const { ask, world } = await startAll(t);
+  here(world);
+  const both = await Promise.all([ask("/api/remove", nosferatu), ask("/api/remove", nosferatu)]);
+  assert.deepEqual(both.map((one) => one.number).sort(), [200, 400]);
+  here(world);
+  for (const odd of [{}, { kind: "toString", number: 1 }, { kind: "film" }, { kind: "film", number: "653" }]) {
+    assert.equal((await ask("/api/remove", odd)).number, 400, JSON.stringify(odd));
+  }
+  assert.equal(world.list.length, 1);
+});
+
+test("it isn't here yet: then there's no size to talk about", async (t) => {
+  const { ask, world } = await startAll(t);
+  put(world, film(world, "Nosferatu"), { wanted: true });
+  assert.equal((await ask("/api/remove", nosferatu)).answer.words, "Nosferatu is gone.");
+});
+
+test("you want a show back that you threw away: Sonarr gets a push once it's in, and only once", async (t) => {
+  const { ask, world, apps } = await startAll(t);
+  const stack = Object.fromEntries(apps.map((app) => [app.type, { ...app, key: "pretend-key" }]));
+  put(world, show(world, "Pioneer One"), { wanted: true, seasons: [1], stage: "here", pack: "BACK" });
+  await ask("/api/remove", pioneer);
+  await bringBack(stack);
+  assert.equal(world.scanned, undefined, "it's gone, so there's nothing to look at");
+  world.others = [{ hash: "back", state: "downloading", progress: 0.4, content_path: "C:\\data\\downloads\\P" }];
+  await bringBack(stack);
+  assert.equal(world.scanned, undefined, "not in yet");
+  world.others[0].progress = 1;
+  await bringBack(stack);
+  assert.deepEqual([world.scanned.path, world.scanned.downloadClientId], ["C:\\data\\downloads\\P", "BACK"]);
+  delete world.scanned;
+  await bringBack(stack);
+  assert.equal(world.scanned, undefined);
+});

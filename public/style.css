@@ -228,6 +228,15 @@ code { padding: 2px 6px; border: 1px solid var(--line); font: inherit; }
 #about dd { margin: 4px 0 0; color: var(--soft); }
 #fine .lights { margin-top: 14px; }
 
+/* Library: only covers, and a window for the one you click */
+.top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px 18px; }
+.top select { min-height: 46px; margin-left: auto; padding: 8px 12px; border: 1px solid var(--edge); background: var(--panel); color: var(--text); font: inherit; cursor: pointer; }
+#covers { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 18px; }
+#covers button { display: grid; place-items: center; width: 100%; padding: 0; background: var(--panel); color: var(--soft); }
+#covers button:hover { border-color: var(--lamp); }
+#covers button:not(:has(img))::after { content: attr(data-title); padding: 12px; }
+#library #notes:empty { position: absolute; } /* no notes? Then no gap either */
+
 /* VPN: why you need one, how it is now, and a button for each one you can pick */
 #vpn { max-width: 760px; }
 #cards:empty { display: none; }
@@ -259,6 +268,7 @@ fieldset, legend { padding: 0 0 8px; border: 0; }
   h2 { font-size: 28px; }
   #box { height: 54px; padding: 0 16px; font-size: 20px; }
   #results { grid-template-columns: repeat(auto-fill, minmax(min(160px, 45%), 1fr)); gap: 20px 14px; }
+  #covers { grid-template-columns: repeat(auto-fill, minmax(min(100px, 30%), 1fr)); gap: 12px; }
   #asked li { grid-template-columns: 52px 1fr; gap: 10px 18px; padding: 12px; align-items: start; }
   #asked .poster { grid-row: span 2; }
   .side { grid-column: 2; flex-wrap: wrap; }

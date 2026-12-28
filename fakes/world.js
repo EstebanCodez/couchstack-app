@@ -43,6 +43,9 @@ export function makeWorld() {
       oneFilm(653, "Nosferatu", 1922, 94, "nosferatu"),
       oneFilm(10331, "Night of the Living Dead", 1968, 96, "living"),
       oneFilm(19, "Metropolis", 1927, 148, null), // some films have no poster, in real life too
+      oneFilm(961, "The General", 1926, 79, "general"),
+      oneFilm(3085, "His Girl Friday", 1940, 92, "friday"),
+      oneFilm(4808, "Charade", 1963, 113, "charade"),
     ],
     // For shows, episodes says how many there are in each season.
     shows: [
@@ -54,6 +57,9 @@ export function makeWorld() {
     freeSpace: 200 * 1024 ** 3,
     freeIn: {}, // for one folder, when it isn't the same everywhere
     otherNames: [], // when qBittorrent lives in a box: what its folders are called on your PC
+    others: [], // downloads in qBittorrent that Radarr and Sonarr know nothing about
+    stopped: [], // and the ones that you stopped, or threw out
+    thrownOut: [],
     vpn: true,
     vpnAddresses: ["10.2.0.2"],
     cards: [card("Wi-Fi", "wireless_32768", "192.168.1.20"), card("Ethernet", "ethernet_32769", "192.168.1.21"), card("Loopback Pseudo-Interface 1", "loopback_0", "127.0.0.1")],
@@ -88,7 +94,7 @@ export const show = (world, title) => world.shows.find((one) => one.title === ti
 export function put(world, item, extra = {}) {
   const asked = {
     ...item,
-    id: world.list.length + 1,
+    id: Math.max(0, ...world.list.map((one) => one.id)) + 1,
     wanted: false,
     stage: "looking",
     percent: 0,

@@ -108,7 +108,7 @@ test("a phone can't do anything else", async (t) => {
   for (const path of ["/api/phones", "/api/newer", "/api/update", "/api/keys", "/api/fresh", "/api/vpn", "/setup.html", "/checkup.html", "/fresh.html", "/vpn.html", "/phones.js", "/server.js"]) {
     assert.equal((await phone.ask(path)).number, 404, path);
   }
-  for (const what of ["phones/add", "phones/remove", "phones/answer", "find", "connect", "checkup", "fix", "look", "notice", "update", "fresh", "vpn"]) {
+  for (const what of ["phones/add", "phones/remove", "phones/answer", "find", "connect", "checkup", "fix", "look", "remove", "notice", "update", "fresh", "vpn"]) {
     assert.equal((await phone.ask(`/api/${what}`, {})).number, 404, what);
   }
 });

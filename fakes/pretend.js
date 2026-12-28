@@ -19,6 +19,8 @@ export function pretend({ port, name, world, key, answers }) {
     if (mood === "rubbish") return send(200, "<html>oops</html>", "text/html");
     if (mood === "starting") return send(503, "<html>Loading</html>", "text/html"); // like Jellyfin, when your PC has only now started
 
+    // In a test you can let one question go wrong, like "DELETE /api/v3/movie/1".
+    if (world.trips === `${req.method} ${pathname}`) return send(500, '{ "message": "Oops" }');
     const answer = answers[`${req.method} ${pathname}`] ?? answers[`${req.method} ${pathname.replace(/\/\d+$/, "/:id")}`];
     if (!answer) return send(404, "");
     const hasKey = mood !== "newkey" && Object.values(req.headers).some((one) => [key].flat().includes(one));

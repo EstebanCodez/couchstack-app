@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 300">
+  <rect width="200" height="300" fill="#e9b04a"/><circle cx="150" cy="78" r="34" fill="#f7dfa0"/><path d="M0 214l60-40 50 26 90-46v146H0z" fill="#a8542c"/>
+  <g fill="#2b1a17"><path d="M22 176h92v34H22zM114 158h46v52h-46zM108 148h58v12h-58zM38 146h16v32H38zM32 138h28v10H32zM74 160h14v18H74zM10 210h156v10H10z"/><circle cx="42" cy="224" r="16"/><circle cx="82" cy="224" r="16"/><circle cx="136" cy="222" r="20"/></g>
+  <g fill="#e9b04a"><circle cx="42" cy="224" r="6"/><circle cx="82" cy="224" r="6"/><circle cx="136" cy="222" r="8"/></g><path d="M46 134q-6-22 14-30t10-30q26 10 14 32t-24 28z" fill="#fff4d8"/>
+  <path d="M0 244h200v56H0z" fill="#2b1a17"/><text x="100" y="282" text-anchor="middle" fill="#f7dfa0" font-family="Georgia, serif" font-weight="700" font-size="26">THE GENERAL</text>
+</svg>

@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Library</title>
+  <meta name="theme-color" content="#070a0c">
+  <link rel="icon" href="icon.svg">
+  <script src="theme.js"></script>
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="library.js"></script>
+</head>
+<body>
+  <header>
+    <h1>couchstack</h1>
+    <nav hidden>
+      <a href="index.html">Search</a>
+      <a href="library.html" aria-current="page">Library</a>
+      <a href="setup.html">Apps</a>
+      <a href="vpn.html">VPN</a>
+      <a href="checkup.html">Setup</a>
+      <a href="phones.html">Phones</a>
+      <a href="about.html">About</a>
+      <a id="newer" target="_blank" rel="noopener" hidden></a>
+      <button id="update" aria-live="polite" hidden></button>
+    </nav>
+    <button id="theme"></button>
+  </header>
+
+  <main id="library">
+    <div class="top">
+      <h2>Library</h2>
+      <p id="total" class="soft"></p>
+      <select id="sort" aria-label="Which one goes first" hidden>
+        <option value="new">Newest first</option>
+        <option value="big">Biggest first</option>
+        <option value="title">A to Z</option>
+      </select>
+    </div>
+    <p id="message" role="status" tabindex="-1">One moment...</p>
+    <div id="notes" role="status"></div>
+    <ul id="covers"></ul>
+  </main>
+
+  <dialog id="one" aria-labelledby="one-title">
+    <h2 id="one-title"></h2>
+    <p id="facts"></p>
+    <p id="more"></p>
+    <p class="problem" role="alert" hidden></p>
+    <div id="look" class="buttons">
+      <a class="button" target="_blank" rel="noopener">Watch in Jellyfin</a>
+      <button id="remove" class="quiet">Remove</button>
+      <button class="close quiet">Close</button>
+    </div>
+    <div id="sure" class="buttons" hidden>
+      <button id="yes">Delete it</button>
+      <button id="no" class="quiet" aria-describedby="more">Keep it</button>
+    </div>
+  </dialog>
+
+  <template id="cover">
+    <li><button class="poster"><img alt="" loading="lazy"></button></li>
+  </template>
+</body>
+</html>

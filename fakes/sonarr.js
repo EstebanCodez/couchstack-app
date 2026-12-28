@@ -1,6 +1,7 @@
 // A pretend Sonarr. Like the pretend Radarr, with seasons and episodes.
 import { find, posters, pretend } from "./pretend.js";
 import { frontDoor, linkScreen, otherScreens } from "./settings.js";
+import { filesOf, shelf } from "./shelf.js";
 import { isShow, lookAgain, put, queueLine, searches, soon } from "./world.js";
 
 // It gets its newest version. For that it stops, and then it starts again.
@@ -53,7 +54,7 @@ export function start({ port, world }) {
       seriesType: show.type ?? "standard", // "daily" for a show with a new one every day
       images: posters(show),
       id: show.id,
-      path: `${show.folder}\\${show.title}`,
+      path: `${show.folder ?? world.setup.sonarr.folders[0]}\\${show.title}`,
       rootFolderPath: show.folder ?? world.setup.sonarr.folders[0],
       qualityProfileId: show.profile ?? 4,
       monitored: show.wanted,
@@ -65,6 +66,7 @@ export function start({ port, world }) {
         totalEpisodeCount: all("totalEpisodeCount"),
         episodeCount: all("episodeCount"),
         episodeFileCount: all("episodeFileCount"),
+        sizeOnDisk: show.id ? filesOf(show).reduce((sum, file) => sum + file.size, 0) : 0,
       },
     };
   };
@@ -84,6 +86,7 @@ export function start({ port, world }) {
       ...linkScreen(world, "sonarr", "/api/v3/downloadclient", ["QBittorrent"]),
       ...linkScreen(world, "sonarr", "/api/v3/notification", ["MediaBrowser"]),
       ...otherScreens(world, "sonarr"),
+      ...shelf(world, "sonarr"),
       "POST /api/v3/series": ({ body }) => {
         const show = world.shows.find((one) => one.number === body.tvdbId);
         // The real one switches every season on, unless you say "none".
@@ -118,9 +121,9 @@ export function start({ port, world }) {
         if (isMore && show.stage === "here") Object.assign(show, { stage: "looking", percent: 0, have: before });
         return [202, describe(show)];
       },
-      "DELETE /api/v3/series/:id": ({ id }) => {
-        world.list = world.list.filter((item) => item.id !== id);
-        return [200, {}];
+      "PUT /api/v3/series/editor": ({ body }) => {
+        for (const show of mine()) if (body.seriesIds.includes(show.id)) show.wanted = body.monitored;
+        return [202, []];
       },
       // One by one: is it on, is it here, and when did it come out? For some old seasons nobody wrote that down.
       "GET /api/v3/episode": ({ params }) => {
@@ -149,6 +152,7 @@ export function start({ port, world }) {
         const show = mine().find((one) => one.id === body.seriesId);
         if (show) lookAgain(show);
         if (body.name === "ApplicationUpdate") update(world);
+        if (body.name === "DownloadedEpisodesScan") world.scanned = body;
         return [201, { id: 1, name: body.name }];
       },
       "GET /api/v3/queue/details": () => [

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 300">
+  <rect width="200" height="300" fill="#f2e6d3"/><path d="M0 0h200v104H0z" fill="#c8372d"/>
+  <g fill="#f2e6d3" font-family="Georgia, serif" font-weight="700"><text x="16" y="42" font-size="26">HIS GIRL</text><text x="14" y="86" font-size="44">FRIDAY</text></g>
+  <g fill="#1d2530"><path d="M58 176q42-26 84 0l10 30H48z"/><rect x="34" y="158" width="44" height="18" rx="9"/><rect x="122" y="158" width="44" height="18" rx="9"/><path d="M42 150q58-34 116 0v10H42z"/><path d="M40 206h120v34H40z"/></g>
+  <circle cx="100" cy="206" r="21" fill="#f2e6d3"/><circle cx="100" cy="206" r="8" fill="#c8372d"/><path d="M160 232q26 6 14 24t-60 12-84 14" stroke="#1d2530" stroke-width="5" fill="none"/>
+</svg>

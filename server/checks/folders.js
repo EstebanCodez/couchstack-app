@@ -132,12 +132,12 @@ export function nearlyFull(app, folder, all) {
     open: canCleanUp ? { name: "Storage", address: "ms-settings:storagesense" } : undefined, // that's Windows' own name for that page
     steps: [
       ...(canCleanUp ? cleanUp : []),
-      `${canCleanUp ? "Not enough? " : ""}In Radarr or Sonarr, delete something you've seen. Tick the box that deletes the files too.`,
-      "Is it still in qBittorrent? Delete it there too, with its files. The room only comes back when both are gone.",
+      `${canCleanUp ? "Not enough? " : ""}Open Library, at the top of this page, and pick Biggest first. Click something you've seen, and then Remove.`,
     ],
     more: {
-      title: "Don't want to do that last step every time?",
+      title: "Do you delete things in Radarr and Sonarr yourself?",
       steps: [
+        "Then the download in qBittorrent stays, and you don't get the room back. qBittorrent can stop sharing after a week, so they clean up there too.",
         "In qBittorrent, open Tools > Options > BitTorrent.",
         'Under Seeding Limits, tick "When total seeding time reaches", and fill in 10080 minutes. That\'s a week.',
         "Below that, pick Stop torrent, and click OK. From then on, Radarr and Sonarr clean up there. Your library keeps its films.",

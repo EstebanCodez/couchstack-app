@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 300">
+  <rect width="200" height="300" fill="#16405b"/><path d="M0 0h100v150H0zM100 150h100v150H100z" fill="#e6567a"/>
+  <path d="M40 128q60-34 120 0 6 44-28 48-22 2-32-22-10 24-32 22-34-4-28-48z" fill="#fbe9c6"/><ellipse cx="72" cy="146" rx="15" ry="9" fill="#16405b"/><ellipse cx="128" cy="146" rx="15" ry="9" fill="#e6567a"/>
+  <text x="100" y="250" text-anchor="middle" fill="#fbe9c6" font-family="'Arial Black', Arial, sans-serif" font-weight="900" font-size="32">CHARADE</text>
+</svg>

@@ -6,6 +6,7 @@ import { watchFolders } from "./folderwatch.js";
 import { makeFresh } from "./fresh.js";
 import { refuse } from "./guard.js";
 import { lookNow } from "./jellyfin.js";
+import { bringBack, lookInside, readLibrary, remove } from "./library.js";
 import { watchReleases } from "./newer.js";
 import { makePhoneDoor } from "./phone.js";
 import { lookAgain, pickVpn, readVpn } from "./qbittorrent.js";
@@ -23,6 +24,7 @@ const files = [
   "index.html", "setup.html", "checkup.html", "phones.html", "style.css", "icon.svg", "icon.png", "couchstack.webmanifest",
   "page.js", "ask.js", "search.js", "seasons.js", "asked.js", "newer.js", "setup.js", "checkup.js", "phones.js",
   "fresh.html", "fresh.js", "vpn.html", "vpn.js", "about.html", "theme.js",
+  "library.html", "library.js", "menu.js",
 ];
 
 // port is the number of its door. apps, getSecret, save, phones and savePhones come from settings.js.
@@ -44,6 +46,7 @@ export function start({
   if (stack.gluetun) stack.box = watchBox(stack, engine);
   // Once a minute, also when nobody has the page open. No qBittorrent, or one in a box? Then this does nothing.
   setInterval(() => lookAgain(stack).catch(() => {}), 60_000).unref();
+  setInterval(() => bringBack(stack).catch(() => {}), 60_000).unref();
   const saveAndFill = async (app) => {
     await save(app);
     fill();
@@ -65,6 +68,8 @@ export function start({
     "GET /api/status": ({ req }) => readStatus(stack, req.headers.host),
     "POST /api/add": ({ body }) => inTurn(`${body.kind} ${body.number}`, () =>
       body.kind === "show" ? addShow(stack.sonarr, body.number, body.seasons) : addFilm(stack.radarr, body.number)),
+    "GET /api/library": ({ req }) => readLibrary(stack, req.headers.host),
+    "GET /api/library/item": ({ params }) => lookInside(stack, params.get("kind"), Number(params.get("number"))),
   };
   const forPhones = makePhoneDoor({ jobs: remote, phones, save: savePhones, ...phoneDoor });
 
@@ -76,6 +81,7 @@ export function start({
     ...forPhones.jobs,
     "POST /api/look": ({ body }) =>
       body.kind === "show" ? lookForShow(stack.sonarr, body.number) : lookForFilm(stack.radarr, body.number),
+    "POST /api/remove": ({ body }) => inTurn(`${body.kind} ${body.number}`, () => inTurn("remove", () => remove(stack, body.kind, body.number))), // two films can share one download
     "POST /api/notice": () => lookNow(stack.jellyfin),
     "POST /api/find": () => findApps(stack, saveAndFill, pc),
     "POST /api/connect": ({ body }) => connectApp(body, saveAndFill),

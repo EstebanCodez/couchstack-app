@@ -1,6 +1,7 @@
 // A pretend Radarr. It knows seven films and downloads nothing.
 import { find, posters, pretend } from "./pretend.js";
 import { frontDoor, linkScreen, otherScreens } from "./settings.js";
+import { filesOf, shelf } from "./shelf.js";
 import { isShow, lookAgain, put, queueLine, searches } from "./world.js";
 
 export function start({ port, world }) {
@@ -14,7 +15,7 @@ export function start({ port, world }) {
     runtime: film.minutes,
     images: posters(film),
     id: film.id,
-    path: `${film.folder}\\${film.title} (${film.year})`,
+    path: film.path ?? `${film.folder ?? world.setup.radarr.folders[0]}\\${film.title} (${film.year})`,
     rootFolderPath: film.folder ?? world.setup.radarr.folders[0],
     qualityProfileId: film.profile ?? 4,
     monitored: film.wanted,
@@ -23,7 +24,7 @@ export function start({ port, world }) {
     isAvailable: !film.undated || film.from === "announced", // no date? Then it waits forever, unless you say otherwise
     added: film.asked,
     lastSearchTime: film.looked,
-    movieFile: film.stage === "here" ? { dateAdded: film.came ?? film.asked } : undefined,
+    movieFile: film.id && filesOf(film)[0],
   });
 
   return pretend({
@@ -41,6 +42,7 @@ export function start({ port, world }) {
       ...linkScreen(world, "radarr", "/api/v3/downloadclient", ["QBittorrent"]),
       ...linkScreen(world, "radarr", "/api/v3/notification", ["MediaBrowser"]),
       ...otherScreens(world, "radarr"),
+      ...shelf(world, "radarr"),
       "POST /api/v3/movie": async ({ body }) => {
         const isThere = () => mine().some((film) => film.number === body.tmdbId);
         if (isThere()) return [400, [{ errorMessage: "This movie has already been added" }]];

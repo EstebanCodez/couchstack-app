@@ -1,6 +1,7 @@
 // A pretend Prowlarr, qBittorrent and Jellyfin. Your page asks them very little, so they're small.
 import { open, pretend } from "./pretend.js";
 import { frontDoor, linkScreen } from "./settings.js";
+import { seeds, torrentsOf } from "./shelf.js";
 import { cardsOf, download, isShow } from "./world.js";
 
 export function startProwlarr({ port, world }) {
@@ -56,10 +57,14 @@ export function startQbittorrent({ port, world }) {
         200,
         cardsOf(world).find((card) => card.value === params.get("iface"))?.addresses ?? [],
       ],
-      "GET /api/v2/torrents/info": () => [
+      "GET /api/v2/torrents/info": ({ params }) => [
         200,
-        world.list.filter((item) => item.stage === "downloading").map((item) => download(world, item)),
+        [
+          ...world.list.filter((item) => item.stage === "downloading").map((item) => download(world, item)),
+          ...(params.get("filter") === "downloading" ? [] : torrentsOf(world)),
+        ],
       ],
+      ...seeds(world),
     },
   });
 }
@@ -125,6 +130,7 @@ export function startJellyfin({ port, world }) {
       "POST /Library/Refresh": () => {
         for (const item of world.list) item.unseen = false;
         mine().skipped = [];
+        world.refreshed = true;
         return [204];
       },
       // One library has one folder in here. In a test it can have more: then it's a list in the list.

@@ -129,3 +129,11 @@ function say(number, word) {
   const rounded = Math.round(number);
   return `${rounded} ${word}${rounded === 1 ? "" : "s"}`;
 }
+
+// "8 GB" or "740 MB". These are the numbers that Windows shows too.
+export function inBytes(bytes) {
+  const GB = bytes / 1024 ** 3;
+  if (GB >= 10) return `${Math.round(GB)} GB`;
+  if (GB >= 0.9995) return `${Number(GB.toFixed(1))} GB`;
+  return `${Math.max(1, Math.round(GB * 1024))} MB`;
+}
