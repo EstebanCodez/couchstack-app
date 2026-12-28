@@ -1,0 +1,47 @@
+# The VPN box: qBittorrent with no way out except through the VPN.
+# Start it from this folder: docker compose --env-file "$HOME\.couchstack\secrets.env" up -d
+name: couchstack-vpn
+
+services:
+  gluetun:
+    image: qmcgaw/gluetun:v3.41.3
+    container_name: gluetun
+    cap_add:
+      - NET_ADMIN # it builds the pipe and the firewall
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    ports:
+      - "127.0.0.1:8081:8081" # qBittorrent's page, opened on Gluetun
+      - "127.0.0.1:8000:8000" # where your app talks to Gluetun
+    volumes:
+      - ${VPN_CONF:?put VPN_CONF in secrets.env}:/gluetun/wireguard/wg0.conf:ro
+    environment:
+      VPN_SERVICE_PROVIDER: custom # my own WireGuard file
+      VPN_TYPE: wireguard
+      HTTP_CONTROL_SERVER_AUTH_DEFAULT_ROLE: '{"auth":"apikey","apikey":"${GLUETUN_KEY:?put GLUETUN_KEY in secrets.env}"}'
+      VPN_PORT_FORWARDING: "on"
+      VPN_PORT_FORWARDING_PROVIDER: protonvpn
+      VPN_PORT_FORWARDING_UP_COMMAND: >-
+        /bin/sh -c 'wget -O- --retry-connrefused --post-data "json={\"listen_port\":{{PORT}},\"current_network_interface\":\"{{VPN_INTERFACE}}\",\"random_port\":false,\"upnp\":false}" http://127.0.0.1:8081/api/v2/app/setPreferences 2>&1'
+      VPN_PORT_FORWARDING_DOWN_COMMAND: >-
+        /bin/sh -c 'wget -O- --tries=2 --post-data "json={\"listen_port\":0,\"current_network_interface\":\"lo\"}" http://127.0.0.1:8081/api/v2/app/setPreferences 2>&1'
+    restart: unless-stopped
+
+  qbittorrent:
+    image: lscr.io/linuxserver/qbittorrent:5.3.1
+    container_name: qbittorrent
+    network_mode: "service:gluetun" # this is the lock. It lives in Gluetun's network and has none of its own
+    environment:
+      PUID: "1000"
+      PGID: "1000"
+      TZ: "Etc/UTC"
+      WEBUI_PORT: "8081"
+    volumes:
+      - qbittorrent:/config
+      - 'C:\data\downloads:/data/downloads' # it never sees your library
+    depends_on:
+      gluetun: { condition: service_healthy, restart: true }
+    restart: unless-stopped
+
+volumes:
+  qbittorrent:

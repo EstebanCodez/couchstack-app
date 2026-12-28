@@ -1,0 +1,395 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { startAll } from "../fakes/all.js";
+import { film, minutesAgo, put, show } from "../fakes/world.js";
+
+const GB = 1024 ** 3;
+
+const nosferatu = (world, extra) => put(world, film(world, "Nosferatu"), { wanted: true, ...extra });
+const lights = (answer) => Object.fromEntries(answer.lights.map((light) => [light.name, light.state]));
+
+test("everything fine: six green lights and nothing to complain about", async (t) => {
+  const { ask } = await startAll(t);
+  const { answer } = await ask("/api/status");
+  assert.deepEqual(lights(answer), {
+    Radarr: "on", Sonarr: "on", Prowlarr: "on", qBittorrent: "on", Jellyfin: "on", "VPN on": "on",
+  });
+  assert.deepEqual(answer.notes, []);
+});
+
+test("one film, from asked to ready", async (t) => {
+  const { ask, world } = await startAll(t);
+  const item = nosferatu(world, {});
+  const words = async () => (await ask("/api/status")).answer.asked[0].words;
+
+  world.justStarted = minutesAgo(0.3);
+  assert.equal(await words(), "Looking for it now.");
+  item.looked = minutesAgo(20);
+  // Radarr doesn't know its downloads yet. "Look again" could bring in a second copy, so there's no button either.
+  Object.assign(item, { stage: "downloading", percent: 40 });
+  assert.equal(await words(), "Radarr started a moment ago. Give it a minute.");
+  assert.equal((await ask("/api/status")).answer.asked[0].state, "waiting");
+  world.justStarted = undefined;
+  item.stage = undefined;
+  assert.equal(await words(), "No good copy right now. It keeps looking by itself.");
+  Object.assign(item, { stage: "downloading", percent: 40 });
+  assert.equal(await words(), "Downloading, 40%. About 6 minutes left.");
+  Object.assign(item, { stage: "moving", percent: 100 });
+  assert.equal(await words(), "Moving to your library.");
+  item.stage = "here";
+  assert.equal(await words(), "Ready.");
+});
+
+test("you pressed Force Start in qBittorrent, and nobody sends anything: then it isn't downloading", async (t) => {
+  const { ask, world } = await startAll(t);
+  const item = nosferatu(world, { stage: "downloading", percent: 40, forced: true });
+  const words = async () => (await ask("/api/status")).answer.asked[0].words;
+  assert.equal(await words(), "Downloading, 40%. About 6 minutes left.");
+  item.dead = true; // the real one goes on calling it forcedDL
+  assert.match(await words(), /^Nobody has sent a piece of this for 3 days/);
+});
+
+test("ready means a link to its page in Jellyfin", async (t) => {
+  const { ask, home, world } = await startAll(t);
+  nosferatu(world, { stage: "here" });
+  const { answer } = await ask("/api/status");
+  assert.match(answer.asked[0].link, /^http:\/\/127\.0\.0\.1:\d+\/web\/#\/details\?id=page-of-653$/);
+  // A phone calls this PC by another name. Then the link has that name too, or it goes nowhere.
+  const other = await (await fetch(`${home.replace("127.0.0.1", "localhost")}/api/status`)).json();
+  assert.match(other.asked[0].link, /^http:\/\/localhost:/);
+});
+
+test("Jellyfin hasn't noticed it: say so, and offer to tell it", async (t) => {
+  const { ask, world } = await startAll(t);
+  nosferatu(world, { stage: "here", unseen: true });
+  const [item] = (await ask("/api/status")).answer.asked;
+  assert.equal(item.words, "It's here, but Jellyfin hasn't noticed it yet.");
+  assert.equal(item.state, "unseen");
+  await ask("/api/notice", {});
+  assert.equal((await ask("/api/status")).answer.asked[0].state, "ready");
+});
+
+test("Jellyfin has it, and doesn't know its number: the name of the folder is enough", async (t) => {
+  const { ask, world } = await startAll(t);
+  nosferatu(world, { stage: "here", noNumber: true });
+  put(world, show(world, "Pioneer One"), { wanted: true, seasons: [1], stage: "here", noNumber: true });
+  const { answer } = await ask("/api/status");
+  assert.deepEqual(answer.asked.map((item) => item.words), ["Ready.", "Ready."]);
+  for (const item of answer.asked) assert.match(item.link, new RegExp(`page-of-${item.number}$`));
+});
+
+test("a film that's in a collection in Jellyfin is still ready, with a link to its own page", async (t) => {
+  const { ask, world } = await startAll(t);
+  nosferatu(world, { stage: "here", inCollection: true });
+  const [item] = (await ask("/api/status")).answer.asked;
+  assert.equal(item.words, "Ready.");
+  assert.match(item.link, /page-of-653$/);
+});
+
+test("it came in hours ago, and Jellyfin doesn't show it: maybe you deleted it", async (t) => {
+  const { ask, world } = await startAll(t);
+  nosferatu(world, { stage: "here", unseen: true, came: minutesAgo(180) });
+  const [item] = (await ask("/api/status")).answer.asked;
+  assert.match(item.words, /^Radarr has it, but Jellyfin doesn't show it\. .* Did you delete it yourself\? Then delete it in Radarr too/);
+  assert.equal(item.state, "unseen");
+});
+
+test("Jellyfin got a new key: it's ready, there's no link, and a note says why", async (t) => {
+  const { ask, world } = await startAll(t);
+  nosferatu(world, { stage: "here" });
+  world.moods.jellyfin = "newkey";
+  const { answer } = await ask("/api/status");
+  assert.equal(answer.asked[0].words, "Ready.");
+  assert.equal(answer.asked[0].link, undefined);
+  assert.match(answer.notes[0].words, /Jellyfin says the key is wrong/);
+});
+
+test("a show says which seasons, and how far they are", async (t) => {
+  const { ask, world } = await startAll(t);
+  put(world, show(world, "Pioneer One"), { wanted: true, seasons: [1], stage: "downloading", percent: 50 });
+  const { answer } = await ask("/api/status");
+  assert.equal(answer.asked[0].title, "Pioneer One, season 1");
+  assert.equal(answer.asked[0].percent, 50);
+
+  const beyond = show(world, "One Step Beyond");
+  beyond.episodes = Array(30).fill(22);
+  const mine = put(world, beyond, { wanted: true, seasons: beyond.episodes.map((_, i) => i + 1) });
+  const title = async () => (await ask("/api/status")).answer.asked.find((one) => one.title.startsWith("One")).title;
+  assert.equal(await title(), "One Step Beyond, seasons 1 to 30");
+  mine.seasons = [1, 2, 30]; // not in a row
+  assert.equal(await title(), "One Step Beyond, seasons 1, 2, and 30");
+  mine.seasons = [1, 2];
+  assert.equal(await title(), "One Step Beyond, seasons 1 and 2");
+});
+
+test("a show that's half here, one that isn't out yet, and one nobody is looking for", async (t) => {
+  const { ask, world } = await startAll(t);
+  const pioneer = put(world, show(world, "Pioneer One"), { wanted: true, seasons: [1], stage: "downloading", percent: 50, have: 2 });
+  const words = async () => (await ask("/api/status")).answer.asked[0].words;
+  assert.match(await words(), /^2 of 6 episodes are here\. Downloading, 50%/);
+  Object.assign(pioneer, { wanted: false, stage: "looking", have: 0, seasons: [] });
+  assert.equal(await words(), "On the list, but Sonarr isn't looking for it.");
+  assert.equal((await ask("/api/status")).answer.asked[0].title, "Pioneer One");
+
+  show(world, "One Step Beyond").episodes.push(0); // a season without any episodes yet
+  world.list = [];
+  put(world, show(world, "One Step Beyond"), { wanted: true, seasons: [4] });
+  assert.equal(await words(), "Not out yet. It starts looking by itself.");
+});
+
+test("you have season 1, and pick season 2 that isn't out yet: it's on the list again, and says so", async (t) => {
+  const { ask, world } = await startAll(t);
+  show(world, "Pioneer One").episodes.push(0);
+  put(world, show(world, "Pioneer One"), { wanted: true, seasons: [1], stage: "here", asked: minutesAgo(aMonth) });
+  put(world, film(world, "Metropolis"), { wanted: true, asked: minutesAgo(5) });
+  assert.equal((await ask("/api/status")).answer.asked.length, 1);
+
+  await ask("/api/add", { kind: "show", number: 170551, seasons: [2] });
+  const [item] = (await ask("/api/status")).answer.asked;
+  assert.equal(item.title, "Pioneer One, seasons 1 and 2");
+  assert.equal(item.words, "Everything that's out is here. The rest comes by itself.");
+  assert.equal(item.state, "ready");
+});
+
+test("a season you switched off again doesn't count, even when its files are still here", async (t) => {
+  const { ask, world } = await startAll(t);
+  put(world, show(world, "One Step Beyond"), { wanted: true, seasons: [2], kept: [1], looked: minutesAgo(20) });
+  const words = async () => (await ask("/api/status")).answer.asked[0].words;
+  assert.equal(await words(), "No good copy right now. It keeps looking by itself.");
+  world.list[0].have = 5;
+  assert.match(await words(), /^5 of 37 episodes are here\. /);
+});
+
+test("you watched an old show and threw it away: nobody is looking for it, and it isn't 'not out yet'", async (t) => {
+  const { ask, world } = await startAll(t);
+  put(world, show(world, "One Step Beyond"), { wanted: true, seasons: [1], thrownAway: [1] });
+  assert.equal((await ask("/api/status")).answer.asked[0].words, "On the list, but Sonarr isn't looking for it.");
+
+  // The same numbers, for another reason: Sonarr has no dates for these episodes. It does look for those.
+  Object.assign(world.list[0], { thrownAway: [], undated: [1], looked: minutesAgo(20) });
+  const read = async () => (await ask("/api/status")).answer.asked[0];
+  assert.equal((await read()).words, "No good copy right now. It keeps looking by itself.");
+  assert.equal((await read()).looked, "Looked 20 minutes ago");
+
+  // It counts one as soon as it's here. So with 1 of the 22, its numbers look like you have them all.
+  world.list[0].have = 1;
+  assert.match((await read()).words, /^1 of 22 episodes are here\. /);
+  Object.assign(world.list[0], { seasons: [1, 2], undated: [2], have: 22 }); // all of season 1, and nothing of season 2
+  assert.match((await read()).words, /^22 of 59 episodes are here\. /);
+  world.list[0].stage = "here";
+  assert.equal((await read()).words, "Ready.");
+
+  // Only one or two of the 22 have a date, and one is here. The rest counts too.
+  for (const dated of [1, 2]) {
+    Object.assign(world.list[0], { seasons: [1], undated: undefined, dated, have: 1, stage: "looking" });
+    assert.match((await read()).words, /^1 of 22 episodes are here\. /, `${dated} with a date`);
+  }
+});
+
+test("no season switched on: then the whole show counts", async (t) => {
+  const { ask, world } = await startAll(t);
+  const pioneer = put(world, show(world, "Pioneer One"), { wanted: true, seasons: [], kept: [1], stage: "here", asked: minutesAgo(5) });
+  const words = async () => (await ask("/api/status")).answer.asked[0].words;
+  assert.equal(await words(), "Ready.");
+  Object.assign(pioneer, { kept: [], loose: 3, stage: "looking", looked: minutesAgo(20) }); // only three episodes are switched on
+  assert.equal(await words(), "No good copy right now. It keeps looking by itself.");
+});
+
+test("it only says that the rest comes by itself when there is a rest", async (t) => {
+  const { ask, world } = await startAll(t);
+  const pioneer = put(world, show(world, "Pioneer One"), { wanted: true, seasons: [1], stage: "here", asked: minutesAgo(5), fewer: 2 });
+  const words = async () => (await ask("/api/status")).answer.asked[0].words;
+  assert.equal(await words(), "Ready."); // you switched two old ones off
+  pioneer.next = minutesAgo(-3 * 1440); // the next one comes in three days
+  assert.equal(await words(), "Everything that's out is here. The rest comes by itself.");
+  pioneer.wanted = false; // you switched the whole show off in Sonarr, so it doesn't
+  assert.equal(await words(), "Ready.");
+});
+
+test("an episode came in five minutes ago, and one last week: the newest one counts", async (t) => {
+  const { ask, world } = await startAll(t);
+  nosferatu(world, { stage: "here", asked: minutesAgo(aMonth), came: minutesAgo(2 * 1440) });
+  put(world, show(world, "Pioneer One"), { wanted: true, seasons: [1], stage: "here", asked: minutesAgo(aMonth), came: [minutesAgo(7 * 1440), minutesAgo(5)] });
+  assert.deepEqual((await ask("/api/status")).answer.asked.map((one) => one.title), ["Pioneer One, season 1", "Nosferatu"]);
+});
+
+test("what happened last is at the top, and that can be: it came in", async (t) => {
+  const { ask, world } = await startAll(t);
+  const old = nosferatu(world, { asked: minutesAgo(aMonth) });
+  put(world, film(world, "Metropolis"), { wanted: true, asked: minutesAgo(5) });
+  const first = async () => (await ask("/api/status")).answer.asked[0].title;
+  assert.equal(await first(), "Metropolis");
+  Object.assign(old, { stage: "downloading", percent: 40, found: minutesAgo(3) }); // it kept looking, and found one
+  assert.equal(await first(), "Nosferatu");
+  world.list[1].looked = minutesAgo(2);
+  assert.equal(await first(), "Metropolis");
+  Object.assign(old, { stage: "here", came: minutesAgo(1) });
+  assert.equal(await first(), "Nosferatu");
+});
+
+test("what you asked for last is at the top", async (t) => {
+  const { ask, world } = await startAll(t);
+  nosferatu(world, { asked: minutesAgo(30) });
+  put(world, film(world, "Metropolis"), { wanted: true, asked: minutesAgo(5) });
+  put(world, show(world, "Pioneer One"), { wanted: true, seasons: [1], asked: minutesAgo(60) });
+  const titles = async () => (await ask("/api/status")).answer.asked.map((one) => one.title);
+  assert.deepEqual(await titles(), ["Metropolis", "Nosferatu", "Pioneer One, season 1"]);
+  await ask("/api/look", { kind: "show", number: 170551 });
+  assert.deepEqual(await titles(), ["Pioneer One, season 1", "Metropolis", "Nosferatu"]);
+  await ask("/api/look", { kind: "film", number: 653 });
+  assert.deepEqual(await titles(), ["Nosferatu", "Pioneer One, season 1", "Metropolis"]);
+
+  // The old film and its remake: then the year says which is which.
+  put(world, { ...film(world, "Nosferatu"), number: 426063, year: 2024 }, { wanted: true, asked: minutesAgo(0) });
+  assert.deepEqual((await titles()).filter((one) => one.startsWith("Nosferatu")).sort(), ["Nosferatu (1922)", "Nosferatu (2024)"]);
+
+  for (let i = 0; i < 20; i++) nosferatu(world);
+  const { asked, more } = (await ask("/api/status")).answer;
+  assert.deepEqual([asked.length, more], [20, world.list.length - 20]); // the page says how many more there are
+});
+
+test("VPN off: the light, the note and the film all say so", async (t) => {
+  const { ask, world } = await startAll(t);
+  nosferatu(world, { stage: "downloading", percent: 40 });
+  world.vpn = false;
+  const { answer } = await ask("/api/status");
+  assert.equal(lights(answer)["VPN off"], "off");
+  assert.equal(answer.notes[0].title, "Downloads are paused");
+  assert.equal(answer.asked[0].words, "Paused at 40%. It waits for the VPN.");
+});
+
+test("the VPN is off, but it left its card behind: then it has no real address", async (t) => {
+  const { ask, world } = await startAll(t);
+  world.vpnAddresses = ["fe80::7", "169.254.7.7"];
+  const { answer } = await ask("/api/status");
+  assert.equal(lights(answer)["VPN off"], "off");
+  assert.equal(answer.notes[0].title, "Downloads are paused");
+});
+
+test("tied to Wi-Fi: that's not a VPN, so the light isn't green", async (t) => {
+  const { ask, world } = await startAll(t);
+  world.network.current_network_interface = "wireless_32768";
+  const { answer } = await ask("/api/status");
+  assert.equal(lights(answer)["VPN not set"], "off");
+  assert.match(answer.notes[0].title, /uses Wi-Fi/);
+});
+
+test("qBittorrent closed: the VPN light is never green on a guess", async (t) => {
+  const { ask, world } = await startAll(t);
+  world.moods.qbittorrent = "closed";
+  nosferatu(world, {});
+  const { answer } = await ask("/api/status");
+  assert.equal(lights(answer)["VPN, can't tell"], "unknown");
+  assert.equal(lights(answer).qBittorrent, "off");
+  assert.deepEqual(answer.notes.map((note) => note.title), ["qBittorrent doesn't answer"], "once is enough");
+  assert.match(answer.notes[0].words, /^Until it does, nothing downloads\. Open it on your PC\./); // it has a window
+  assert.match(answer.asked[0].words, /can't reach qBittorrent/);
+});
+
+test("Radarr closed: red light, what to do, and your shows are still there", async (t) => {
+  const { ask, world } = await startAll(t);
+  put(world, show(world, "Pioneer One"), { wanted: true, seasons: [1] });
+  world.moods.radarr = "closed";
+  const { answer } = await ask("/api/status");
+  assert.equal(lights(answer).Radarr, "off");
+  assert.equal(answer.notes[0].title, "Radarr doesn't answer");
+  assert.match(answer.notes[0].words, /^Until it does, you can't add films\. .* Restart your PC/); // and this one hasn't
+  assert.equal(answer.asked.length, 1);
+});
+
+test("open, but with a new key: green lights, and notes that say so", async (t) => {
+  const { ask } = await startAll(t, { key: "an-old-key" });
+  const { answer } = await ask("/api/status");
+  assert.equal(lights(answer).Radarr, "on");
+  assert.equal(lights(answer)["VPN, can't tell"], "unknown");
+  assert.deepEqual(answer.notes.map((note) => note.title), [
+    "I can't ask qBittorrent about your VPN",
+    "I can't get your list from Radarr",
+    "I can't get your list from Sonarr",
+  ]);
+  for (const note of answer.notes) assert.match(note.words, /the key is wrong/);
+});
+
+const aMonth = 60 * 24 * 30;
+
+test("what came in long ago is off the list", async (t) => {
+  const { ask, world } = await startAll(t);
+  nosferatu(world, { stage: "here", asked: minutesAgo(aMonth) });
+  put(world, show(world, "Pioneer One"), { wanted: true, seasons: [1], stage: "here", asked: minutesAgo(aMonth) });
+  assert.equal((await ask("/api/status")).answer.asked.length, 0);
+});
+
+test("asked for long ago, and it came in only now: that's on the list", async (t) => {
+  const { ask, world } = await startAll(t);
+  const now = { stage: "here", asked: minutesAgo(aMonth), came: minutesAgo(5) };
+  nosferatu(world, now);
+  put(world, show(world, "Pioneer One"), { wanted: true, seasons: [1], ...now });
+  assert.deepEqual((await ask("/api/status")).answer.asked.map((item) => item.words), ["Ready.", "Ready."]);
+});
+
+test("a show you added a second ago has no numbers yet. The others are still there", async (t) => {
+  const { ask, world } = await startAll(t);
+  put(world, show(world, "Pioneer One"), { wanted: true, seasons: [1], isBrandNew: true });
+  put(world, show(world, "One Step Beyond"), { wanted: true, seasons: [1] });
+  const { answer } = await ask("/api/status");
+  assert.equal(answer.asked.length, 2);
+  assert.deepEqual(answer.notes, []);
+});
+
+test("Look again asks for a new search, and switches a forgotten film on", async (t) => {
+  const { ask, world } = await startAll(t);
+  const item = nosferatu(world, { wanted: false, looked: minutesAgo(500) });
+  assert.match((await ask("/api/status")).answer.asked[0].words, /isn't looking for it/);
+  await ask("/api/look", { kind: "film", number: 653 });
+  assert.equal(item.wanted, true);
+  assert.equal((await ask("/api/status")).answer.asked[0].words, "Looking for it now.");
+
+  // It's switched on in Radarr, but it's old and has no date. Then Radarr never looks, so it needs the button too.
+  Object.assign(item, { undated: true, from: "released", looked: minutesAgo(500) });
+  assert.match((await ask("/api/status")).answer.asked[0].words, /isn't looking for it/);
+  await ask("/api/look", { kind: "film", number: 653 });
+  assert.equal((await ask("/api/status")).answer.asked[0].words, "Looking for it now.");
+});
+
+test("Look again works for a show too, and it says when it looked last", async (t) => {
+  const { ask, world } = await startAll(t);
+  put(world, show(world, "One Step Beyond"), { wanted: true, seasons: [1], looked: minutesAgo(1) });
+  put(world, show(world, "Pioneer One"), { wanted: true, seasons: [1], looked: minutesAgo(180) });
+  const pioneer = async () => (await ask("/api/status")).answer.asked.find((one) => one.number === 170551);
+  assert.equal((await pioneer()).looked, "Looked 3 hours ago");
+  await ask("/api/look", { kind: "show", number: 170551 });
+  assert.equal((await pioneer()).words, "Looking for it now.");
+  assert.equal((await ask("/api/look", { kind: "show", number: 1 })).answer.error, "That show isn't on your list.");
+  assert.equal((await ask("/api/look", { kind: "film", number: 1 })).answer.error, "That film isn't on your list.");
+});
+
+test("Look again can bring in a whole film, so it needs room for that too", async (t) => {
+  const { ask, world } = await startAll(t);
+  const film = nosferatu(world, { wanted: false, looked: minutesAgo(20) });
+  const beyond = put(world, show(world, "One Step Beyond"), { wanted: true, seasons: [2], have: 35, looked: minutesAgo(20) });
+  const look = async (kind, number) => (await ask("/api/look", { kind, number })).answer.error;
+  world.freeSpace = 1 * GB;
+  assert.match(await look("film", 653), /nearly full: 1 GB left.* this film can take 4 GB/);
+  assert.match(await look("show", 76479), /nearly full: 1 GB left.* these episodes can take 3 GB/); // it has 35 of the 37, so only two have to come
+  Object.assign(beyond, { have: 0, undated: [2] }); // Sonarr doesn't count these, and it does look for them
+  assert.match(await look("show", 76479), /these episodes can take 38 GB/);
+  film.minutes = 0; // nobody knows how long it is
+  assert.match(await look("film", 653), /this film can take 5 GB/);
+  assert.deepEqual([film.times, beyond.times, film.wanted], [undefined, undefined, false], "nobody started looking");
+  put(world, show(world, "Pioneer One"), { wanted: true, seasons: [1], have: 6 }); // all of it is here
+  assert.equal(await look("show", 170551), undefined);
+
+  world.freeSpace = 500 * GB;
+  assert.equal(await look("film", 653), undefined);
+  assert.equal(await look("show", 76479), undefined);
+  assert.deepEqual([film.times, beyond.times], [1, 1]);
+});
+
+test("a slow app doesn't break when you stop waiting for it", async (t) => {
+  const { world } = await startAll(t);
+  const ping = (patience) => fetch(`${world.addresses.prowlarr}/ping`, { signal: AbortSignal.timeout(patience) });
+  world.moods.prowlarr = "slow";
+  await assert.rejects(ping(50));
+  world.moods.prowlarr = "ok";
+  assert.equal((await ping(2000)).status, 200);
+});

@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Your VPN</title>
+  <link rel="icon" href="icon.svg">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="vpn.js"></script>
+</head>
+<body>
+  <header>
+    <h1>couchstack</h1>
+    <nav>
+      <a href="index.html">Find a film</a>
+      <a href="setup.html">My apps</a>
+      <a href="vpn.html" aria-current="page">Your VPN</a>
+      <a href="checkup.html">Check my setup</a>
+      <a href="phones.html">Phones</a>
+      <a href="about.html">About</a>
+      <a id="newer" target="_blank" rel="noopener" hidden></a>
+      <button id="update" aria-live="polite" hidden></button>
+    </nav>
+  </header>
+
+  <main>
+    <h2>Your VPN</h2>
+    <p>Other downloaders can see the internet address of your home. With a VPN they see another one. Pick yours here, and qBittorrent only downloads through that one. When it's off, your downloads wait.</p>
+    <p>Turn your VPN on first. Then pick it here.</p>
+    <div id="cards" class="buttons"></div>
+    <div id="notes" role="status" tabindex="-1">
+      <p id="message"></p>
+      <ul class="lights"><li hidden></li></ul>
+      <p class="note" hidden></p>
+    </div>
+    <div class="buttons">
+      <a id="next" class="button" href="checkup.html" hidden>Check my setup</a>
+      <button id="again" class="quiet">Look again</button>
+    </div>
+    <details>
+      <summary>Is your VPN on, but not here?</summary>
+      <p>Some VPNs look the same to me as your own internet. Put VPN in its name, and I can tell. You do this once.</p>
+      <ol>
+        <li>In qBittorrent, click File, then Exit.</li>
+        <li>Turn your VPN off, the way you always do that.</li>
+        <li>Press the Windows key and R together, type ncpa.cpl, and press Enter. You see everything that this PC can connect with.</li>
+        <li>Find the one of your VPN. It often has the name of the company. Not sure which one it is? Then stop here, and don't rename your Wi-Fi or Ethernet.</li>
+        <li>Right-click it, click Rename, put VPN in the name, and press Enter.</li>
+        <li>Turn your VPN on, and open qBittorrent. Then come back here, and press Look again.</li>
+      </ol>
+    </details>
+    <p class="soft">Does your VPN's own program have a kill switch? That stops your internet when the VPN drops. Turn it on too, as a second lock.</p>
+    <p class="soft">Search and everything else works without a VPN too. You can always come back here, from My apps.</p>
+  </main>
+</body>
+</html>

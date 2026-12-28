@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 300">
+  <rect width="200" height="300" fill="#7d1c2a"/>
+  <g fill="#64141f"><path d="M0 0h26q10 150-6 300H0z"/><path d="M200 0h-26q-10 150 6 300h20z"/><path d="M44 0h14q6 90-4 176h-8z" opacity=".6"/><path d="M156 0h-14q-6 90 4 176h8z" opacity=".6"/></g>
+  <path d="M58 80q42-26 84 0 6 24-2 48-18 4-26 18-6 14-10 34-4 16-14 20-26-22-32-62-4-34 0-58z" fill="#f6efe2"/>
+  <path d="M68 106q14-14 28 2-8 12-16 12t-12-14z" fill="#2a0a10"/><path d="M106 108q14-16 28-2-4 14-12 14t-16-12z" fill="#2a0a10"/>
+  <path d="M101 116q4 14-2 26" stroke="#cbbfae" stroke-width="3" fill="none"/>
+  <g fill="#f6efe2" font-family="Georgia, serif" text-anchor="middle"><text x="100" y="232" font-size="15" letter-spacing="1">THE PHANTOM</text><text x="100" y="250" font-size="11" letter-spacing="2">OF THE</text><text x="100" y="276" font-size="27" font-weight="700" letter-spacing="2">OPERA</text></g>
+</svg>

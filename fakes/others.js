@@ -1,0 +1,169 @@
+// A pretend Prowlarr, qBittorrent and Jellyfin. Your page asks them very little, so they're small.
+import { open, pretend } from "./pretend.js";
+import { frontDoor, linkScreen } from "./settings.js";
+import { cardsOf, download, isShow } from "./world.js";
+
+export function startProwlarr({ port, world }) {
+  return pretend({
+    port,
+    name: "prowlarr",
+    world,
+    key: "pretend-key",
+    answers: {
+      ...frontDoor(world, "prowlarr", "/api/v1"),
+      ...linkScreen(world, "prowlarr", "/api/v1/applications", ["Radarr", "Sonarr"]),
+      "POST /api/v1/command": ({ body }) => {
+        if (body.name === "ApplicationIndexerSync") {
+          for (const app of ["radarr", "sonarr"]) world.setup[app].sites = world.setup.prowlarr.sites;
+        }
+        return [201, { id: 1, name: body.name }];
+      },
+    },
+  });
+}
+
+export function startQbittorrent({ port, world }) {
+  const mine = () => world.setup.qbittorrent;
+  const cookie = "QBT_SID_28080=pretend-cookie"; // you get it for a name and a password, and it works like a key
+  return pretend({
+    port,
+    name: "qbittorrent",
+    world,
+    key: ["Bearer pretend-key", cookie],
+    answers: {
+      "POST /api/v2/auth/login": open(({ body }) =>
+        isYou(mine(), body.username, body.password) ? [204, undefined, { "Set-Cookie": `${cookie}; HttpOnly; path=/` }] : mine().isOld ? [200, "Fails."] : [401]),
+      "POST /api/v2/app/rotateAPIKey": () => {
+        if (mine().isOld) return [404]; // before 5.2 it had no keys
+        mine().keys++; // in the real one, a new key kills the old one
+        return [200, { apiKey: "pretend-key" }];
+      },
+      "GET /api/v2/app/version": () => [200, "v5.3.1"],
+      "GET /api/v2/app/buildInfo": () => [200, { libtorrent: "2.1.3.0" }],
+      "GET /api/v2/app/preferences": () => [200, { ...world.network, web_ui_api_key: mine().keys ? "pretend-key" : "" }],
+      "POST /api/v2/app/setPreferences": ({ body }) => {
+        const { web_ui_username: name, web_ui_password: password, ...rest } = JSON.parse(body.json);
+        if (name) mine().who = { name, password };
+        // Another card? Then it looks for that one. With the one it has already, it does nothing.
+        const { current_network_interface: old } = world.network;
+        Object.assign(world.network, rest);
+        if (world.network.current_network_interface !== old) world.isDeaf = false;
+        return [200];
+      },
+      "GET /api/v2/transfer/info": () => [200, { connection_status: world.isDeaf ? "disconnected" : "connected", dl_info_speed: 0 }],
+      "GET /api/v2/app/networkInterfaceList": () => [200, cardsOf(world).map(({ name, value }) => ({ name, value }))],
+      "GET /api/v2/app/networkInterfaceAddressList": ({ params }) => [
+        200,
+        cardsOf(world).find((card) => card.value === params.get("iface"))?.addresses ?? [],
+      ],
+      "GET /api/v2/torrents/info": () => [
+        200,
+        world.list.filter((item) => item.stage === "downloading").map((item) => download(world, item)),
+      ],
+    },
+  });
+}
+
+// Jellyfin's first screens. Anybody can fill them in, once. As long as they're there, it tells everybody about itself too.
+function firstScreens(world) {
+  const mine = () => world.setup.jellyfin;
+  const isNew = () => Boolean(mine().isNew);
+  const info = () => [200, { ProductName: "Jellyfin Server", StartupWizardCompleted: !isNew() }];
+  return {
+    "GET /System/Info/Public": open(info),
+    "GET /System/Info": open(info, isNew),
+    "POST /Startup/Configuration": open(() => [204], isNew),
+    "GET /Startup/User": open(() => {
+      mine().who ??= { name: "root", password: "" }; // asking for it is what makes it
+      return [200, { Name: mine().who.name }];
+    }, isNew),
+    "POST /Startup/User": open(({ body }) => {
+      if (!mine().who) return [404];
+      if (mine().who.password) return [403];
+      mine().who = { name: body.Name, password: body.Password };
+      return [204];
+    }, isNew),
+    "POST /Startup/RemoteAccess": open(() => [204], isNew),
+    "POST /Startup/Complete": open(() => {
+      mine().isNew = false;
+      return [204];
+    }, isNew),
+  };
+}
+
+export function startJellyfin({ port, world }) {
+  const mine = () => world.setup.jellyfin;
+  const token = (word) => `MediaBrowser Token="${word}"`;
+  const key = [token("pretend-key")]; // signing in adds a pass to this list, and signing out takes it off again
+  return pretend({
+    port,
+    name: "jellyfin",
+    world,
+    key,
+    answers: {
+      ...firstScreens(world),
+      "POST /Users/AuthenticateByName": open(({ body: { Username, Pw } }) => {
+        if (!Username) return [400];
+        if (Username !== "kid" && !isYou(mine(), Username, Pw)) return [401];
+        const pass = Username === "kid" ? "kids-pass" : "pretend-pass"; // kid is an account that may only watch
+        key.push(token(pass));
+        if (world.moods.jellyfin === "newkey") delete world.moods.jellyfin; // you're in, so you can get at the new key
+        return [200, { AccessToken: pass }];
+      }),
+      "POST /Sessions/Logout": ({ headers }) => {
+        key.splice(key.indexOf(headers.authorization), 1);
+        return [204];
+      },
+      "GET /Auth/Keys": ({ headers }) => {
+        if (headers.authorization === token("kids-pass")) return [403];
+        return [200, { Items: mine().keys.map((name) => ({ AppName: name, AccessToken: "pretend-key" })) }];
+      },
+      "POST /Auth/Keys": ({ params }) => {
+        mine().keys.push(params.get("app"));
+        return [204];
+      },
+      "POST /Library/Refresh": () => {
+        for (const item of world.list) item.unseen = false;
+        mine().skipped = [];
+        return [204];
+      },
+      // One library has one folder in here. In a test it can have more: then it's a list in the list.
+      "GET /Library/VirtualFolders": () => [200, mine().folders.map((folder, i) => ({ Name: `Library ${i}`, Locations: [folder].flat() }))],
+      "POST /Library/VirtualFolders": ({ params }) => {
+        if (!world.onDisk.includes(params.get("paths"))) return [400];
+        mine().folders.push(params.get("paths")); // also when it's there already. Then you have it twice
+        return [204];
+      },
+      "POST /Library/VirtualFolders/Paths": ({ body: { Name, PathInfo } }) => {
+        if (!world.onDisk.includes(PathInfo.Path)) return [404];
+        const i = Number(Name.split(" ")[1]);
+        mine().folders[i] = [mine().folders[i], PathInfo.Path].flat(); // also when it's there already
+        return [204];
+      },
+      "GET /Library/PhysicalPaths": () => {
+        const { skipped } = mine();
+        const folders = mine().folders.flat();
+        // A folder inside another one never gets on this list, however often Jellyfin looks.
+        const isInside = (folder) => folders.some((other) => folder.startsWith(`${other}\\`));
+        return [200, folders.filter((folder) => !skipped.includes(folder) && !isInside(folder))];
+      },
+      "GET /Items": ({ params }) => {
+        const ready = world.list.filter((item) => item.stage === "here" && !item.unseen);
+        const Items = ready.map((item) => {
+          // The real one puts a collection in the place of the films in it, unless you ask it not to.
+          if (item.inCollection && params.get("collapseBoxSetItems") !== "false") return { Id: "a-collection", Type: "BoxSet", ProviderIds: {} };
+          return {
+            Id: `page-of-${item.number}`,
+            Type: isShow(item) ? "Series" : "Movie",
+            ProviderIds: item.noNumber ? {} : isShow(item) ? { Tvdb: String(item.number) } : { Tmdb: String(item.number) },
+            // A show is a folder. A film is a file in one.
+            Path: isShow(item) ? `/media/tv/${item.title}` : `/media/movies/${item.title} (${item.year})/the-film.mkv`,
+          };
+        });
+        return [200, { Items }];
+      },
+    },
+  });
+}
+
+const isYou = ({ who }, name, password) => name === who?.name && password === who.password;

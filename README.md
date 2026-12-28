@@ -1,1 +1,43 @@
-# couchstack-app
+# couchstack
+
+Find a film, press one button, watch it in Jellyfin. couchstack is one page on top of Radarr, Sonarr, Prowlarr, qBittorrent and Jellyfin, so you hardly ever have to open them.
+
+![Searching for a film in couchstack](website/screenshot.png)
+
+- **Find a film or a show** and press Add. You see how far the download is, and when it's ready.
+- **Check my setup** looks at the five apps and says what's wrong in plain words, often with a button that fixes it.
+- **Your VPN** shows if the downloads go through it.
+- **Phones** makes your phone the remote.
+- **Set it all up for me** gets the five apps for you when you don't have them yet.
+
+It comes with no films and no places to search. You add those yourself, so only get what you're allowed to.
+
+## Install it
+
+For Windows 11. Get [couchstack-setup.exe](https://github.com/EstebanCodez/couchstack-app/releases/latest/download/couchstack-setup.exe) and open it. Windows may show a blue box, "Windows protected your PC", because the file isn't signed. Click **More info**, then **Run anyway**. When there's a new version, a button at the top of the app gets it.
+
+Is Smart App Control on in Windows Security? Then Windows blocks the app.
+
+## Look at it without installing
+
+You need [Node](https://nodejs.org) 26. Five pretend apps start with it, so nothing here touches real ones.
+
+```powershell
+npm run pretend
+```
+
+Open http://localhost:3000 and search for `phantom`.
+
+## Work on it
+
+| Command | What it does |
+|---|---|
+| `npm install` | gets the four packages |
+| `npm test` | runs the tests |
+| `npm start` | the page in your browser, on your real apps. An Add is real here |
+| `npm run desktop` | the app in its own window |
+| `npm run setup-file` | makes the setup file, in `dist` |
+
+For a new version, change `version` in `package.json` and `package-lock.json`, and push a tag with the same number, like `v0.2.1`. GitHub makes the setup file and puts it in a draft release. Publish the draft, and the app finds it within a day.
+
+Film details and posters come from TMDB, show details from TheTVDB. This application uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB.

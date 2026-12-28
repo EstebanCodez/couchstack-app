@@ -1,0 +1,228 @@
+/* The colors. Change one here and it changes everywhere. */
+:root {
+  color-scheme: dark;
+  --back: #070a0c;
+  --panel: #0c1216;
+  --line: #34424b;
+  --edge: #5c6f7a;
+  --text: #dce5e8;
+  --soft: #a9b6bc;
+  --lamp: #5fe3c0;
+  --on-lamp: #04120e;
+  --on: var(--lamp);
+  --off: #ff8f7a;
+  --wait: #f2c14e;
+  --done: #8fd6ff;
+}
+
+/* The letters. They come from two files next to this one, so they look the same on every PC and phone */
+@font-face { font-family: "Plex Sans"; src: url("plex-sans.woff2"); font-weight: 100 700; }
+@font-face { font-family: "Plex Mono"; src: url("plex-mono.woff2"); }
+
+* { box-sizing: border-box; margin: 0; }
+[hidden] { display: none !important; }
+body {
+  max-width: 1240px;
+  margin: 0 auto;
+  padding: 0 44px 44px;
+  background: var(--back);
+  color: var(--text);
+  font: 17px/1.5 "Plex Sans", system-ui, sans-serif;
+}
+ul { padding: 0; list-style: none; }
+h2 { font-size: 34px; line-height: 1.15; font-weight: 300; letter-spacing: -0.015em; }
+h3 { font-size: 18px; line-height: 1.3; font-weight: 500; }
+h1, h2, h3, p, li { text-wrap: pretty; overflow-wrap: anywhere; } /* a word that's too long to fit, like a file name, goes on below */
+
+/* The top line. Its border is a picture of thin stripes, and it goes on past the page, to both sides of your window */
+header { display: flex; align-items: center; gap: 12px 24px; flex-wrap: wrap; margin-bottom: 34px; padding: 20px 0; border-bottom: 1px solid; border-image: repeating-linear-gradient(90deg, transparent 0 6px, rgb(95 227 192 / 0.06) 6px 7px) 0 fill / 0 / 0 100vw; }
+h1 { font-size: 22px; line-height: 1; font-weight: 300; letter-spacing: 0.14em; text-transform: uppercase; }
+
+/* The search box, and the line at the bottom */
+main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; } /* minmax(0, ...) keeps it from getting wider than a phone */
+.find { display: flex; align-items: center; background: var(--panel); border: 1px solid var(--edge); }
+.find:focus-within { border-color: var(--lamp); outline: 3px solid transparent; } /* a contrast theme in Windows gives that outline a color */
+#box { flex: 1; min-width: 0; height: 62px; padding: 0 20px; border: 0; background: none; color: inherit; font: inherit; font-size: 23px; font-weight: 300; caret-color: var(--lamp); }
+#box:focus { outline: none; }
+::placeholder { color: var(--soft); }
+#box::-webkit-search-cancel-button { opacity: 0.45; }
+footer { margin-top: 56px; padding-top: 18px; border-top: 1px solid var(--line); color: var(--soft); font-size: 14px; }
+footer a { color: inherit; }
+
+/* The posters */
+#results { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 26px 22px; }
+#results:empty { display: none; }
+#results li { display: flex; flex-direction: column; }
+#results h3 { margin: 12px 0 2px; }
+#results .facts { flex: 1; margin-bottom: 12px; color: var(--soft); font: 13px/1.5 "Plex Mono", monospace; }
+.poster { overflow: hidden; aspect-ratio: 2 / 3; border: 1px solid var(--line); background: var(--panel); }
+#results .poster:not(:has(img)) { display: grid; place-items: center; color: var(--soft); }
+#results .poster:not(:has(img))::after { content: "No poster"; }
+#results li:hover .poster { border-color: var(--lamp); }
+.poster img { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+/* What it says while you wait */
+#count { padding-right: 20px; color: var(--soft); font: 13px "Plex Mono", monospace; white-space: nowrap; }
+#message { color: var(--soft); }
+#message:empty { position: absolute; } /* it takes no room, but it's there. A screen reader skips a line that was hidden */
+
+/* Buttons */
+button, .button {
+  display: inline-block;
+  min-height: 46px;
+  padding: 10px 20px;
+  border: 1px solid transparent;
+  background: var(--lamp);
+  color: var(--on-lamp);
+  font: 500 14px/24px "Plex Mono", monospace;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+button:hover, .button:hover { background: #b4f5e3; color: #0b2a66; }
+button:disabled, [inert] button { border-color: var(--line); background: none; color: var(--soft); cursor: default; }
+.quiet { border-color: var(--edge); background: none; color: var(--text); }
+.quiet:hover:not(:disabled) { border-color: var(--lamp); background: none; color: var(--lamp); }
+:focus-visible { outline: 2px solid var(--lamp); outline-offset: 3px; }
+.problem { margin-top: 8px; color: var(--off); }
+
+/* The lights in the top line, and the red notes */
+header .lights { margin-left: auto; font: 12px/1.5 "Plex Mono", monospace; letter-spacing: 0.08em; text-transform: uppercase; }
+.lights { display: flex; flex-wrap: wrap; gap: 6px 20px; color: var(--soft); }
+.lights li { display: flex; align-items: center; gap: 8px; }
+.lights li::before { content: ""; width: 9px; height: 9px; background: var(--edge); forced-color-adjust: none; }
+.lights .on::before { background: var(--on); box-shadow: 0 0 10px 1px rgb(95 227 192 / 0.45); }
+.lights .off { color: var(--text); }
+/* Not everybody can tell red from green. So red gets a sign too. Behind the / is what a screen reader says for it */
+.lights .off::before { content: "!"; content: "!" / "Not working:"; display: grid; place-items: center; width: 17px; height: 17px; background: var(--off); color: var(--back); font: 700 13px/1 "Plex Sans", sans-serif; }
+#notes { display: grid; gap: 12px; }
+.note { padding: 16px 18px; border: 1px dashed var(--off); color: var(--soft); }
+.note h3 { color: var(--off); }
+
+/* The window where you pick seasons */
+dialog { width: min(460px, 100vw - 32px); margin: auto; padding: 26px; border: 1px solid var(--lamp); background: var(--panel); color: var(--text); }
+dialog::backdrop { background: rgb(0 0 0 / 0.75); }
+dialog p { margin: 4px 0 14px; color: var(--soft); }
+#seasons { max-height: 50vh; overflow: auto; }
+#seasons label { display: flex; align-items: center; gap: 12px; min-height: 46px; }
+#seasons input { width: 22px; height: 22px; accent-color: var(--lamp); }
+.buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 18px; }
+
+/* What you asked for */
+main > h2:not(:first-child), section h2 { color: var(--lamp); font: 13px/1.5 "Plex Mono", monospace; letter-spacing: 0.14em; text-transform: uppercase; }
+main > h2:not(:first-child) { margin-top: 22px; padding-top: 22px; border-top: 1px solid var(--line); }
+#asked li { display: grid; grid-template-columns: 52px 1fr auto; gap: 18px; align-items: center; margin-bottom: 10px; padding: 14px 18px 14px 14px; border: 1px solid var(--line); background: var(--panel); }
+#asked p { color: var(--soft); }
+#asked .ready p { color: var(--done); }
+#nothing, #rest, .soft { color: var(--soft); }
+.side { display: flex; align-items: center; gap: 16px; }
+.looked { color: var(--soft); font: 13px/1.5 "Plex Mono", monospace; }
+progress { appearance: none; width: 250px; height: 6px; border: 0; background: var(--line); forced-color-adjust: none; }
+progress::-webkit-progress-bar { background: var(--line); }
+progress::-webkit-progress-value { background: var(--lamp); }
+progress::-moz-progress-bar { background: var(--lamp); }
+.stuck progress { opacity: 0.55; }
+#asked .stuck p { color: var(--wait); }
+
+/* The other pages, in the top line */
+nav { display: flex; flex-wrap: wrap; gap: 6px 20px; }
+header a { color: var(--soft); font: 12px/1.5 "Plex Mono", monospace; letter-spacing: 0.08em; text-transform: uppercase; text-underline-offset: 5px; }
+header a:hover { color: var(--lamp); }
+#newer { color: var(--lamp); }
+nav { align-items: center; }
+#update::before { content: "\2193  " / ""; } /* an arrow. A screen reader skips it */
+nav a { padding: 6px 0; border-bottom: 2px solid transparent; text-decoration: none; }
+nav a:hover { border-color: var(--edge); }
+nav a[aria-current] { border-color: var(--lamp); color: var(--text); } /* you are here */
+nav ~ .lights { flex-basis: 100%; min-height: 18px; margin-left: 0; justify-content: start; } /* the lights get a row of their own, below the menu */
+header { align-items: baseline; }
+nav { flex: 1 1 560px; row-gap: 12px; } /* the same room on every page, with or without the update button */
+nav #update { margin: -8px 0; } /* it's higher than the links, and it may not push them down */
+html { scrollbar-gutter: stable; } /* keeps room for the scrollbar, so nothing moves when you go to a longer page */
+
+/* My apps: a line for each app. Does it need something from you? Then the steps and the boxes are below that */
+#apps > li { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-bottom: 10px; padding: 18px; border: 1px solid var(--line); background: var(--panel); }
+#apps h3 { display: flex; align-items: center; gap: 10px; }
+#apps h3::before { content: ""; width: 9px; height: 9px; background: var(--off); forced-color-adjust: none; }
+#apps .found h3::before { background: var(--on); box-shadow: 0 0 10px 1px rgb(95 227 192 / 0.45); }
+#apps .missing h3::before { background: var(--edge); }
+#apps .words { flex: 1; min-width: min(260px, 100%); }
+#apps .words p { max-width: 80ch; color: var(--soft); }
+#apps ol, #apps form, #apps form p { flex-basis: 100%; margin: 0; }
+#apps ol { display: grid; grid-template-columns: minmax(0, 80ch); gap: 6px; padding-left: 24px; }
+#apps form { display: flex; flex-wrap: wrap; align-items: end; gap: 10px 12px; }
+#apps label { flex: 1 1 220px; display: grid; gap: 4px; color: var(--soft); font-size: 16px; }
+#apps input, #away input, #allow input, #login input { min-width: 0; min-height: 46px; padding: 8px 12px; border: 1px solid var(--edge); background: var(--back); color: var(--text); font: inherit; }
+
+/* The check-up: a card for everything that's wrong */
+#problems { display: grid; gap: 14px; }
+.card { padding: 20px 22px; border: 1px solid var(--off); background: var(--panel); }
+.card .why { margin-top: 4px; color: var(--soft); }
+.card ol { display: grid; gap: 6px; margin-top: 14px; padding-left: 24px; }
+.card .says { flex: 1; min-width: min(260px, 100%); color: var(--soft); }
+.card details { margin-top: 14px; }
+section { display: grid; gap: 14px; }
+section > div { display: grid; gap: 12px; }
+#later .card { border: 1px dashed var(--wait); } /* no red around it, because nothing is broken */
+
+/* Your phones: the list, the QR codes and what you can fold open */
+#scan ol { display: grid; gap: 6px; padding-left: 24px; }
+#phones li { display: grid; grid-template-columns: 1fr auto; gap: 0 18px; align-items: center; margin-bottom: 10px; padding: 14px 18px; border: 1px solid var(--line); background: var(--panel); }
+#phones:empty { display: none; }
+#phones p { grid-row: 2; color: var(--soft); }
+#phones button { grid-row: 1 / 3; grid-column: 2; }
+#codes { display: flex; flex-wrap: wrap; gap: 28px; }
+#codes figure { display: grid; gap: 8px; width: 280px; margin: 0; }
+#codes figcaption { font-weight: 600; }
+#codes p { color: var(--soft); font-size: 15px; overflow-wrap: anywhere; }
+details { padding: 16px 18px; border: 1px solid var(--line); }
+summary { cursor: pointer; font-weight: 500; }
+summary:hover { color: var(--lamp); }
+details p, details ol { margin-top: 10px; }
+details ol { display: grid; gap: 6px; padding-left: 24px; }
+code { padding: 2px 6px; border: 1px solid var(--line); font: 0.9em "Plex Mono", monospace; }
+#away input { flex: 1; }
+#allow label { display: grid; gap: 4px; }
+
+/* About: what the five apps are, for somebody who never heard of them */
+#about > p, #about > ol { max-width: 70ch; }
+#about > p + p { margin-top: 12px; }
+#about ol { display: grid; gap: 8px; padding-left: 24px; }
+#about dl { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); gap: 12px; }
+#about dl div { padding: 16px 18px; border: 1px solid var(--line); background: var(--panel); }
+#about dt { font-weight: 500; }
+#about dd { margin: 4px 0 0; color: var(--soft); }
+#fine .lights { margin-top: 14px; }
+
+/* Your VPN: a button for each one that's on */
+#cards:empty { display: none; }
+
+/* Set it all up: a form, then a list of how far it is, and then what's left for you */
+main a:not(.button) { color: var(--lamp); }
+#fresh, #left { display: grid; gap: 22px; }
+#left .button { margin-bottom: 8px; }
+#missing { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+fieldset, legend { padding: 0 0 8px; border: 0; }
+#login label { display: grid; gap: 4px; color: var(--soft); font-size: 16px; }
+.tick { display: flex; align-items: center; gap: 12px; min-height: 46px; }
+.tick input { flex: none; width: 22px; height: 22px; accent-color: var(--lamp); }
+#steps, #steps li { display: grid; }
+#steps li { grid-template-columns: 17px 1fr; align-items: baseline; }
+#steps .busy { color: var(--text); }
+#steps .busy::before { background: var(--wait); }
+
+/* On a phone: two posters next to each other, and everything in a row goes under the title */
+@media (max-width: 700px) {
+  body { padding: 0 18px 26px; }
+  header { margin-bottom: 20px; padding: 16px 0; }
+  h2 { font-size: 28px; }
+  header .lights { width: 100%; min-height: 48px; margin-left: 0; }
+  #box { height: 54px; padding: 0 16px; font-size: 20px; }
+  #results { grid-template-columns: repeat(auto-fill, minmax(min(160px, 45%), 1fr)); gap: 20px 14px; }
+  #asked li { grid-template-columns: 52px 1fr; gap: 10px 18px; padding: 12px; align-items: start; }
+  #asked .poster { grid-row: span 2; }
+  .side { grid-column: 2; flex-wrap: wrap; }
+  progress { width: 100%; }
+}

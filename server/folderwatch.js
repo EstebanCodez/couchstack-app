@@ -1,0 +1,30 @@
+// A drive that's full or gone can't wait until somebody opens the check-up. So the main page looks too.
+import { ask } from "./apps.js";
+import { gone, nearlyFull } from "./checks/folders.js";
+
+// Gives you a function. Call it as often as you like, because it only looks once a minute.
+export function watchFolders() {
+  let notes = [];
+  let lookedAt = 0;
+  let wasGone = false;
+
+  return async function look(apps) {
+    if (Math.abs(Date.now() - lookedAt) < 60_000) return notes; // abs, because Windows can set its clock back
+    lookedAt = Date.now();
+    const found = await Promise.all(apps.map(lookAt));
+    // One note is enough, and a folder that's gone is worse than one that's nearly full.
+    const worst = [...found.flatMap((one) => one.missing), ...found.flatMap((one) => one.full)].find(Boolean);
+    // A drive that's asleep needs a moment to wake up. So when it's gone, look once more before you say it.
+    const isGone = found.some((one) => one.missing.some(Boolean));
+    if (isGone && !wasGone) lookedAt = 0;
+    else notes = worst ? [{ title: worst.wrong, words: `${worst.why} On your PC, "Check my setup" says what to do.` }] : [];
+    wasGone = isGone;
+    return notes;
+  };
+}
+
+// No answer? Then there's a note about that already.
+async function lookAt(app) {
+  const all = await ask(app, "/api/v3/rootfolder").catch(() => []);
+  return { missing: all.map((folder) => gone(app, folder)), full: all.map((folder) => nearlyFull(app, folder, all)) };
+}

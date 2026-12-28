@@ -1,0 +1,29 @@
+# Push a tag like v0.2.0, and this makes the setup file and puts it in a draft that only you can see.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-2025
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - name: Tag must match package.json
+        run: node -e "if (process.env.GITHUB_REF_NAME !== 'v' + require('./package.json').version) throw 'The tag and package.json disagree'"
+      - run: npm ci
+      - run: npm test
+      - run: npx electron-builder --win --publish never
+      - run: gh release create $env:GITHUB_REF_NAME --draft --notes "Write what changed" dist/couchstack-setup.exe dist/couchstack-setup.exe.blockmap dist/latest.yml
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

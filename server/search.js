@@ -1,0 +1,34 @@
+// One box for films and shows. Asks both apps and mixes the answers.
+import { Problem } from "./apps.js";
+import { findFilms } from "./radarr.js";
+import { findShows } from "./sonarr.js";
+
+export async function search({ radarr, sonarr }, words) {
+  if (!words) throw new Problem("Type a title first.", 400);
+  if (!radarr && !sonarr) throw new Problem("Connect Radarr or Sonarr first, under My apps.", 400);
+  const answers = await Promise.allSettled([
+    radarr ? findFilms(radarr, words) : [],
+    sonarr ? findShows(sonarr, words) : [],
+  ]);
+  const problems = answers.filter((answer) => answer.status === "rejected").map((answer) => answer.reason.message);
+  if (problems.length === answers.length) throw new Problem(problems.join(" "));
+  const found = bestFirst(answers, words);
+  // Is only one of the two connected? Then nobody looked for the other half, and an empty page has to say so.
+  if (!found.length && !problems.length && !(radarr && sonarr)) {
+    const [kind, others, app] = radarr ? ["film", "shows", "Sonarr"] : ["show", "films", "Radarr"];
+    problems.push(`No ${kind} with that name. Looking for ${others} too? Then connect ${app} on your PC, under My apps.`);
+  }
+  return { found, problems };
+}
+
+// Exactly what you typed goes on top. After that a film, a show, a film, a show.
+function bestFirst(answers, words) {
+  const place = (item, i) => (plain(item.title) === plain(words) ? -1 : i);
+  return answers
+    .flatMap((answer) => (answer.value ?? []).map((item, i) => ({ item, place: place(item, i) })))
+    .sort((a, b) => a.place - b.place)
+    .map(({ item }) => item);
+}
+
+// "The Phantom Empire!" and "phantom empire" are the same thing to a person.
+const plain = (text) => text.toLowerCase().replace(/^(the|an?) /, "").replace(/[^\p{L}\p{N}]/gu, "");

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 300">
+  <rect width="200" height="300" fill="#e9a24d"/><circle cx="150" cy="60" r="24" fill="#fff0cf"/><path d="M0 118l24-6 8-44h40l8 40 30 8 14-24h26l10 26 40 2v32H0z" fill="#b5562f"/>
+  <path d="M0 140h200v160H0z" fill="#3a1d1a"/><path d="M22 214q18-64 78-64t78 64v86H22z" fill="#176066"/>
+  <g fill="#bfeee0"><path d="M92 176h16l6 92H86z"/><path d="M58 208h14l5 60H53z"/><path d="M128 208h14l5 60h-24z"/><circle cx="100" cy="172" r="9"/></g>
+  <path d="M40 268h120v32H40z" fill="#0c3b40"/>
+  <g font-family="Georgia, serif" font-weight="700" text-anchor="middle" fill="#3a1d1a"><text x="86" y="32" font-size="16">THE PHANTOM</text></g><text x="100" y="291" font-size="24" font-family="Georgia, serif" font-weight="700" letter-spacing="3" text-anchor="middle" fill="#bfeee0">EMPIRE</text>
+</svg>

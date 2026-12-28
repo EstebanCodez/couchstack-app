@@ -1,0 +1,49 @@
+{
+  "name": "couchstack",
+  "version": "0.2.0",
+  "description": "Find a film, press one button, watch it in Jellyfin. And a check-up for the apps behind it.",
+  "author": "couchstack",
+  "repository": "github:EstebanCodez/couchstack-app",
+  "private": true,
+  "type": "module",
+  "main": "desktop/main.js",
+  "scripts": {
+    "start": "node --watch server/server.js",
+    "pretend": "node --watch fakes/start.js",
+    "wire": "node setup/wire.js",
+    "desktop": "electron .",
+    "setup-file": "electron-builder --win",
+    "test": "node --test --test-force-exit test/*.test.js"
+  },
+  "dependencies": {
+    "electron-updater": "6.8.11",
+    "qrcode": "1.5.4"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "io.github.yourname.couchstack",
+    "productName": "couchstack",
+    "files": [
+      "desktop/**",
+      "server/**",
+      "setup/basics.js",
+      "setup/jellyfin.js",
+      "setup/qbittorrent.js",
+      "public/**"
+    ],
+    "publish": "github",
+    "win": {
+      "target": "nsis",
+      "icon": "public/icon.png"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "deleteAppDataOnUninstall": false,
+      "artifactName": "couchstack-setup.${ext}"
+    }
+  }
+}

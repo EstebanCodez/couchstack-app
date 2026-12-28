@@ -1,0 +1,11 @@
+# downloaded code, comes back with npm install
+node_modules/
+
+# the setup file
+dist/
+
+# keys and passwords
+*.env*
+
+# VPN files
+*.conf

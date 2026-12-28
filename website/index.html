@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>couchstack: one search box for your movie night</title>
+  <meta name="description" content="A free Windows app that sits on top of Radarr, Sonarr, Prowlarr, qBittorrent and Jellyfin.">
+  <link rel="icon" href="icon.svg">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>couchstack</h1>
+    <a href="https://github.com/EstebanCodez/couchstack-app">The code</a>
+  </header>
+
+  <main>
+    <section class="top">
+      <h2>Find a film. Press one button. Watch it in Jellyfin.</h2>
+      <p>One page for five free apps that find, download and play films and shows: Radarr, Sonarr, Prowlarr, qBittorrent and Jellyfin. Don't have them yet? It gets all five for you, and connects them. And when something's wrong, it tells you what, in plain words.</p>
+      <a class="button" href="https://github.com/EstebanCodez/couchstack-app/releases/latest/download/couchstack-setup.exe">Install for Windows</a>
+      <p class="soft">Free, for Windows 11, about 120 MB. <a href="#warnings">Windows will warn you first. Here's what to click.</a></p>
+    </section>
+
+    <picture>
+      <source media="(max-width: 600px)" srcset="phone.png">
+      <img src="screenshot.png" alt="One search box, film posters, and a list that says which films are ready and which are still downloading">
+    </picture>
+
+    <section class="blocks">
+      <div>
+        <h3>Find it</h3>
+        <p>Films and shows in one box. Press Add, or pick the seasons you want.</p>
+      </div>
+      <div>
+        <h3>Follow it</h3>
+        <p>"Looking for it now." "Downloading, 40%." "Ready." And if it's stuck, what you can do about it.</p>
+      </div>
+      <div>
+        <h3>Check your setup</h3>
+        <p>About twenty small checks look for things that are often wrong, like downloads that skip your VPN. Many come with a button that fixes it.</p>
+      </div>
+      <div>
+        <h3>Use your phone</h3>
+        <p>Scan a code once, and your phone is the remote. Nothing to install on it.</p>
+      </div>
+    </section>
+
+    <section id="warnings">
+      <h2>What you'll see when you click Install</h2>
+      <ol>
+        <li><strong>Your browser isn't sure.</strong> In Edge, put your mouse on the file, click the three dots, then Keep. In the box after that, click the small arrow next to Delete, then Keep anyway.</li>
+        <li><strong>A blue box says "Windows protected your PC".</strong> Click More info, then Run anyway.</li>
+        <li><strong>A small progress bar, and couchstack opens.</strong> It looks for the five apps on your PC, and says what's next. Installing it never asks for your password.</li>
+      </ol>
+      <p>Windows warns you because few people have this app yet, and it isn't signed, so Windows can't check who made it. Want to look inside first? Click "The code" at the top of this page. Does Windows say "Smart App Control blocked an app"? Then it doesn't let this one in for now. Leave it on.</p>
+    </section>
+
+    <section>
+      <h2>Good to know</h2>
+      <ul>
+        <li>Do you have the five apps already? Then your qBittorrent has to be 5.2 or newer. The first time, couchstack asks for your Jellyfin name and password, so it can make itself a key there. It doesn't keep your password.</li>
+        <li>Starting with nothing? It gets them from their own makers, and Windows asks you once if that's OK. Then two things are left for you. Pick your VPN, a service you get yourself, because nothing downloads until you do. And in Prowlarr, add the sites you want to search. Without one, nothing can be found.</li>
+        <li>There are no films, no shows and no sites in it. You bring your own, and you only download what you're allowed to.</li>
+        <li>No account and no tracking. Your keys stay on your PC, in Windows' own safe.</li>
+        <li>Stuck, or did something break? <a href="https://github.com/EstebanCodez/couchstack-app/issues">Tell me here</a>. Everybody can read it, so leave out keys, passwords and names.</li>
+        <li>Don't want it anymore? Uninstall it like any other app. Your films stay, and so do the five apps. Want those gone too? They're on the same list in Windows, one by one.</li>
+      </ul>
+    </section>
+  </main>
+
+  <footer>Not made by, or connected to, Radarr, Sonarr, Prowlarr, qBittorrent or Jellyfin.</footer>
+</body>
+</html>

@@ -1,0 +1,75 @@
+// The window where you pick the seasons of a show.
+import { ask, say } from "./ask.js";
+import { refresh } from "./asked.js";
+
+const picker = document.querySelector("#picker");
+const title = picker.querySelector("h2");
+const form = picker.querySelector("form");
+const seasons = picker.querySelector("#seasons");
+const problemLine = picker.querySelector(".problem");
+const addButton = picker.querySelector("button");
+const message = document.querySelector("#message"); // the line under the search box
+let show;
+
+export async function pickSeasons(item, button) {
+  show = { ...item, button }; // a copy. Open the same show twice, and it's still two different windows
+  const mine = show;
+  title.textContent = item.title;
+  seasons.textContent = "One moment...";
+  say(problemLine, "");
+  addButton.disabled = true;
+  addButton.textContent = "Add";
+  seasons.inert = false;
+  picker.showModal();
+  try {
+    const list = await ask(`/api/seasons?show=${item.number}`);
+    if (show !== mine) return; // you closed this one and opened another
+    seasons.replaceChildren(...list.map(makeLine));
+    if (!list.length) return say(problemLine, "There are no seasons yet. Try again later.");
+    const first = seasons.querySelector("input:enabled");
+    if (!first) return say(problemLine, "You asked for all of them already."); // so there's nothing to add
+    addButton.disabled = false;
+    first.focus(); // so you can go on with the keyboard
+  } catch (problem) {
+    if (show !== mine) return;
+    seasons.replaceChildren();
+    say(problemLine, problem.message);
+  }
+}
+
+function makeLine(season) {
+  const label = document.createElement("label");
+  const tick = document.createElement("input");
+  tick.type = "checkbox";
+  tick.value = season.number;
+  tick.checked = season.asked;
+  tick.disabled = season.asked; // it's on your list already
+  label.append(tick, `Season ${season.number}${season.asked ? ", already added" : ""}`);
+  return label;
+}
+
+form.addEventListener("submit", async (event) => {
+  if (event.submitter.value === "cancel") return; // the window closes by itself
+  event.preventDefault(); // stay open until we know it worked
+  const mine = show; // that can take a while. Maybe you close this window, and open another
+  const isHere = () => picker.open && show === mine;
+  const ticks = [...seasons.querySelectorAll("input:checked:not(:disabled)")];
+  const left = seasons.querySelector("input:not(:checked)"); // is there a season you can still pick later?
+  addButton.disabled = true;
+  addButton.textContent = "Adding...";
+  seasons.inert = true; // it's asking for these now. One more tick wouldn't go along
+  say(problemLine, "");
+  try {
+    await ask("/api/add", { kind: "show", number: mine.number, seasons: ticks.map((tick) => Number(tick.value)) });
+    mine.button.textContent = left ? "Added. Pick more" : "Added"; // the list can be far below the posters
+    if (isHere()) picker.close();
+    mine.button.disabled = !left;
+    refresh();
+  } catch (problem) {
+    if (!isHere()) return (message.textContent = `${mine.title}: ${problem.message}`);
+    say(problemLine, problem.message);
+    addButton.disabled = false;
+    addButton.textContent = "Add";
+    seasons.inert = false;
+  }
+});

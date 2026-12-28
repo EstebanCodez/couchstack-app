@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Your phones</title>
+  <link rel="icon" href="icon.svg">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="phones.js"></script>
+</head>
+<body>
+  <header>
+    <h1>couchstack</h1>
+    <nav>
+      <a href="index.html">Find a film</a>
+      <a href="setup.html">My apps</a>
+      <a href="vpn.html">Your VPN</a>
+      <a href="checkup.html">Check my setup</a>
+      <a href="phones.html" aria-current="page">Phones</a>
+      <a href="about.html">About</a>
+      <a id="newer" target="_blank" rel="noopener" hidden></a>
+      <button id="update" aria-live="polite" hidden></button>
+    </nav>
+  </header>
+
+  <main>
+    <h2>Your phones</h2>
+    <p class="soft">Your phone can be the remote. It can search, add, and show you what's ready, as long as this PC is awake and couchstack is open on it. It can't touch anything else.</p>
+    <ul id="phones"></ul>
+    <div class="buttons">
+      <button id="add">Add a phone</button>
+      <p id="message" class="soft" role="status" tabindex="-1"></p>
+    </div>
+
+    <section id="scan" hidden>
+      <h2 tabindex="-1">Point your phone's camera at this</h2>
+      <div id="codes"></div>
+      <ol>
+        <li>Does Windows ask something about couchstack? That's only the first time. Click Show more, make sure that only Private networks has a tick, and click Allow. After Cancel, your phone can't get in.</li>
+        <li>Is your phone on the same Wi-Fi as this PC? Then point its camera at the code, and tap the link that shows up.</li>
+        <li>On your phone, tap Pair this phone. Then click Yes here.</li>
+      </ol>
+      <p class="soft">The code works once, for two minutes.</p>
+    </section>
+
+    <details>
+      <summary>Nothing opens on your phone?</summary>
+      <ol>
+        <li>Is it on this PC's Wi-Fi, and not on mobile data?</li>
+        <li>Is there a VPN on this PC, or on the phone? Many of them keep your home network out. Look in its settings for "Allow LAN connections" or "Local network sharing", and turn that on. LAN means your home network.</li>
+        <li>Is it an Android phone? Android 17 and newer can keep Chrome off your home network. On the phone, open Settings > Apps > Chrome > Permissions > Nearby devices, and tap Allow. Close Chrome all the way, and scan again.</li>
+        <li>Does Windows know that this is your home? Open Settings > Network &amp; internet > Properties, and pick Private network.</li>
+      </ol>
+      <p>Did you click Cancel when Windows asked? This makes it ask again:</p>
+      <ol>
+        <li>Open Windows Security, then Firewall &amp; network protection.</li>
+        <li>Click Allow an app through firewall, then Change settings.</li>
+        <li>Click couchstack.exe, then Remove, Yes and OK. The app stays on your PC. It only goes off this list.</li>
+        <li>Right-click the couchstack icon next to the clock, and click Quit. Don't see it? Click the small arrow there first.</li>
+        <li>Open couchstack again, and click Phones, then Add a phone. When Windows asks, click Show more, make sure that only Private networks has a tick, and click Allow.</li>
+      </ol>
+    </details>
+
+    <details>
+      <summary>Give it an icon on your phone</summary>
+      <p>Pair the phone first. An iPhone copies the pass into the icon at that moment, and never again.</p>
+      <p><strong>iPhone:</strong> in Safari, tap Share, then Add to Home Screen.</p>
+      <p><strong>Android:</strong> in Chrome, tap the three dots, then Install and create shortcut.</p>
+      <p>Does the icon stop working one day? Then your router probably gave this PC a new address. Add the phone again, and make a new icon. The Tailscale address below stays the same.</p>
+    </details>
+
+    <details>
+      <summary>Use it away from home</summary>
+      <p>Tailscale is a free private tunnel between your own devices. Never open a port on your router for this.</p>
+      <ol>
+        <li>Install Tailscale on this PC and on your phone. Sign in to the same account on both.</li>
+        <li>Open PowerShell and type <code>tailscale serve --bg 3001</code> in it. The first time, it may give you a link to switch on HTTPS. Open that one first.</li>
+        <li>It shows an address that ends in .ts.net. Put it here, then add your phone again. Your phone is on your list twice then. Do you lose that phone one day? Then remove both.</li>
+      </ol>
+      <form id="away" class="buttons">
+        <input name="address" placeholder="mediabox.your-tailnet.ts.net" aria-label="Your Tailscale address" autocomplete="off" spellcheck="false">
+        <button class="quiet">Save</button>
+        <p class="soft" role="status"></p>
+      </form>
+    </details>
+  </main>
+
+  <dialog id="allow" aria-labelledby="allow-title">
+    <h2 id="allow-title">Allow this phone?</h2>
+    <p>Is it yours? Then it says "Now click Yes on your PC". If it says something else, click No.</p>
+    <form method="dialog">
+      <label>Give it a name <input name="name" placeholder="Living room phone" maxlength="40" autocomplete="off"></label>
+      <div class="buttons">
+        <button value="yes">Yes</button>
+        <button value="no" class="quiet">No</button>
+      </div>
+    </form>
+  </dialog>
+
+  <template id="phone">
+    <li>
+      <h3></h3>
+      <p></p>
+      <button class="quiet">Remove</button>
+    </li>
+  </template>
+
+  <template id="code">
+    <figure>
+      <img alt="QR code" width="280" height="280">
+      <figcaption></figcaption>
+      <p></p>
+    </figure>
+  </template>
+</body>
+</html>

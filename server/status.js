@@ -1,0 +1,106 @@
+// Everything the page shows under the search box: the lights, the red notes and what you asked for.
+import { isAwake, wakeUp } from "./apps.js";
+import { findPages } from "./jellyfin.js";
+import { checkVpn, readDownloads } from "./qbittorrent.js";
+import { listFilms } from "./radarr.js";
+import { listShows } from "./sonarr.js";
+import { vpnLight } from "./vpnbox.js";
+
+const most = 20;
+const twoWeeks = 14 * 24 * 60 * 60 * 1000;
+
+// When did something last happen to it? You asked for it, it found one, or it came in.
+const lastNews = ({ asked, found, came }) => Math.max(...[asked, found, came].map((time) => new Date(time ?? 0)));
+
+export async function readStatus(stack, host) {
+  const { radarr, sonarr, qbittorrent, jellyfin } = stack;
+  const [lights, downloads] = await Promise.all([readLights(stack), qbittorrent ? readDownloads(qbittorrent) : "not connected"]);
+  const isOn = (app) => lights.find((light) => light.name === app?.name)?.state === "on";
+
+  // Only ask who's awake. One app that hangs would keep you waiting for all the others.
+  const how = { downloads, paused: lights.some((light) => light.paused) };
+  const answers = await Promise.allSettled([
+    isOn(radarr) ? listFilms(radarr, how) : [],
+    isOn(sonarr) ? listShows(sonarr, how) : [],
+  ]);
+  const asked = answers
+    .flatMap((answer) => answer.value ?? [])
+    .filter((item) => item.state !== "ready" || Date.now() - new Date(item.came ?? item.asked) < twoWeeks)
+    .sort((a, b) => lastNews(b) - lastNews(a)); // what happened last is on top
+
+  // Awake, and still no list? Nearly always the key. The app's light is green then, so say it in a note.
+  const refused = [radarr, sonarr].flatMap((app, i) => {
+    const { status, reason } = answers[i];
+    if (status !== "rejected") return [];
+    return [{ title: `I can't get your list from ${app.name}`, words: reason.message }];
+  });
+
+  const shown = asked.slice(0, most);
+  const ready = shown.filter((item) => item.state === "ready");
+  const lost = ready.length && isOn(jellyfin) ? await addLinks(ready, jellyfin, host) : [];
+  const full = await stack.folderNotes([radarr, sonarr].filter(isOn));
+
+  return {
+    lights: lights.map(({ name, state }) => ({ name, state })),
+    notes: [...lights.map((light) => light.note).filter(Boolean), ...refused, ...full, ...lost],
+    asked: shown.map((item) => ({ ...item, title: titleOf(item, shown) })),
+    more: asked.length - shown.length,
+  };
+}
+
+// The old film and its remake have the same name. Are both on the page? Then the year says which is which.
+const titleOf = ({ title, year }, shown) =>
+  year && shown.filter((one) => one.title === title).length > 1 ? `${title} (${year})` : title;
+
+// One light for each app, and one for the VPN.
+async function readLights({ list, qbittorrent, box }) {
+  // All at the same moment. One after the other, five closed apps would take ten seconds.
+  const [lights, vpn] = await Promise.all([
+    Promise.all(list.filter((app) => app.type !== "gluetun").map(lightFor)),
+    qbittorrent && !box ? checkVpn(qbittorrent) : null,
+  ]);
+  if (!box) return vpn ? [...lights, vpn] : lights;
+
+  // In a VPN box, qBittorrent isn't something you open. The VPN's own note says what's going on.
+  const tenant = lights.find((light) => light.name === qbittorrent.name);
+  delete tenant.note;
+  const seen = box.light(); // up to a minute old. So when qBittorrent doesn't answer, a green one doesn't count
+  return [...lights, tenant.state === "on" || seen.state === "off" ? seen : vpnLight({})];
+}
+
+// What you miss while it's closed.
+const without = {
+  radarr: "you can't add films",
+  sonarr: "you can't add shows",
+  prowlarr: "nothing new gets found",
+  qbittorrent: "nothing downloads",
+  jellyfin: "you can't watch",
+};
+
+async function lightFor(app) {
+  if (await isAwake(app)) return { name: app.name, state: "on" };
+  const words = `Until it does, ${without[app.type]}. ${wakeUp(app)}`;
+  return { name: app.name, state: "off", note: { title: `${app.name} doesn't answer`, words } };
+}
+
+// Gives back what went wrong, as a list of notes. No link then, but "Ready." is still true.
+async function addLinks(items, jellyfin, host) {
+  try {
+    const pages = await findPages(jellyfin, host);
+    for (const item of items) {
+      item.link = pages.get(`${item.kind} ${item.number}`) ?? pages.get(`${item.kind} ${item.folder}`);
+      if (!item.link) Object.assign(item, { words: whyNot(item), state: "unseen" });
+    }
+    return [];
+  } catch (problem) {
+    return [{ title: "I can't look in Jellyfin", words: problem.message }];
+  }
+}
+
+// Something new can take Jellyfin a while. After an hour there's something else going on.
+function whyNot({ came, kind }) {
+  const minutes = (Date.now() - new Date(came ?? 0)) / 60_000;
+  if (minutes < 60) return "It's here, but Jellyfin hasn't noticed it yet.";
+  const app = kind === "film" ? "Radarr" : "Sonarr";
+  return `${app} has it, but Jellyfin doesn't show it. On your PC, press Tell Jellyfin next to it, and give it a few minutes. Did you delete it yourself? Then delete it in ${app} too, or it can download again.`;
+}

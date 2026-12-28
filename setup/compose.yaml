@@ -1,0 +1,69 @@
+# The practice copy: five apps in containers, next to your real ones and without touching them.
+# This file belongs in C:\practice, next to .env and the data folder.
+name: practice # Docker only touches things with this name
+
+services:
+  radarr: # the other containers call it by this name
+    image: lscr.io/linuxserver/radarr:7.0.3
+    environment:
+      PUID: "1000"
+      PGID: "1000"
+      RADARR__AUTH__APIKEY: ${RADARR_KEY} # comes from .env
+      RADARR__APP__INSTANCENAME: Practice Radarr # so the script can tell it from your real one
+    volumes:
+      - radarr:/config # its settings, kept by Docker
+      - ./data:/data # C:\practice\data, which it sees as /data
+    ports:
+      - "127.0.0.1:17878:7878" # only this PC : outside : inside
+
+  sonarr:
+    image: lscr.io/linuxserver/sonarr:4.0.20
+    environment:
+      PUID: "1000"
+      PGID: "1000"
+      SONARR__AUTH__APIKEY: ${SONARR_KEY}
+      SONARR__APP__INSTANCENAME: Practice Sonarr
+    volumes:
+      - sonarr:/config
+      - ./data:/data
+    ports:
+      - "127.0.0.1:18989:8989"
+
+  prowlarr:
+    image: lscr.io/linuxserver/prowlarr:3.2.1
+    environment:
+      PUID: "1000"
+      PGID: "1000"
+      PROWLARR__AUTH__APIKEY: ${PROWLARR_KEY}
+      PROWLARR__APP__INSTANCENAME: Practice Prowlarr
+    volumes:
+      - prowlarr:/config # no /data, because it never touches a film
+    ports:
+      - "127.0.0.1:19696:9696"
+
+  qbittorrent:
+    image: lscr.io/linuxserver/qbittorrent:5.3.1
+    environment:
+      PUID: "1000"
+      PGID: "1000"
+      WEBUI_PORT: "18080"
+    volumes:
+      - qbittorrent:/config
+      - ./data:/data
+    ports:
+      - "127.0.0.1:18080:18080" # the same number inside and out, or its page won't open
+
+  jellyfin:
+    image: jellyfin/jellyfin:12.4
+    volumes:
+      - jellyfin:/config
+      - ./data:/data
+    ports:
+      - "127.0.0.1:18096:8096"
+
+volumes:
+  radarr:
+  sonarr:
+  prowlarr:
+  qbittorrent:
+  jellyfin:

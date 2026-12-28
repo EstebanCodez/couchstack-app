@@ -1,0 +1,56 @@
+/* The same colors and letters as the app. */
+:root {
+  color-scheme: dark;
+  --back: #070a0c;
+  --panel: #0c1216;
+  --line: #34424b;
+  --text: #dce5e8;
+  --soft: #a9b6bc;
+  --lamp: #5fe3c0;
+  --on-lamp: #04120e;
+  --wait: #f2c14e;
+}
+@font-face { font-family: "Plex Sans"; src: url("plex-sans.woff2"); font-weight: 100 700; }
+@font-face { font-family: "Plex Mono"; src: url("plex-mono.woff2"); }
+
+* { box-sizing: border-box; margin: 0; }
+body {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 0 28px 60px;
+  background: var(--back);
+  color: var(--text);
+  font: 18px/1.55 "Plex Sans", system-ui, sans-serif;
+}
+a { color: inherit; text-underline-offset: 4px; }
+a:hover { color: var(--lamp); }
+h1 { font-size: 22px; line-height: 1; font-weight: 300; letter-spacing: 0.14em; text-transform: uppercase; overflow-wrap: anywhere; }
+h2 { margin-bottom: 18px; color: var(--lamp); font: 13px/1.5 "Plex Mono", monospace; letter-spacing: 0.14em; text-transform: uppercase; }
+h3 { margin-bottom: 6px; font-size: 20px; font-weight: 500; }
+header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 24px; padding: 20px 0; border-bottom: 1px solid; border-image: repeating-linear-gradient(90deg, transparent 0 6px, rgb(95 227 192 / 0.06) 6px 7px) 0 fill / 0 / 0 100vw; }
+main { display: grid; gap: clamp(48px, 8vw, 76px); margin: clamp(48px, 8vw, 76px) 0; }
+.soft, footer { color: var(--soft); }
+:focus-visible { outline: 2px solid var(--lamp); outline-offset: 3px; }
+
+/* The first thing they see */
+.top, p, ol, ul { max-width: 800px; }
+.top h2 { margin-bottom: 20px; color: var(--text); font: 300 clamp(36px, 6vw, 60px)/1.06 "Plex Sans", system-ui, sans-serif; letter-spacing: -0.02em; text-transform: none; }
+.button {
+  display: inline-block;
+  margin: 28px 0 14px;
+  padding: 16px 28px;
+  background: var(--lamp);
+  color: var(--on-lamp);
+  font: 500 17px/1.4 "Plex Mono", monospace;
+  letter-spacing: 0.06em;
+  text-decoration: none;
+  text-transform: uppercase;
+}
+.button:hover { background: #b4f5e3; color: #0b2a66; }
+img { display: block; width: 100%; height: auto; border: 1px solid var(--line); }
+
+/* Blocks next to each other. When there's no room, they go below each other */
+.blocks { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 32px; }
+
+#warnings { padding: 32px; border: 1px dashed var(--wait); }
+ol, ul { display: grid; gap: 10px; margin-bottom: 14px; padding-left: 24px; }

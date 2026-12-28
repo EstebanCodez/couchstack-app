@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 300">
+  <rect width="200" height="300" fill="#15253f"/><circle cx="146" cy="62" r="30" fill="#e9e4cf"/><circle cx="136" cy="56" r="28" fill="#15253f" opacity=".18"/>
+  <path d="M0 196q60-26 110-8t90-10v122H0z" fill="#dfe6ea"/>
+  <g fill="none" stroke="#0a1120" stroke-width="5"><circle cx="74" cy="176" r="34"/><circle cx="138" cy="184" r="24"/></g>
+  <g stroke="#0a1120" stroke-width="3"><path d="M74 142v68M40 176h68M50 152l48 48M98 152l-48 48M138 160v48M114 184h48M121 167l34 34M155 167l-34 34"/></g>
+  <path d="M46 138q4-44 44-46 40 2 52 40l14 28-40 2-66-12z" fill="#0a1120"/><path d="M104 96q6-22 22-20 10 4 8 24l-12 18z" fill="#0a1120"/><path d="M126 80l24-34" stroke="#0a1120" stroke-width="3"/>
+  <g fill="#15253f" font-family="Georgia, serif" font-weight="700"><text x="16" y="256" font-size="15">The Phantom</text><text x="15" y="284" font-size="29">Carriage</text></g>
+</svg>

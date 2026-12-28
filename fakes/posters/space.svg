@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 300">
+  <rect width="200" height="300" fill="#0e3a34"/><path d="M78 92h44l54 148H24z" fill="#d9f26a" opacity=".85"/>
+  <ellipse cx="100" cy="84" rx="66" ry="17" fill="#c9d6d2"/><path d="M66 78q6-30 34-30t34 30q-34 10-68 0z" fill="#8fb7ad"/><g fill="#0e3a34"><circle cx="62" cy="88" r="4"/><circle cx="88" cy="93" r="4"/><circle cx="114" cy="93" r="4"/><circle cx="140" cy="88" r="4"/></g>
+  <path d="M0 236q100-18 200 0v64H0z" fill="#08241f"/><g fill="#08241f"><circle cx="100" cy="186" r="9"/><path d="M88 238l4-40q8-6 16 0l4 40z"/></g>
+  <g fill="#d9f26a" font-family="'Courier New', monospace" font-weight="700" text-anchor="middle"><text x="100" y="30" font-size="25">PHANTOM</text><text x="100" y="278" font-size="21">FROM SPACE</text></g>
+</svg>

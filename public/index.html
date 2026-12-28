@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>couchstack</title>
+  <meta name="theme-color" content="#070a0c">
+  <link rel="icon" href="icon.svg">
+  <link rel="apple-touch-icon" href="icon.png">
+  <link rel="manifest" href="couchstack.webmanifest">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="page.js"></script>
+</head>
+<body>
+  <header>
+    <h1>couchstack</h1>
+    <nav hidden>
+      <a href="index.html" aria-current="page">Find a film</a>
+      <a href="setup.html">My apps</a>
+      <a href="vpn.html">Your VPN</a>
+      <a href="checkup.html">Check my setup</a>
+      <a href="phones.html">Phones</a>
+      <a href="about.html">About</a>
+      <a id="newer" target="_blank" rel="noopener" hidden></a>
+      <button id="update" aria-live="polite" hidden></button>
+    </nav>
+    <ul id="lights" class="lights"></ul>
+  </header>
+
+  <main>
+    <div class="find">
+      <input id="box" type="search" enterkeyhint="search" placeholder="Find a film or show" aria-label="Find a film or show" autocomplete="off" maxlength="200" autofocus>
+      <span id="count" role="status"></span>
+    </div>
+    <p id="message" role="status"></p>
+    <ul id="results"></ul>
+    <button id="more" class="quiet" hidden></button>
+
+    <div id="notes" role="status"></div>
+    <h2>What you asked for</h2>
+    <ul id="asked"></ul>
+    <p id="nothing" hidden>Nothing yet. Find something and press Add.</p>
+    <p id="rest" hidden></p>
+  </main>
+
+  <footer>
+    <p>Film details and posters come from TMDB, show details from <a href="https://thetvdb.com" target="_blank">TheTVDB</a>.</p>
+    <p>This application uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB.</p>
+  </footer>
+
+  <dialog id="picker" aria-labelledby="picker-title">
+    <h2 id="picker-title"></h2>
+    <p>Which seasons do you want?</p>
+    <form method="dialog">
+      <div id="seasons"></div>
+      <p class="problem" role="alert" hidden></p>
+      <div class="buttons">
+        <button value="add">Add</button>
+        <button value="cancel" class="quiet" formnovalidate>Cancel</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Templates are cookie cutters. The page doesn't show them. copy() in ask.js makes the copies, and other files fill them in. -->
+  <template id="card">
+    <li>
+      <div class="poster"><img alt="" loading="lazy"></div>
+      <h3></h3>
+      <p class="facts"></p>
+      <button aria-live="polite"></button>
+      <p class="problem" role="alert" hidden></p>
+    </li>
+  </template>
+
+  <template id="row">
+    <li tabindex="-1">
+      <div class="poster"><img alt="" loading="lazy"></div>
+      <div class="words">
+        <h3></h3>
+        <p></p>
+      </div>
+      <div class="side">
+        <progress max="100" aria-label="How far it is" hidden></progress>
+        <span class="looked" hidden></span>
+        <button class="quiet" hidden></button>
+        <a class="button" target="_blank" rel="noopener" hidden>Watch in Jellyfin</a>
+      </div>
+    </li>
+  </template>
+</body>
+</html>

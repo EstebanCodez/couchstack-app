@@ -1,0 +1,108 @@
+// The middleman. It has the keys, so the page never sees them.
+import { fix, runCheckup } from "./checkup.js";
+import { makeDoor } from "./door.js";
+import { connectApp, findApps, thisPC } from "./finder.js";
+import { watchFolders } from "./folderwatch.js";
+import { makeFresh } from "./fresh.js";
+import { refuse } from "./guard.js";
+import { lookNow } from "./jellyfin.js";
+import { watchReleases } from "./newer.js";
+import { makePhoneDoor } from "./phone.js";
+import { lookAgain, pickVpn, readVpn } from "./qbittorrent.js";
+import { addFilm, lookForFilm } from "./radarr.js";
+import { search } from "./search.js";
+import { openSettings, usualFolder } from "./settings.js";
+import { addShow, listSeasons, lookForShow } from "./sonarr.js";
+import { readStatus } from "./status.js";
+import { makeUpdate } from "./update.js";
+import { watchBox } from "./vpnbox.js";
+import { windows } from "./windows.js";
+
+const files = [
+  "plex-sans.woff2", "plex-mono.woff2", "plex-license.txt",
+  "index.html", "setup.html", "checkup.html", "phones.html", "style.css", "icon.svg", "icon.png", "couchstack.webmanifest",
+  "page.js", "ask.js", "search.js", "seasons.js", "asked.js", "newer.js", "setup.js", "checkup.js", "phones.js",
+  "fresh.html", "fresh.js", "vpn.html", "vpn.js", "about.html",
+];
+
+// port is the number of its door. apps, getSecret, save, phones and savePhones come from settings.js.
+// The rest is only for the tests, which bring pretend ones.
+export function start({
+  port, apps, getSecret, save, phones = { list: [] }, savePhones = async () => {},
+  engine, pc = { ...thisPC, ...windows }, releases, installer, phoneDoor,
+}) {
+  const stack = {};
+  // Give each app its key, and make them easy to find: stack.radarr, stack.sonarr and so on.
+  function fill() {
+    stack.list = apps.map((app) => ({ ...app, key: getSecret(app.key) }));
+    for (const app of stack.list) stack[app.type] = app;
+    if (stack.gluetun && stack.qbittorrent) stack.qbittorrent.inBox = true; // then it isn't a program that you open
+  }
+  fill();
+  stack.folderNotes = watchFolders();
+  stack.pc = pc;
+  if (stack.gluetun) stack.box = watchBox(stack, engine);
+  // Once a minute, also when nobody has the page open. No qBittorrent, or one in a box? Then this does nothing.
+  setInterval(() => lookAgain(stack).catch(() => {}), 60_000).unref();
+  const saveAndFill = async (app) => {
+    await save(app);
+    fill();
+  };
+
+  // Two people can press Add at the same moment now. For the same show, they'd undo each other.
+  // So then the second one waits until the first is done. Something else doesn't have to wait.
+  const turns = new Map();
+  const inTurn = (what, add) => {
+    const mine = Promise.resolve(turns.get(what)).catch(() => {}).then(add);
+    turns.set(what, mine);
+    return mine;
+  };
+
+  // What you can ask from the couch, on a phone too.
+  const remote = {
+    "GET /api/search": ({ params }) => search(stack, params.get("q")?.trim()),
+    "GET /api/seasons": ({ params }) => listSeasons(stack.sonarr, Number(params.get("show"))),
+    "GET /api/status": ({ req }) => readStatus(stack, req.headers.host),
+    "POST /api/add": ({ body }) => inTurn(`${body.kind} ${body.number}`, () =>
+      body.kind === "show" ? addShow(stack.sonarr, body.number, body.seasons) : addFilm(stack.radarr, body.number)),
+  };
+  const forPhones = makePhoneDoor({ jobs: remote, phones, save: savePhones, ...phoneDoor });
+
+  const { isBusy, ...fresh } = makeFresh({ stack, save: saveAndFill, pc });
+
+  // What only this PC can ask.
+  const jobs = {
+    ...remote,
+    ...forPhones.jobs,
+    "POST /api/look": ({ body }) =>
+      body.kind === "show" ? lookForShow(stack.sonarr, body.number) : lookForFilm(stack.radarr, body.number),
+    "POST /api/notice": () => lookNow(stack.jellyfin),
+    "POST /api/find": () => findApps(stack, saveAndFill, pc),
+    "POST /api/connect": ({ body }) => connectApp(body, saveAndFill),
+    "POST /api/checkup": () => runCheckup(stack),
+    "POST /api/fix": ({ body }) => fix(stack, body.id),
+    ...makeUpdate({ newer: watchReleases(releases), installer, isBusy }),
+    ...fresh,
+    "GET /api/vpn": () => readVpn(stack),
+    "POST /api/vpn": ({ body }) => pickVpn(stack, body.card),
+  };
+
+  // Don't know any apps yet? Then the first page you see is the one that looks for them.
+  const home = () => (stack.list.length ? "index.html" : "setup.html");
+  const door = makeDoor({ files, home, jobs, refuse: (req) => refuse(req, namesOf(door)) });
+  door.listen(port, "127.0.0.1"); // only this PC can knock
+  door.on("error", ({ code }) => {
+    console.error(`Door ${port} is taken (${code}). Stop couchstack in your other window with Ctrl+C. No other window? Then another program has it. Close that one, or restart your PC.`);
+    process.exit(1);
+  });
+  door.on("close", forPhones.close);
+  return door;
+}
+
+const namesOf = (door) => [`localhost:${door.address().port}`, `127.0.0.1:${door.address().port}`];
+
+// Started by hand? Then use your own settings, or the ones in the folder you name behind it.
+if (import.meta.main) {
+  const settings = await openSettings(process.argv[2] ?? usualFolder);
+  start({ port: 3000, ...settings }).on("listening", () => console.log("Open http://localhost:3000"));
+}

@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Your apps</title>
+  <link rel="icon" href="icon.svg">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="setup.js"></script>
+</head>
+<body>
+  <header>
+    <h1>couchstack</h1>
+    <nav>
+      <a href="index.html">Find a film</a>
+      <a href="setup.html" aria-current="page">My apps</a>
+      <a href="vpn.html">Your VPN</a>
+      <a href="checkup.html">Check my setup</a>
+      <a href="phones.html">Phones</a>
+      <a href="about.html">About</a>
+      <a id="newer" target="_blank" rel="noopener" hidden></a>
+      <button id="update" aria-live="polite" hidden></button>
+    </nav>
+  </header>
+
+  <main>
+    <h2>Your apps</h2>
+    <p id="message" role="status">Looking on this PC...</p>
+    <p class="soft">Never heard of these? <a href="about.html">Here's what each one does.</a></p>
+    <p id="missing" hidden>Don't have all five yet, or did it stop halfway? <a class="button" href="fresh.html">Set it all up for me</a></p>
+    <ul id="apps"></ul>
+    <div class="buttons">
+      <a id="next" class="button" href="checkup.html" hidden>Check my setup</a>
+      <button id="again" class="quiet look" hidden>Look again</button>
+    </div>
+    <details>
+      <summary>Do you want to watch on your TV?</summary>
+      <p>Get the Jellyfin app on your TV, and open it. Does it find this PC? Then you're done. If not, Windows keeps your TV out. Let it in, but only at home:</p>
+      <ol>
+        <li>Open Windows Security, then Firewall &amp; network protection.</li>
+        <li>Click Allow an app through firewall, then Change settings.</li>
+        <li>Click Allow another app, then Browse.</li>
+        <li>Pick jellyfin.exe in C:\Program Files\Jellyfin\Server, and click Add.</li>
+        <li>Behind it, tick only Private, and click OK.</li>
+        <li>Open Settings, then Network &amp; internet, then Properties, and pick Private network.</li>
+        <li>Does your TV ask for an address? On that same page is this PC's IPv4 address. Type it on your TV, with http:// in front of it and :8096 behind it.</li>
+      </ol>
+    </details>
+  </main>
+
+  <template id="app">
+    <li>
+      <div class="words">
+        <h3></h3>
+        <p></p>
+      </div>
+      <ol></ol>
+      <form>
+        <label>Its address in your browser <input name="address" autocomplete="off" spellcheck="false" required></label>
+        <label>Its key <input name="key" autocomplete="off" spellcheck="false" required></label>
+        <label>Your Jellyfin name <input name="user" autocomplete="off" spellcheck="false" required></label>
+        <label>Your Jellyfin password <input name="password" type="password" autocomplete="off"></label>
+        <button>Connect</button>
+        <p class="problem" role="alert" hidden></p>
+      </form>
+      <button class="look">Look again</button>
+      <button class="quiet other"></button>
+      <a class="button quiet" href="vpn.html" hidden>Your VPN</a>
+    </li>
+  </template>
+</body>
+</html>

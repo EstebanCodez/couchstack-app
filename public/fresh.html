@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Set it all up for me</title>
+  <link rel="icon" href="icon.svg">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="fresh.js"></script>
+</head>
+<body>
+  <header>
+    <h1>couchstack</h1>
+    <nav>
+      <a href="index.html">Find a film</a>
+      <a href="setup.html" aria-current="page">My apps</a>
+      <a href="vpn.html">Your VPN</a>
+      <a href="checkup.html">Check my setup</a>
+      <a href="phones.html">Phones</a>
+      <a href="about.html">About</a>
+      <a id="newer" target="_blank" rel="noopener" hidden></a>
+      <button id="update" aria-live="polite" hidden></button>
+    </nav>
+  </header>
+
+  <main>
+    <h2 id="title" tabindex="-1" aria-live="polite">Looking on this PC...</h2>
+    <p id="message"></p>
+
+    <form id="fresh" autocomplete="off" spellcheck="false" hidden>
+      <p>couchstack works with five free programs. This gets them from their own makers, sets them up, and connects them to each other.</p>
+      <ul>
+        <li><a href="https://radarr.video" target="_blank">Radarr</a> finds films.</li>
+        <li><a href="https://sonarr.tv" target="_blank">Sonarr</a> finds shows.</li>
+        <li><a href="https://prowlarr.com" target="_blank">Prowlarr</a> searches the sites you add to it.</li>
+        <li><a href="https://www.qbittorrent.org" target="_blank">qBittorrent</a> downloads. That goes through a VPN, a service you get yourself. There are free and paid ones.</li>
+        <li><a href="https://jellyfin.org" target="_blank">Jellyfin</a> plays it.</li>
+      </ul>
+      <fieldset id="login" class="buttons">
+        <legend><h3>Make up a name and a password. All five get the same ones.</h3></legend>
+        <label>Name <input name="name" required pattern="[A-Za-z0-9]{3,20}" title="3 to 20 letters and numbers, without spaces or accents"></label>
+        <label>Password <input name="password" required minlength="8" aria-describedby="keep"></label>
+        <p id="keep" class="soft">The password needs 8 letters or more. Write them both down, because nobody can look up the password for you later.</p>
+      </fieldset>
+      <fieldset id="drives"><legend><h3>Where do your films and shows go? Pick a drive that's always plugged in.</h3></legend></fieldset>
+      <label class="tick"><input type="checkbox" required> I know that qBittorrent also shares what it downloads with other people, and that what I share is my own responsibility. I accept the programs' own licenses too.</label>
+      <div class="buttons">
+        <button aria-describedby="asks">Set it all up</button>
+        <p id="asks">Windows asks one time if winget.exe may make changes. That's the part of Windows that gets programs, also when it says "Publisher: Unknown". Click Yes.</p>
+        <p class="soft">It takes a few minutes, and you can keep using your PC. Leave couchstack open until it's done. From then on, all five start with your PC.</p>
+      </div>
+      <p class="problem" role="alert" hidden></p>
+    </form>
+
+    <ul id="steps" class="lights"></ul>
+    <ol id="left" hidden>
+      <li><a class="button" href="vpn.html">Pick your VPN</a><br>A new qBittorrent downloads nothing until you do.</li>
+      <li><a class="button quiet" href="http://localhost:9696" target="_blank">Open Prowlarr</a><br>Go to Indexers there, click Add Indexer, and pick the sites you want to search. Without one, nothing can be found.</li>
+      <li><a class="button quiet" href="checkup.html">Check my setup</a><br>It says if anything is still wrong.</li>
+      <li>Do you want to watch on your TV? <a href="setup.html">My apps</a> says how, at the bottom.</li>
+    </ol>
+    <details id="old" hidden>
+      <summary>One of them doesn't take my name and password</summary>
+      <p>Did you have that app before today? Then it still wants the old ones. Don't know those anymore? Uninstall it, and open this page again. Does Jellyfin ask if you want to keep its data folder? Say No, or the old password stays. Then it forgets what you watched, but your films stay.</p>
+    </details>
+    <p><button id="retry" hidden>Try again</button> <a id="back" class="button quiet" href="setup.html" hidden>My apps</a></p>
+    <p id="ready" hidden><a class="button" href="setup.html">Go to My apps</a> <button id="halfway" class="quiet">It stopped halfway</button></p>
+  </main>
+</body>
+</html>

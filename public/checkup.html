@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Check my setup</title>
+  <link rel="icon" href="icon.svg">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="checkup.js"></script>
+</head>
+<body>
+  <header>
+    <h1>couchstack</h1>
+    <nav>
+      <a href="index.html">Find a film</a>
+      <a href="setup.html">My apps</a>
+      <a href="vpn.html">Your VPN</a>
+      <a href="checkup.html" aria-current="page">Check my setup</a>
+      <a href="phones.html">Phones</a>
+      <a href="about.html">About</a>
+      <a id="newer" target="_blank" rel="noopener" hidden></a>
+      <button id="update" aria-live="polite" hidden></button>
+    </nav>
+  </header>
+
+  <main>
+    <h2 id="title" tabindex="-1" aria-live="polite">Checking your setup. That can take half a minute.</h2>
+    <div id="problems"></div>
+
+    <section id="skipped" hidden>
+      <h2>Couldn't check</h2>
+      <div></div>
+    </section>
+
+    <section id="later" hidden>
+      <h2>These can wait</h2>
+      <p class="soft">These don't stop your searches or your downloads.</p>
+      <div></div>
+    </section>
+
+    <p id="calm" hidden>What you connected works, and there's nothing for you to do here.</p>
+
+    <div class="buttons">
+      <a class="button" href="/">Find a film</a>
+      <button id="again" class="quiet" hidden>Check again</button>
+    </div>
+    <details id="fine" hidden>
+      <summary></summary>
+      <ul class="lights"></ul>
+      <p class="soft">This page changes nothing by itself. It can see if qBittorrent is tied to your VPN, but it can't promise that the VPN works.</p>
+    </details>
+  </main>
+
+  <template id="problem">
+    <article class="card">
+      <h3></h3>
+      <p class="why"></p>
+      <ol hidden></ol>
+      <div class="buttons">
+        <button hidden></button>
+        <a class="button quiet" target="_blank" rel="noopener" hidden></a>
+        <p class="says" hidden></p>
+      </div>
+      <p class="problem" role="alert" hidden></p>
+      <details hidden>
+        <summary></summary>
+        <ol></ol>
+      </details>
+    </article>
+  </template>
+</body>
+</html>

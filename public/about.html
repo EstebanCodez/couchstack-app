@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>About couchstack</title>
+  <link rel="icon" href="icon.svg">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="newer.js"></script>
+</head>
+<body>
+  <header>
+    <h1>couchstack</h1>
+    <nav>
+      <a href="index.html">Find a film</a>
+      <a href="setup.html">My apps</a>
+      <a href="vpn.html">Your VPN</a>
+      <a href="checkup.html">Check my setup</a>
+      <a href="phones.html">Phones</a>
+      <a href="about.html" aria-current="page">About</a>
+      <a id="newer" target="_blank" rel="noopener" hidden></a>
+      <button id="update" aria-live="polite" hidden></button>
+    </nav>
+  </header>
+
+  <main id="about">
+    <h2>What is all this?</h2>
+    <p>Couchstack turns your own PC into something like your own Netflix. You type the name of a film or a show. A bit later it's on your PC, and you can watch it on your TV or your phone.</p>
+    <p>Behind it are five free apps that each do one job. Couchstack is the remote, so you hardly ever have to open them.</p>
+
+    <h2>What happens when you add a film</h2>
+    <ol>
+      <li>You press Add. <b>Radarr</b> writes the film on its list.</li>
+      <li>Radarr asks <b>Prowlarr</b> where to look, and picks a good copy.</li>
+      <li><b>qBittorrent</b> downloads it.</li>
+      <li>Radarr puts it with your other films, in a folder with its name.</li>
+      <li><b>Jellyfin</b> shows it with its poster. You press play.</li>
+    </ol>
+
+    <h2>Who's who</h2>
+    <dl>
+      <div><dt>Radarr</dt><dd>Looks after your films. It knows which ones you want and which ones you have.</dd></div>
+      <div><dt>Sonarr</dt><dd>Does the same for shows. When a new episode comes out in a season you picked, it gets that one too.</dd></div>
+      <div><dt>Prowlarr</dt><dd>The address book. It keeps the list of places to search, and you choose what's on it.</dd></div>
+      <div><dt>qBittorrent</dt><dd>The downloader. It gets a file in small pieces from other people who have it, and gives pieces to others too.</dd></div>
+      <div><dt>Jellyfin</dt><dd>The one you watch with. It has your films and shows, and plays them on your TV, phone or PC.</dd></div>
+      <div><dt>Your VPN</dt><dd>Not one of the five. It hides your home's internet address from the people you download from.</dd></div>
+    </dl>
+
+    <h2>Good to know</h2>
+    <p>Everything is on your own PC. So it has to be on and awake when you want to watch.</p>
+    <p>Couchstack comes with no films and no places to search. You add those yourself, so only get what you're allowed to.</p>
+
+    <div class="buttons">
+      <a class="button" href="index.html">Find a film</a>
+      <a class="button quiet" href="setup.html">My apps</a>
+    </div>
+  </main>
+</body>
+</html>

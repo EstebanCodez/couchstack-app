@@ -1,0 +1,144 @@
+// What only qBittorrent can tell: is the VPN on, and how far is each download right now?
+import { ask, Problem } from "./apps.js";
+
+// qBittorrent has no idea what a VPN is. It does know which network card it's tied to, and which cards there are right now.
+// VPN off means that one is gone. Some VPNs leave it there, and then it has no real address.
+export async function checkVpn(qbittorrent) {
+  let settings, cards, addresses;
+  try {
+    [settings, cards] = await Promise.all([
+      ask(qbittorrent, "/api/v2/app/preferences", { seconds: 4 }),
+      ask(qbittorrent, "/api/v2/app/networkInterfaceList", { seconds: 4 }),
+    ]);
+    addresses = await addressesOf(qbittorrent, settings.current_network_interface);
+  } catch (problem) {
+    const light = { name: "VPN, can't tell", state: "unknown", problem };
+    // Closed? Then its own light says so already. Anything else needs a few words, and it's nearly always the key.
+    if (problem.what === "closed") return light;
+    return { ...light, note: { title: "I can't ask qBittorrent about your VPN", words: problem.message } };
+  }
+
+  const tiedTo = settings.current_network_interface;
+  const card = cards.find((one) => one.value === tiedTo);
+  if (!tiedTo || isHome(card)) {
+    const hasVpn = cards.some((one) => !isHome(one)); // no? Then maybe you don't have one, and that's fine too
+    return {
+      name: "VPN not set",
+      state: "off",
+      note: {
+        title: tiedTo
+          ? `qBittorrent uses ${card.name}, and that doesn't look like a VPN`
+          : `Your downloads ${hasVpn ? "can go around your" : "don't go through a"} VPN`,
+        words:
+          "It works like this, but other downloaders can see the internet address of your home. " +
+          (hasVpn
+            ? "On your PC, pick your VPN under My apps > Your VPN."
+            : "A VPN hides that. Do you have one? Turn it on, and pick it on your PC, under My apps > Your VPN. Don't have one? Then you can leave this."),
+        later: !hasVpn,
+      },
+    };
+  }
+  if (tiedTo === noCard) {
+    return {
+      name: "VPN not picked yet",
+      state: "off",
+      paused: true,
+      note: { title: "Your downloads wait for your VPN", words: "On your PC, pick it under My apps > Your VPN." },
+    };
+  }
+  if (addresses.every(isMadeUp)) {
+    return {
+      name: "VPN off",
+      state: "off",
+      paused: true,
+      note: {
+        title: "Downloads are paused",
+        words:
+          "The VPN on your PC is off. Turn it on and they carry on by themselves. " +
+          "Is it on already? Then pick it again, under My apps > Your VPN.",
+      },
+    };
+  }
+  // Next to a card, qBittorrent can have one fixed address. Isn't it one of this card's? Then it still goes out there, around
+  // your VPN. Or it can't get out at all.
+  const fixed = settings.current_interface_address;
+  if (fixed && !["0.0.0.0", "::", ...addresses].includes(fixed)) {
+    return {
+      name: "VPN not set",
+      state: "off",
+      note: {
+        title: `qBittorrent uses ${fixed}, and that isn't your VPN's address`,
+        words: "On your PC, pick your VPN again, under My apps > Your VPN.",
+      },
+    };
+  }
+  return { name: "VPN on", state: "on" };
+}
+
+// A qBittorrent that we set up is tied to a card that doesn't exist. So it can't download anything until you pick your VPN.
+export const noCard = "not-picked-yet";
+
+const addressesOf = (qbittorrent, card) =>
+  ask(qbittorrent, `/api/v2/app/networkInterfaceAddressList?iface=${encodeURIComponent(card)}`, { seconds: 4 });
+
+// Windows gives a card that's connected to nothing an address like this, so it has something.
+const isMadeUp = (address) => /^(169\.254\.|fe80)/i.test(address);
+
+// These are never a VPN: your own cable, Wi-Fi and SIM card, and what Windows and other programs make. value starts with the
+// kind of card, and that's the same word in every language. Some VPNs are the same kind as your own line. Then the name tells.
+const isHome = ({ name, value } = {}) =>
+  /^(eth|en|wl|wireless|iftype24|ppp|lo|tunnel)/.test(value) ? !/vpn|tap/i.test(name) : /^tailscale/i.test(name);
+
+// The cards that can be your VPN. One without a real address is switched off, so it isn't on the list.
+async function findVpns(qbittorrent) {
+  const cards = (await ask(qbittorrent, "/api/v2/app/networkInterfaceList")).filter((card) => !isHome(card));
+  const addresses = await Promise.all(cards.map((card) => addressesOf(qbittorrent, card.value)));
+  return cards.filter((card, i) => !addresses[i].every(isMadeUp));
+}
+
+export async function readVpn({ qbittorrent, box }) {
+  if (!qbittorrent) throw new Problem("qBittorrent isn't connected yet. Do that first, under My apps.", 400);
+  if (box) throw new Problem("You have a VPN box, and that one does this already.", 400);
+  const [cards, light, settings] = await Promise.all([findVpns(qbittorrent), checkVpn(qbittorrent), ask(qbittorrent, "/api/v2/app/preferences")]);
+  return { cards, light, picked: settings.current_network_interface };
+}
+
+// From now on qBittorrent only uses this card. When it's gone, everything stops.
+// Somebody can have a fixed address in there too, like the one of an old VPN. That one would win, so it goes.
+export async function pickVpn(stack, value) {
+  const { cards } = await readVpn(stack);
+  if (!cards.some((card) => card.value === value)) throw new Problem("That one is gone. Is your VPN on? Then look again.", 400);
+  await tieTo(stack.qbittorrent, value, { current_interface_address: "" });
+  return readVpn(stack);
+}
+
+function tieTo(qbittorrent, card, more) {
+  const wanted = JSON.stringify({ current_network_interface: card, ...more });
+  return ask(qbittorrent, "/api/v2/app/setPreferences", { method: "POST", form: { json: wanted } });
+}
+
+// On Windows, qBittorrent looks for its card when it starts, and never again. After a restart, that's often before your VPN is on.
+// Then the light is green, and still nothing comes in. Take its card away and give it back, and it looks again.
+export async function lookAgain(stack) {
+  const { light, picked } = await readVpn(stack);
+  const { connection_status: line, dl_info_speed: speed } = await ask(stack.qbittorrent, "/api/v2/transfer/info");
+  if (light.state !== "on" || line !== "disconnected" || speed > 0) return;
+  for (const card of [noCard, picked]) await tieTo(stack.qbittorrent, card);
+}
+
+// Everything that isn't finished, by its id. Radarr and Sonarr know these ids too, but in capitals.
+export async function readDownloads(qbittorrent) {
+  try {
+    const going = await ask(qbittorrent, "/api/v2/torrents/info?filter=downloading", { seconds: 4 });
+    return new Map(going.map((one) => [one.hash.toUpperCase(), { ...one, state: withoutForce(one) }]));
+  } catch {
+    return null; // can't tell
+  }
+}
+
+// Did you press Force Start? From then on it says "forced", also when nobody sends anything. So look at the speed.
+function withoutForce({ state, dlspeed }) {
+  if (state === "forcedMetaDL") return "metaDL";
+  if (state === "forcedDL") return dlspeed > 0 ? "downloading" : "stalledDL";
+  return state;
+}
