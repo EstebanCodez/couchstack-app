@@ -61,13 +61,20 @@ export function torrentsOf(world) {
   for (const item of world.list) {
     if (item.stage !== "here" && !item.leftover) continue;
     const hash = idOf(item).toLowerCase();
-    if (world.thrownOut.includes(hash)) continue;
+    if (world.thrownOut.includes(hash) || (item.stage === "here" && isCleanedUp(world, item))) continue;
     const isStopped = world.stopped.includes(hash);
     const upspeed = isStopped ? 0 : Math.min((item.id % 3) * 700 * 1024, world.network.up_limit || Infinity); // some are busier than others
     const name = `${item.title.replaceAll(" ", ".")}.1080p.WEB-DL`;
     all.set(hash, { hash, name, upspeed, uploaded: (item.id % 4) * 1.3 * GB, state: isStopped ? "stoppedUP" : "stalledUP", ratio_limit: item.goal ?? -2, seeding_time_limit: -2, inactive_seeding_time_limit: -2 });
   }
   return [...all.values()];
+}
+
+// Seeding stops after 5 minutes? These have been here longer. So Radarr or Sonarr takes them out, as long as that box is on.
+function isCleanedUp({ network, setup }, item) {
+  const { links } = setup[isShow(item) ? "sonarr" : "radarr"];
+  const isOff = links.some((one) => one.implementation === "QBittorrent" && one.removeCompletedDownloads === false);
+  return network.max_seeding_time_enabled && network.max_seeding_time <= 5 && !isOff;
 }
 
 export function seeds(world) {

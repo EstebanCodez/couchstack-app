@@ -68,6 +68,7 @@
       <label for="stop">Stop seeding</label>
       <div class="pick">
         <select id="stop" aria-describedby="rule">
+          <option value="soon">After 5 minutes</option>
           <option value="day">After a day</option>
           <option value="week">After a week</option>
           <option value="twoWeeks">After two weeks</option>
@@ -78,7 +79,7 @@
         </select>
         <button id="save" class="quiet">Save</button>
       </div>
-      <p id="rule">Downloads that already reached this limit stop right away and don't start again. Your movies stay in your library. Some private sites require longer seeding, so check their rules first.</p>
+      <p id="rule">When seeding stops, Radarr or Sonarr removes the download and its files from qBittorrent. Your movies and shows stay in your library. Downloads you added to qBittorrent yourself only stop. This also counts for downloads that already reached this limit. If you use a private site, check how long it wants you to seed.</p>
       <p id="own-rules" hidden></p>
       <label class="tick"><input id="slow" type="checkbox"> Slow down while someone's watching in Jellyfin</label>
       <details id="who">

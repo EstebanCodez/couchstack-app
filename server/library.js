@@ -78,7 +78,7 @@ export async function remove(stack, kind, number) {
   const { app, words, item } = mine;
   const { qbittorrent, jellyfin } = stack;
   // First all the questions. Doesn't qBittorrent answer? Then we stop here, and nothing happened yet.
-  const [files, { hasDiary, torrents }, isItsOwn, bins] = await Promise.all([
+  const [files, { ids, torrents }, isItsOwn, bins] = await Promise.all([
     filesOf(mine), findTorrents(stack, mine), hasOwnFolder(mine), findBins(stack, app),
   ]);
   const shared = await Promise.all(torrents.map((one) => hasOthers(mine, one)));
@@ -97,7 +97,7 @@ export async function remove(stack, kind, number) {
     throw new Problem(`Only part of it got deleted. Wait a minute, and press Delete again. What went wrong: ${problem.message}`);
   }
   unfinished.delete(key);
-  if (kind === "show") for (const { hash } of going) thrownOut.add(hash);
+  if (kind === "show") for (const id of ids) if (!staying.some((one) => one.hash === id)) thrownOut.add(id);
   if (jellyfin) await lookNow(jellyfin).catch(() => {}); // or it stays on your TV for a while. It finds out by itself later
   return { words: `${item.title} is gone${howItWent()}` };
 
@@ -107,7 +107,7 @@ export async function remove(stack, kind, number) {
     if (bins.app) return `. It's in ${app.name}'s recycle bin now, so you get the ${size} back when that's emptied.`;
     if (bins.qbittorrent && going.length) return `. Its download is in your PC's Recycle Bin now, so you get the ${size} back when you empty that.`;
     if (!qbittorrent) return ". qBittorrent isn't connected. If the download is still in qBittorrent, delete it there too, or you won't get the space back.";
-    if (!hasDiary) return `. ${app.name} doesn't know which download it came from. If it's still in qBittorrent, delete it there too, or you won't get the space back.`;
+    if (!ids.size) return `. ${app.name} doesn't know which download it came from. If it's still in qBittorrent, delete it there too, or you won't get the space back.`;
     return bytes ? `, and you have ${size} back.` : "."; // nothing of it was here yet
   }
 }
@@ -175,7 +175,7 @@ async function findTorrents({ qbittorrent }, { app, words, item }) {
   const diary = await ask(app, `/api/v3/${words.history}?${words.id}=${item.id}`);
   const ids = new Set(diary.map((line) => line.downloadId?.toLowerCase()).filter(Boolean)); // not every line is about a download
   const all = qbittorrent && ids.size ? await ask(qbittorrent, "/api/v2/torrents/info") : [];
-  return { hasDiary: ids.size > 0, torrents: all.filter(({ hash }) => ids.has(hash)) };
+  return { ids, torrents: all.filter(({ hash }) => ids.has(hash)) };
 }
 
 const isRunning = ({ state }) => !/^(stopped|paused)/.test(state);

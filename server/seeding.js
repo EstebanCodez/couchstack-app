@@ -1,11 +1,12 @@
 // Sharing what you downloaded with others: when it stops, and going slow while somebody's watching.
 import { setTimeout as wait } from "node:timers/promises";
 import { ask, Problem } from "./apps.js";
+import { findLink, links } from "./links.js";
 import { inBytes } from "./words.js";
 
 const day = 24 * 60; // qBittorrent counts in minutes
 // What you can pick. Under each name is how long, or how much: 1 means you gave as much as you got.
-const stops = { never: {}, day: { time: day }, week: { time: 7 * day }, twoWeeks: { time: 14 * day }, month: { time: 30 * day }, even: { ratio: 1 } };
+const stops = { soon: { time: 5 }, never: {}, day: { time: day }, week: { time: 7 * day }, twoWeeks: { time: 14 * day }, month: { time: 30 * day }, even: { ratio: 1 } };
 const slow = 100 * 1024; // bytes a second. Nearly nothing for your line, and enough to stay polite
 
 // settings is what's in seeding.json: goSlow is your choice, and before is your own speed while we've slowed it down.
@@ -78,6 +79,7 @@ export function makeSeeding({ stack, settings, save }) {
     if (stop !== undefined) {
       if (!Object.hasOwn(stops, stop)) throw new Problem("That setting isn't available. Reload this page.", 400);
       const { time, ratio } = stops[stop];
+      if (stop !== "never") await cleanUpAfter(stack);
       await change(need(stack), {
         max_seeding_time_enabled: Boolean(time), max_seeding_time: time ?? -1,
         max_ratio_enabled: Boolean(ratio), max_ratio: ratio ?? -1,
@@ -111,6 +113,19 @@ export function makeSeeding({ stack, settings, save }) {
 function need({ qbittorrent }) {
   if (!qbittorrent) throw new Problem("qBittorrent isn't connected yet. Do that first, under Apps.", 400);
   return qbittorrent;
+}
+
+// When seeding stops, Radarr and Sonarr take the download out of qBittorrent, with its files. Only when it's safe in your library.
+// They do that by themselves, unless somebody switched it off. So this switches it on again. First look at both, then change.
+async function cleanUpAfter(stack) {
+  await ask(need(stack), "/api/v2/app/preferences"); // qBittorrent is closed? Then stop here, and nothing changed
+  const ours = links.filter((link) => link.to === "qbittorrent" && stack[link.from]);
+  const forms = await Promise.all(ours.map((link) => findLink(stack, link)));
+  for (const [i, form] of forms.entries()) {
+    if (form?.removeCompletedDownloads !== false) continue;
+    const send = { ...form, removeCompletedDownloads: true };
+    await ask(stack[ours[i].from], `${ours[i].list}/${form.id}?forceSave=true`, { method: "PUT", send });
+  }
 }
 
 const change = (qbittorrent, wanted) =>

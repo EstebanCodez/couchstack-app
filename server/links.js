@@ -84,7 +84,7 @@ export async function whatsWrong(stack, link) {
 }
 
 // There can be two. The one that's on is the one that counts.
-async function findLink(stack, link) {
+export async function findLink(stack, link) {
   const sure = (one) => howSure(one, stack, link);
   const saved = (await savedLinks(stack, link)).filter(sure).sort((a, b) => sure(b) - sure(a)); // the surest one goes first
   // One that's off, and only maybe yours? Leave it off. You get a new link then.
