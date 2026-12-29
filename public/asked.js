@@ -61,7 +61,7 @@ function drawList(items) {
 function makeLight(light) {
   const item = document.createElement("li");
   item.className = light.state;
-  item.textContent = light.name;
+  item.textContent = light.name === "VPN on" ? "VPN" : light.name; // the green says it's on, like it does for the others
   return item;
 }
 
