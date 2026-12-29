@@ -44,6 +44,21 @@ test("Radarr is still busy with it: then it goes a moment later", async (t) => {
   assert.equal(existsSync(path), false);
 });
 
+test("a show: its empty seasons go too, but not one that still has an episode", async (t) => {
+  const path = await makeFolder(t);
+  for (const season of ["Season 1", "Season 2"]) {
+    await mkdir(join(path, season));
+    if (process.platform === "win32") execFileSync("attrib", ["+r", join(path, season)]);
+  }
+  const episode = join(path, "Season 2", "one.mkv");
+  await writeFile(episode, "mine");
+  await clearFolder(radarr, path, soon);
+  assert.equal(existsSync(episode), true);
+  await rm(episode);
+  await clearFolder(radarr, path, soon);
+  assert.equal(existsSync(path), false);
+});
+
 test("Radarr on another PC: a folder with the same name here isn't that one", async (t) => {
   const path = await makeFolder(t);
   await clearFolder({ address: "http://192.168.1.20:7878" }, path, soon);
