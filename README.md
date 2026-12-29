@@ -17,7 +17,7 @@ Downloads clean up after themselves. Couchstack sets qBittorrent once to stop se
 
 ## Install it
 
-For Windows 11. Get [couchstack-setup.exe](https://github.com/EstebanCodez/couchstack-app/releases/latest/download/couchstack-setup.exe) and open it. Windows may show a blue box, "Windows protected your PC", because the file isn't signed. Click **More info**, then **Run anyway**. When there's a new version, a button at the top of the app gets it.
+For Windows 11. Get [couchstack-setup.exe](https://github.com/EstebanCodez/couchstack-app/releases/latest/download/couchstack-setup.exe) and open it. Windows may show a blue box, "Windows protected your PC", because the file isn't signed. Click **More info**, then **Run anyway**. New versions install by themselves while its window is closed. You can turn that off under **About**, or click the button at the top to get one right away.
 
 If Smart App Control is on in Windows Security, Windows blocks the app.
 
