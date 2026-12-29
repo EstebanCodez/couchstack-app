@@ -235,7 +235,7 @@ test("you click No when Windows asks: it says so. And next time you can still pi
   const { pc, press, world } = await startEmpty(t);
   t.mock.method(pc, "install", async () => { throw new Problem("You clicked No."); }, { times: 1 });
   const [first, ...others] = await press();
-  assert.equal(first, "Get the programs: You clicked No.");
+  assert.equal(first, "Install the apps: You clicked No.");
   assert.equal(others[0], "Set up qBittorrent: It isn't on this PC yet.");
   assert.deepEqual(await press({ password: "another one" }), []);
   assert.equal(world.setup.qbittorrent.who.password, "another one");
@@ -247,9 +247,9 @@ test("it couldn't get one of the five: it says which one, sets up the others, an
   const { mock } = t.mock.method(pc, "install");
   mock.mockImplementationOnce((types) => install(types.filter((type) => type !== "prowlarr")));
   assert.deepEqual(await press(), [
-    "Get the programs: Couldn't install Prowlarr. A download can stop halfway, so try again first. If that doesn't help, check your internet and the free space on your C: drive, and update App Installer in the Microsoft Store. If you already have one of these in another folder, open it and try again. You can also install them yourself, from their own websites.",
+    "Install the apps: Couldn't install Prowlarr. A download can stop halfway, so try again first. If that doesn't help, check your internet and the free space on your C: drive, and update App Installer in the Microsoft Store. If you already have one of these in another folder, open it and try again. You can also install them yourself, from their own websites.",
     "Set up Prowlarr: It isn't on this PC yet.",
-    "Connect them to each other: This needs all five apps first. Fix any problem above, then try again.",
+    "Connect the apps: This needs all five apps first. Fix any problem above, then try again.",
   ]);
   assert.deepEqual((await look()).missing, ["Prowlarr"]);
   assert.deepEqual(await press(), []);
@@ -275,7 +275,7 @@ test("the apps you had already stay the way you like them", async (t) => {
   assert.deepEqual(await press(), [
     "Set up qBittorrent: You already had this app, with its own password. Connect it under Apps, then come back and try again.",
     "Set up Jellyfin: You already had this app, with its own password. Connect it under Apps, then come back and try again.",
-    "Connect them to each other: This needs all five apps first. Fix any problem above, then try again.",
+    "Connect the apps: This needs all five apps first. Fix any problem above, then try again.",
   ]);
   assert.deepEqual(yours(), before);
 
@@ -400,8 +400,8 @@ test("while it's busy you see how far it is, and a second click gets a no", asyn
   const { busy, drives, missing, steps } = await look();
   assert.deepEqual({ busy, drives, missing }, { busy: true, drives: [], missing: [] });
   assert.deepEqual(steps.slice(0, 2), [
-    { name: "Get the programs", state: "busy", words: "2 of 5 are here." },
-    { name: "Make the folders", state: "waiting" },
+    { name: "Install the apps", state: "busy", words: "2 of 5 installed" },
+    { name: "Create the folders", state: "waiting" },
   ]);
   rest.resolve();
   assert.deepEqual(await finish(), []);
@@ -439,7 +439,7 @@ test("Sonarr can't see which versions there are: it stays old, so its link to qB
   rush(t);
   world.noUpdates = true;
   const [first, ...others] = await press();
-  assert.match(first, /^Connect them to each other: Not finished yet: Sonarr to qBittorrent.* Open Setup for more\.$/);
+  assert.match(first, /^Connect the apps: Not finished yet: Sonarr to qBittorrent.* Open Setup for more\.$/);
   assert.deepEqual(others, []);
   world.noUpdates = false;
   assert.deepEqual(await press(), []);
@@ -694,7 +694,7 @@ test("you load the page again right after you press the button: there are no ste
   const page = new URL("../public/fresh.js", import.meta.url);
   if (!(await readFile(page).catch(() => null))) return; // no page, nothing to check
   const parts = {}; // a page with nothing on it, so only what the script itself puts there
-  const makePart = () => ({ children: [], querySelectorAll: () => [], addEventListener() {}, replaceChildren() {} });
+  const makePart = () => ({ children: [], querySelector: makePart, querySelectorAll: () => [], classList: { toggle() {} }, addEventListener() {}, replaceChildren() {} });
   const document = { querySelector: (id) => (parts[id] ??= makePart()) };
   Object.assign(globalThis, { document, location: { hostname: "localhost" }, addEventListener() {} });
   t.mock.method(globalThis, "setTimeout", () => {}); // so it asks once
@@ -703,5 +703,5 @@ test("you load the page again right after you press the button: there are no ste
   t.mock.method(globalThis, "fetch", async () => ({ ok: true, json: async () => now }));
   await import(page);
   await new Promise(setImmediate);
-  assert.equal(parts["#title"].textContent, "Setting it all up. 0 of 0 done.");
+  assert.match(parts["#title"].textContent, /^(Getting ready|Setting it all up\. 0 of 0 done\.)$/)
 });

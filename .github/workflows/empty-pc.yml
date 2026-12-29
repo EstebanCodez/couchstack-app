@@ -1,0 +1,41 @@
+# A Windows computer without any of the five apps, and somebody who presses "Set it all up for me".
+# The steps are in ../empty-pc-test.mjs. New version of one of the five out? Click Run workflow under Actions > Empty PC.
+name: Empty PC
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/empty-pc-test.mjs"
+      - ".github/on-windows.mjs"
+      - ".github/workflows/empty-pc.yml"
+      - "server/fresh.js"
+      - "public/fresh.*"
+      - "server/windows.js"
+      - "setup/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: empty-pc
+  cancel-in-progress: true
+
+jobs:
+  try-it:
+    runs-on: windows-11-arm # a real Windows 11. The apps run on it too
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - run: node .github/empty-pc-test.mjs
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: pictures
+          path: pictures

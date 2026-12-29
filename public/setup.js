@@ -134,12 +134,15 @@ function pauseLooking() {
 // One app is enough to go on.
 function count() {
   const ready = list.querySelectorAll(".found").length;
-  next.hidden = ready === 0 || !sessionStorage.halfway; // did "Set it all up for me" stop halfway? Then this brings you back to it
+  next.hidden = ready === 0 || !(sessionStorage.halfway || sessionStorage.left); // did "Set it all up for me" stop halfway, or is something left for you? Then this brings you back to it
+  next.textContent = sessionStorage.halfway ? "Finish setup" : "See what's left";
+  document.querySelector("#open").hidden = !list.querySelector(".missing");
   missing.hidden = !next.hidden || !list.querySelector(".missing, .closed, .new"); // one you uninstalled counts as closed
   missing.querySelector("a").classList.toggle("quiet", ready > 0); // with one app you can go on, so it doesn't have to shout
   if (ready === 5) message.textContent = ""; // the green lights say it
   else if (ready && sessionStorage.halfway) message.textContent = "Setup isn't finished yet. If the last page asked you to connect an app here, do that first. Then click Finish setup at the bottom.";
   else if (ready) message.textContent = `${ready} of 5 are ready. You can skip any you don't use.`;
+  else if (list.querySelectorAll(".missing").length === 5) message.textContent = "None of the five apps are on this PC yet.";
   else message.textContent = "None of them are ready yet. Each one shows what it needs.";
 }
 

@@ -1,0 +1,249 @@
+// "Set it all up for me", on a Windows computer that has none of the five apps. It presses the button in the window
+// of the finished app, and looks at what's there afterwards. It downloads no movies.
+// GitHub runs this, see workflows/empty-pc.yml.
+import assert from "node:assert/strict";
+import { execFile } from "node:child_process";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { promisify } from "node:util";
+import { finish, here, openApp, powershell, run, step, until, wholeScreen, windows } from "./on-windows.mjs";
+
+const start = promisify(execFile); // starts a program and waits until it's done
+const data = process.env.ProgramData;
+const username = "sam";
+const password = "only-for-this-test";
+const movies = "M:\\data";
+const program = path.join(here, "dist/win-unpacked/couchstack.exe");
+
+// 1. A computer like somebody has at home.
+await step("a drive for the movies", async () => {
+  // C: is almost full on GitHub's computer, and our app keeps 20 GB free for Windows. So there's a pretend drive of 200 GB:
+  // one file on C: that only grows when you put something in it.
+  const file = "C:\\movies.vhdx";
+  const lines = [`create vdisk file=${file} maximum=200000 type=expandable`, `select vdisk file=${file}`, "attach vdisk", "create partition primary", "format fs=ntfs quick", "assign letter=M"];
+  const list = path.join(os.tmpdir(), "drive.txt");
+  writeFileSync(list, lines.join("\r\n"));
+  run(`diskpart /s "${list}"`, os.tmpdir());
+  // On a Windows for servers, a new drive is stricter than on yours: a program can't touch the files of another one.
+  // Then Radarr has to copy a movie. This makes it like a drive at home. S-1-5-11 is everybody who's signed in.
+  run('icacls M:\\ /grant "*S-1-5-11:(OI)(CI)M"', os.tmpdir());
+});
+await step("winget, and a yes to the question from Windows", async () => {
+  // Nobody can click Yes here, so Windows says it by itself. And on GitHub's Windows 11, winget is there but still switched off.
+  const isThere = () => powershell("[bool](Get-Command winget -ErrorAction SilentlyContinue)") === "True";
+  if (!isThere()) powershell("Add-AppxPackage -RegisterByFamilyName -MainPackage Microsoft.DesktopAppInstaller_8wekyb3d8bbwe; Start-Sleep 5");
+  powershell("Set-ItemProperty HKLM:\\SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Policies\\System ConsentPromptBehaviorAdmin 0");
+  assert.ok(isThere(), "there's no winget");
+  return powershell("winget --version");
+});
+await step("making the app", async () => {
+  run("npm ci");
+  run("npx electron-builder --win dir --x64 --publish never"); // the same files as in the setup file, in a folder
+});
+
+// 2. The button.
+let app;
+const title = () => app.inPage('document.querySelector("#title").textContent');
+const lines = () => app.inPage(`[...document.querySelectorAll("#steps li")].map(({ className, children: [name, words] }) =>
+  \`\${name.textContent}: \${{ on: "done", off: "problem" }[className] ?? className}. \${words.textContent}\`.trim())`);
+const isOver = async () => /connected$|isn't finished yet$/.test(await title());
+const allDone = "All five apps are installed and connected";
+await step("the first screen has a link to it", async () => {
+  app = await openApp({ file: program });
+  await app.sees("None of the five apps are on this PC yet.");
+  await app.click("Set it all up for me");
+  await app.sees("Create a name and password.");
+  await app.picture("empty-1-the-form");
+  return app.inPage('[...document.querySelectorAll("#drives label")].map((one) => one.textContent).join(", ")');
+});
+await step("one press, and a few minutes", async () => {
+  const drive = await app.inPage(`(() => {
+    const form = document.querySelector("#fresh");
+    form.name.value = ${JSON.stringify(username)};
+    form.password.value = ${JSON.stringify(password)};
+    form.querySelector("[type=checkbox]").click();
+    form.querySelector("button").click();
+    return form.drive.value;
+  })()`);
+  assert.equal(drive, "M:", "it picks the drive with the most room");
+  const began = Date.now();
+  const said = [];
+  await until("the end", async () => {
+    const now = (await lines()).filter((one) => /: (busy|problem)/.test(one)).join(" ") || (await title());
+    if (!said.at(-1)?.endsWith(now)) said.push(`${Math.round((Date.now() - began) / 1000)} s: ${now}`);
+    if (/Install the apps: busy. 2 /.test(now)) await app.picture("empty-2-busy");
+    return isOver();
+  }, 900);
+  await app.picture("empty-3-the-end");
+  wholeScreen("empty-4-the-whole-screen");
+  if ((await title()) !== allDone) throw new Error([...said, ...(await lines()), diary()].join("\n"));
+  return said.join("\n");
+});
+
+await step("what's left has a card each, and the VPN page has a way back to them", async () => {
+  await app.click("Open VPN");
+  await app.sees("Why you need one");
+  await app.picture("empty-3b-the-vpn-page");
+  await app.click("See what's left");
+  await until("the cards", async () => (await title()) === allDone);
+  const cards = await app.inPage('[...document.querySelectorAll("#left li")].map((one) => one.className + one.querySelector("h3").textContent)');
+  assert.deepEqual(cards, ["Connect your VPN", "Add the sites you want to search", "See if anything still needs fixing", "Watch on your TV"]);
+  return cards.join(", ");
+});
+
+// What Radarr, Sonarr, Prowlarr and Windows wrote down about it. Without this, nobody finds out later why one of them stopped.
+function diary() {
+  return powershell(`
+    foreach ($name in "Radarr", "Sonarr", "Prowlarr") {
+      "--- $name $((Get-Service $name -ErrorAction SilentlyContinue).Status)"
+      Select-String -Path "$env:ProgramData\\$name\\logs\\$name.txt" -Pattern "Error|Fatal|Warn|stop" -Context 0, 4 -ErrorAction SilentlyContinue | Select-Object -Last 3 | ForEach-Object { "$_".Trim() }
+    }
+    "--- Windows"
+    Get-WinEvent -FilterHashtable @{ LogName = "System", "Application"; StartTime = (Get-Date).AddMinutes(-20) } |
+      Where-Object { $_.Message -match "Radarr|Sonarr|Prowlarr" -and $_.LevelDisplayName -ne "Information" -or $_.ProviderName -match "RestartManager" } |
+      Select-Object -First 8 | ForEach-Object { "$($_.TimeCreated.ToString("HH:mm:ss")) $($_.ProviderName) $($_.Id) $(($_.Message -split "\n")[0])" }
+  `).slice(0, 3000);
+}
+
+// 3. Look in the apps themselves.
+const doors = { Radarr: 7878, Sonarr: 8989, Prowlarr: 9696, Jellyfin: 8096 };
+const keyOf = (name) => readFileSync(path.join(data, name, "config.xml"), "utf8").match(/<ApiKey>(.*)<\/ApiKey>/)[1];
+let pass; // what Jellyfin gives you when you sign in
+async function ask(name, question, send) {
+  const words = `MediaBrowser Client="test", Device="PC", DeviceId="test", Version="1"${pass ? `, Token="${pass}"` : ""}`;
+  const reply = await fetch(`http://127.0.0.1:${doors[name]}${question}`, {
+    method: send ? "POST" : "GET",
+    headers: { "Content-Type": "application/json", ...(name === "Jellyfin" ? { Authorization: words } : { "X-Api-Key": keyOf(name) }) },
+    body: send && JSON.stringify(send),
+  });
+  const text = await reply.text();
+  if (!reply.ok) throw new Error(`${name} says ${reply.status} to ${question}: ${text.slice(0, 300)}`);
+  return text && JSON.parse(text);
+}
+await step("Radarr and Sonarr know their folder, and each has a login", async () => {
+  const versions = [];
+  for (const [name, folder] of [["Radarr", "movies"], ["Sonarr", "tv"]]) {
+    assert.deepEqual((await ask(name, "/api/v3/rootfolder")).map((one) => one.path), [`${movies}\\media\\${folder}`]);
+    const settings = await ask(name, "/api/v3/config/host");
+    assert.deepEqual([settings.authenticationMethod, settings.authenticationRequired, settings.username], ["forms", "enabled", username]);
+    versions.push(`${name} ${(await ask(name, "/api/v3/system/status")).version}`);
+  }
+  return versions.join(", ");
+});
+await step("you can sign in to Prowlarr, with the name and password you made up", async () => {
+  const knock = (word) => fetch("http://127.0.0.1:9696/login?returnUrl=/", { method: "POST", redirect: "manual", body: new URLSearchParams({ username, password: word }) });
+  const [right, wrong] = [await knock(password), await knock("something else")].map((one) => one.headers.get("location"));
+  assert.ok(!/loginFailed/.test(right), `it goes to ${right}`);
+  assert.ok(/loginFailed/.test(wrong), `with a wrong password it goes to ${wrong}`);
+});
+await step("Jellyfin lets you in too, and has both libraries", async () => {
+  pass = (await ask("Jellyfin", "/Users/AuthenticateByName", { Username: username, Pw: password })).AccessToken;
+  return (await ask("Jellyfin", "/Library/VirtualFolders")).map((one) => `${one.Name}: ${one.Locations}`).sort().join(", ");
+});
+let Cookie; // how qBittorrent remembers you
+const askDownloader = async (question) => (await fetch(`http://127.0.0.1:8080/api/v2${question}`, { headers: { Cookie } })).json();
+await step("qBittorrent can't download anything yet, and later three dead downloads don't hold up the rest", async () => {
+  const signedIn = await fetch("http://127.0.0.1:8080/api/v2/auth/login", { method: "POST", body: new URLSearchParams({ username, password }) });
+  Cookie = signedIn.headers.getSetCookie()[0].split(";")[0];
+  const settings = await askDownloader("/app/preferences");
+  assert.equal(settings.current_network_interface, "not-picked-yet");
+  assert.equal(settings.save_path, `${movies}\\downloads`);
+  assert.equal(settings.queueing_enabled, false);
+});
+await step("your own cable is never on the list of VPNs, also when Windows has a Chinese name for it", async () => {
+  const offered = () => app.inPage('fetch("/api/vpn").then((reply) => reply.json()).then(({ cards }) => cards.map((one) => one.name))');
+  assert.deepEqual(await offered(), []);
+  const name = "[string][char]0x4EE5 + [char]0x592A + [char]0x7F51"; // what a Chinese Windows calls it
+  powershell(`Get-NetAdapter | Where-Object Status -eq Up | ForEach-Object { Rename-NetAdapter -Name $_.Name -NewName (${name} + $_.ifIndex) }`);
+  const cards = await askDownloader("/app/networkInterfaceList");
+  assert.ok(cards.some((one) => one.name.startsWith("\u4ee5\u592a\u7f51")), JSON.stringify(cards));
+  assert.deepEqual(await offered(), []);
+  return cards.map((one) => `${one.value} = ${one.name}`).join(", ");
+});
+await step("only Jellyfin's door is open to the rest of the network, because a TV needs that one", async () => {
+  const doors = powershell('Get-NetTCPConnection -State Listen | Where-Object LocalPort -in 7878, 8989, 9696, 8080, 8096 | ForEach-Object { "$($_.LocalAddress):$($_.LocalPort)" }').split(/\r?\n/);
+  const inside = [7878, 8080, 8989, 9696].map((door) => `127.0.0.1:${door}`);
+  assert.deepEqual(doors.filter((one) => !one.endsWith(":8096")).sort(), inside);
+  return doors.join(", ");
+});
+await step("windows and questions on the screen", async () => {
+  const rules = powershell(`Get-NetFirewallRule | Where-Object DisplayName -match "sonarr" | ForEach-Object { "$($_.DisplayName) $($_.Action)" }`);
+  assert.equal(rules, "", "Windows asked something about Sonarr's door");
+  return windows();
+});
+
+const post = (question, send = {}) => app.inPage(`fetch("${question}", {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: ${JSON.stringify(JSON.stringify(send))},
+}).then((reply) => reply.json())`);
+await step("the check-up has two things left, and those are yours", async () => {
+  const left = (await post("/api/checkup")).filter((one) => one.status !== "ok");
+  assert.deepEqual(left.map((one) => one.id).sort(), ["sites", "vpn"], JSON.stringify(left));
+  return left.map((one) => one.wrong).join(" ");
+});
+
+await step("a new Windows falls asleep by itself, and the check-up has a button for that", async () => {
+  run("powercfg /change standby-timeout-ac 5", os.tmpdir()); // GitHub's computer never sleeps, so make it like one at home
+  const found = (await post("/api/checkup")).find((one) => one.id === "awake");
+  assert.equal(found.wrong, "This PC falls asleep after 5 minutes.", JSON.stringify(found));
+  assert.equal((await post("/api/fix", { id: "awake" })).status, "ok");
+  return powershell("powercfg /query SCHEME_CURRENT SUB_SLEEP STANDBYIDLE").split(/\r?\n/).slice(-2).map((line) => line.trim()).join(", ");
+});
+
+// 4. Use it.
+const rowOf = (name) => app.inPage(`[...document.querySelectorAll("#asked li")].find((one) => one.innerText.includes("${name}"))?.innerText.replace(/\\s+/g, " ") ?? ""`);
+await step("a movie from the library folder to Ready", async () => {
+  await app.goTo("/");
+  const added = await until("the movie on the list", async () => {
+    // Radarr looks every movie up on the internet, and that can go wrong. So try again until it's there.
+    if (!(await rowOf("Night of the Living Dead"))) await post("/api/add", { kind: "movie", number: 10331 });
+    return rowOf("Night of the Living Dead");
+  }, 120);
+  // Eleven minutes of colored bars and a beep. Jellyfin brings the program that makes them.
+  const folder = `${movies}\\downloads\\Night of the Living Dead (1968) 480p`;
+  mkdirSync(folder, { recursive: true });
+  const bars = "-f lavfi -i testsrc=duration=660:size=320x240:rate=1 -f lavfi -i sine=duration=660 -pix_fmt yuv420p".split(" ");
+  await start(`${process.env.ProgramFiles}\\Jellyfin\\Server\\ffmpeg.exe`, [...bars, path.join(folder, "Night of the Living Dead (1968) 480p.mkv")]);
+  await ask("Radarr", "/api/v3/command", { name: "DownloadedMoviesScan", path: folder, importMode: "Copy" });
+  await until("Ready", async () => (await rowOf("Night of the Living Dead")).includes("Ready."), 240);
+  const { movieFile } = (await ask("Radarr", "/api/v3/movie")).find((one) => one.hasFile);
+  assert.equal(powershell(`(Get-Item -LiteralPath '${movieFile.path}').LinkType`), "HardLink", powershell(`icacls '${folder}' /t`));
+  await app.picture("empty-5-ready");
+  return `${added} > ${await rowOf("Night of the Living Dead")}`;
+});
+await step("the next day Radarr has stopped, and so has Jellyfin. A press starts Radarr, and says what to do about Jellyfin", async () => {
+  run("net stop Radarr", os.tmpdir());
+  run("taskkill /F /IM jellyfin.exe", os.tmpdir()); // Windows starts this one with the PC, and never in between
+  app = await openApp({ file: program, door: 9444 }); // a program that our app started can hold on to the first door for tools
+  await app.goTo("/fresh.html");
+  await app.sees("You have all five already");
+  await pressAgain("It stopped halfway");
+  const [first, ...others] = (await lines()).filter((one) => /: problem/.test(one));
+  assert.match(first, /^Set up Jellyfin: problem\. It isn't running\. Open it, or restart the PC it's on\./);
+  assert.equal(others.length, 1, [...others, diary()].join("\n")); // its links
+  return first;
+});
+await step("Jellyfin has only just started again. One more press, and nothing is there twice", async () => {
+  run("net start JellyfinServer", os.tmpdir());
+  await pressAgain("Try again"); // its door is still shut now, so our button has to wait for it
+  assert.equal(await title(), allDone, [...(await lines()), diary()].join("\n"));
+  const counts = await Promise.all(["Radarr", "Sonarr"].map(async (name) => (await ask(name, "/api/v3/downloadclient")).length));
+  assert.deepEqual(counts, [1, 1], "a second downloader");
+});
+
+async function pressAgain(button) {
+  await app.click(button);
+  await app.inPage(`(() => {
+    const form = document.querySelector("#fresh");
+    form.name.value = ${JSON.stringify(username)};
+    form.password.value = ${JSON.stringify(password)};
+    form.querySelector("[type=checkbox]").checked = true;
+    form.querySelector("button").click();
+  })()`);
+  await until("the start", async () => !/again$/.test(await title()), 60);
+  await until("the end", isOver, 300);
+}
+
+finish();

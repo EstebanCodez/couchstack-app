@@ -55,12 +55,28 @@
       <p class="problem" role="alert" hidden></p>
     </form>
 
+    <div id="bar" hidden>
+      <progress aria-label="Setup progress"></progress>
+      <p class="soft"></p>
+    </div>
     <ul id="steps" class="lights"></ul>
     <ol id="left" hidden>
-      <li><a class="button" href="vpn.html">Pick your VPN</a><br>A new qBittorrent doesn't download anything until you do.</li>
-      <li><a class="button quiet" href="http://localhost:9696" target="_blank">Open Prowlarr</a><br>Go to Indexers there, click Add Indexer, and pick the sites you want to search. Without one, nothing can be found.</li>
-      <li><a class="button quiet" href="checkup.html">Setup</a><br>It shows if anything still needs fixing.</li>
-      <li>To watch on your TV, see the bottom of <a href="setup.html">Apps</a>.</li>
+      <li data-card="vpn">
+        <div><h3>Connect your VPN</h3><p>A new qBittorrent doesn't download anything until you do.</p></div>
+        <a class="button" href="vpn.html">Open VPN</a>
+      </li>
+      <li data-card="sites">
+        <div><h3>Add the sites you want to search</h3><p>In Prowlarr, go to Indexers and click Add Indexer. Without one, nothing can be found.</p></div>
+        <a class="button quiet" href="http://localhost:9696" target="_blank">Open Prowlarr</a>
+      </li>
+      <li>
+        <div><h3>See if anything still needs fixing</h3><p>Setup checks all five apps, and says what to do.</p></div>
+        <a class="button quiet" href="checkup.html">Open Setup</a>
+      </li>
+      <li>
+        <div><h3>Watch on your TV</h3><p>The steps are at the bottom of Apps.</p></div>
+        <a class="button quiet" href="setup.html">Open Apps</a>
+      </li>
     </ol>
     <details id="old" hidden>
       <summary>An app doesn't accept your name and password</summary>

@@ -195,7 +195,7 @@ html { scrollbar-gutter: stable; } /* keeps room for the scrollbar, so nothing m
 #apps .missing h3::before { background: var(--edge); }
 #apps .words { flex: 1; min-width: min(260px, 100%); }
 #apps .words p { max-width: 80ch; color: var(--soft); }
-#apps .found .words { display: grid; grid-template-columns: 130px 1fr; align-items: baseline; } /* it works? Then the name and the word fit on one line */
+#apps .found .words, #apps .missing .words { display: grid; grid-template-columns: 130px 1fr; align-items: baseline; } /* it works, or it isn't there? Then the name and the words fit on one line */
 #apps ol, #apps form, #apps form p { flex-basis: 100%; margin: 0; }
 #apps ol { display: grid; grid-template-columns: minmax(0, 80ch); gap: 6px; padding-left: 24px; }
 #apps form { display: flex; flex-wrap: wrap; align-items: end; gap: 10px 12px; }
@@ -273,16 +273,52 @@ dialog:has(> .close) h2 { padding-right: 36px; } /* a long title stops before th
 /* Set it all up: a form, then a list of how far it is, and then what's left for you */
 main a:not(.button) { color: var(--lamp); }
 #fresh, #left { display: grid; gap: 22px; }
-#left .button { margin-bottom: 8px; }
 #missing { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 fieldset, legend { padding: 0 0 8px; border: 0; }
 #login label { display: grid; gap: 4px; color: var(--soft); font-size: 16px; }
 .tick { display: flex; align-items: center; gap: 12px; min-height: 46px; }
 .tick input { flex: none; width: 22px; height: 22px; accent-color: var(--lamp); }
-#steps, #steps li { display: grid; }
-#steps li { grid-template-columns: 17px 1fr; align-items: baseline; }
-#steps .busy { color: var(--text); }
-#steps .busy::before { background: var(--wait); }
+#bar { display: flex; align-items: center; gap: 18px; max-width: 760px; }
+#bar progress { flex: 1; min-width: 0; height: 8px; }
+#bar p { font-size: 15px; white-space: nowrap; }
+#bar progress::-webkit-progress-value { box-shadow: var(--glow); }
+#steps { display: grid; gap: 0; max-width: 760px; }
+#steps li { display: grid; grid-template-columns: 22px auto 1fr; gap: 16px; min-height: 48px; border-bottom: 1px solid var(--line); }
+#steps li:last-child { border: 0; }
+#steps li::before { place-self: center; }
+#steps small { font-size: 15px; text-align: right; }
+#steps .on, #steps .busy { color: var(--text); }
+/* Waiting is a small square, busy is a ring that turns, and done is a checkmark. So it's not only the color that says it.
+   \200b is a letter that you can't see. A screen reader skips the word behind the / when there's no letter at all */
+#steps .waiting::before { content: "\200b" / "Waiting:"; }
+#steps .busy::before { content: ""; content: "\200b" / "Busy:"; width: 20px; height: 20px; border: 3px solid var(--line); border-top-color: var(--lamp); border-radius: 50%; background: none; }
+#steps .on::before, #left .done::before, h2.done::before { content: ""; content: "\200b" / "Done:"; width: 9px; height: 17px; margin: 0; border: solid var(--lamp); border-width: 0 3px 3px 0; background: none; box-shadow: none; rotate: 45deg; translate: 0 -2px; forced-color-adjust: none; }
+#steps .off { grid-template-columns: 22px 1fr; padding: 10px 0; }
+#steps .off small { grid-column: 2; margin-top: -10px; text-align: left; }
+h2.done::before { display: inline-block; width: 13px; height: 25px; margin: 0 20px 0 8px; border-width: 0 4px 4px 0; }
+#left { counter-reset: left; gap: 10px; padding: 0; list-style: none; }
+#left li { display: grid; grid-template-columns: 30px 1fr auto; align-items: center; gap: 10px 14px; padding: 18px; border: 1px solid var(--line); background: var(--panel); counter-increment: left; }
+#left li::before { content: counter(left); justify-self: center; color: var(--soft); font-size: 22px; font-weight: 300; }
+#left p, #left .done h3 { color: var(--soft); }
+#left .done p { display: none; }
+#back { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; }
+@media (max-width: 700px) {
+  #left .button { grid-column: 2; justify-self: start; }
+  #steps li { grid-template-columns: 22px 1fr; row-gap: 0; align-content: center; padding: 10px 0; }
+  #steps small { grid-column: 2; text-align: left; }
+  #steps small:empty { display: none; }
+}
+@media (forced-colors: active) { #steps .on::before, #left .done::before, h2.done::before { border-color: CanvasText; } }
+@media (prefers-reduced-motion: no-preference) {
+  #bar progress::-webkit-progress-value { transition: inline-size 1s ease-out; } /* it slides, it doesn't jump */
+  #steps li { transition: color 0.5s; }
+  #steps .busy { animation: none; } /* here the ring moves, and only the words breathe */
+  #steps .busy span { animation: breathe 1s ease-in-out infinite alternate; }
+  #steps .busy::before { animation: turn 1s linear infinite; }
+  #steps .on::before, h2.done::before { animation: land 0.4s ease-out; }
+}
+@keyframes turn { to { rotate: 1turn; } }
+@keyframes land { from { scale: 0; opacity: 0; } 70% { scale: 1.35; } }
 
 /* On a phone: two posters next to each other, and everything in a row goes under the title */
 @media (max-width: 700px) {

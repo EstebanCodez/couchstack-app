@@ -7,7 +7,7 @@ const sentences = {
   slow: "It's taking too long to answer. Give it a minute, then click Refresh at the bottom.",
   strange: "Something answers at HERE, but it doesn't look like APP. Restart THAT PC first. If that doesn't help, click Change and fix its address.",
   new: "It's installed, but not set up yet. Open APP in your browser and answer its questions. Then click Refresh at the bottom.",
-  missing: "Not found on this PC. If you have it, open it, then click Refresh at the bottom. If you don't use it, skip it.",
+  missing: "Not found on this PC.",
 };
 
 // What you miss without it. Not much? Then it can wait.

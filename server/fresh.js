@@ -11,14 +11,14 @@ import { until } from "./wait.js";
 
 // It goes wrong in one of them? The ones after it still get their turn.
 const steps = [
-  { name: "Get the programs", work: getPrograms },
-  { name: "Make the folders", work: ({ pc, places }) => pc.makeFolders(places) },
+  { name: "Install the apps", work: getPrograms },
+  { name: "Create the folders", work: ({ pc, places }) => pc.makeFolders(places) },
   { name: "Set up qBittorrent", work: setUpDownloads },
   { name: "Set up Radarr", work: (job, say) => setUpThree(job, say, "radarr", job.places.movies) },
   { name: "Set up Sonarr", work: (job, say) => setUpThree(job, say, "sonarr", job.places.tv) },
   { name: "Set up Prowlarr", work: (job, say) => setUpThree(job, say, "prowlarr") },
   { name: "Set up Jellyfin", work: setUpWatching },
-  { name: "Connect them to each other", work: pressTheButtons },
+  { name: "Connect the apps", work: pressTheButtons },
 ];
 
 // Everything goes under one folder on one drive. Then a finished movie doesn't have to be copied.
@@ -107,7 +107,7 @@ async function getPrograms({ pc, missing, ours, noLogin }, say) {
     if (["radarr", "sonarr", "prowlarr"].includes(type)) await pc.keepInside(name, pc.doorsOf(type)[0]);
   }
   const isHere = (app) => pc.has(app.type);
-  const count = setInterval(() => say(`${missing.filter(isHere).length} of ${missing.length} are here.`), 1000);
+  const count = setInterval(() => say(`${missing.filter(isHere).length} of ${missing.length} installed`), 1000);
   await pc.install(missing.map((app) => app.type)).finally(() => clearInterval(count));
   for (const { type } of missing.filter(isHere)) {
     ours.add(type);

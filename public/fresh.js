@@ -6,6 +6,7 @@ const title = document.querySelector("#title");
 const message = document.querySelector("#message");
 const form = document.querySelector("#fresh");
 const drives = document.querySelector("#drives");
+const bar = document.querySelector("#bar");
 const list = document.querySelector("#steps");
 const left = document.querySelector("#left");
 const old = document.querySelector("#old");
@@ -27,23 +28,35 @@ function draw(now) {
   say(message, words);
   show(...parts);
   if (now.prowlarr) left.querySelector("[target]").href = now.prowlarr; // yours can be at another door
-  list.replaceChildren(...now.steps.map(makeStep));
+  drawBar(now.steps);
+  drawSteps(now.steps);
   if (!form.drive) fillDrives(now.drives); // while it's busy there are none, so then it waits
   sessionStorage.halfway = now.steps.some((step) => step.state !== "done") ? "yes" : ""; // a note for Apps
+  sessionStorage.left = parts.includes(left) ? "yes" : ""; // and one for Apps and VPN, so you can get back here
+  title.classList.toggle("done", parts.includes(left));
+  if (parts.includes(left)) checkLeft();
 }
 
-// None of them here yet? Then Windows can be waiting for your Yes. After that it's only downloads, and those can be slow.
-const meanwhile = ({ words = "" } = {}) =>
-  /^[1-9]/.test(words)
-    ? "Some steps take much longer than others. Leave Couchstack open. You can keep using your PC."
-    : "If nothing seems to happen, look for a flashing shield in the taskbar. Click it, then click Yes.";
+// Nothing installed yet? Then Windows can be waiting for your Yes. After that you only have to wait.
+const meanwhile = ([first]) =>
+  !["busy", "waiting"].includes(first.state) || /^[1-9]/.test(first.words)
+    ? "This takes a few minutes. Leave Couchstack open. You can keep using your PC."
+    : "Windows asks for your permission once. Click Yes. If you don't see the question, click the flashing shield in the taskbar.";
+
+// "Install the apps" is on the list. While it's busy with that, the big line says "Installing the apps".
+const busyWith = { Install: "Installing", Create: "Creating", Set: "Setting", Connect: "Connecting" };
+const sayBusy = ({ name }) => name.replace(/^\w+/, (word) => busyWith[word] ?? word);
+
+// The first step that isn't over yet. Right after you press the button there's none, and then it says -1.
+const findNow = (steps) => steps.findIndex((step) => ["busy", "waiting"].includes(step.state));
 
 // The line at the top, what it says below that, and which parts of the page you see.
 function describe({ can, missing, known, busy, steps }) {
   const done = steps.filter((step) => step.state === "done").length;
-  if (busy) return [`Setting it all up. ${done} of ${steps.length} done.`, done ? "" : meanwhile(steps[0]), list];
-  if (steps.length > done) return [`Not finished yet. ${done} of ${steps.length} done.`, "Fix the first problem, then try again with the same name, password and drive. Finished steps are kept.", list, retry];
-  if (steps.length && !missing.length) return ["All five are set up and connected", "A few steps are left. Prowlarr and Jellyfin ask for the name and password you created.", left, old];
+  if (busy && findNow(steps) < 0) return ["Getting ready", ""];
+  if (busy) return [sayBusy(steps[findNow(steps)]), meanwhile(steps), bar, list];
+  if (steps.length > done) return ["Setup isn't finished yet", `${done} of ${steps.length} steps are done, and those are kept. Fix the first problem, then try again with the same name, password and drive.`, list, retry];
+  if ((steps.length || sessionStorage.left) && !missing.length) return ["All five apps are installed and connected", "These last things are up to you. Prowlarr and Jellyfin ask for the name and password you created.", left, old];
   if (!can) return ["This only works on Windows", ""];
   if (!missing.length) return ["You have all five already", "Apps shows what each one needs. If setup stopped halfway last time, click It stopped halfway and use the same name, password and drive.", ready];
   const here = five.filter((name) => !missing.includes(name));
@@ -56,15 +69,38 @@ function describe({ can, missing, known, busy, steps }) {
 }
 
 function show(...parts) {
-  for (const part of [form, list, left, old, retry, ready]) part.hidden = !parts.includes(part);
+  for (const part of [form, bar, list, left, old, retry, ready]) part.hidden = !parts.includes(part);
 }
 
-// The same lights as on your main page. The word is for whoever can't tell the colors apart.
-function makeStep({ name, state, words = "" }) {
-  const line = document.createElement("li");
-  line.className = { done: "on", problem: "off" }[state] ?? state;
-  line.textContent = `${name}: ${state}. ${words}`;
-  return line;
+// How far it is. The first step says "3 of 5 installed", so the bar moves during that one too.
+function drawBar(steps) {
+  const at = findNow(steps);
+  const [, here, all] = steps[at]?.words?.match(/^(\d+) of (\d+)/) ?? [0, 0, 1];
+  bar.querySelector("progress").max = steps.length || 1;
+  bar.querySelector("progress").value = at + here / all;
+  say(bar.querySelector("p"), `Step ${at + 1} of ${steps.length}`);
+}
+
+// This runs every second. So the lines stay, and only what changed gets written. With new lines, everything that moves
+// would start over each time.
+function drawSteps(steps) {
+  while (list.children.length > steps.length) list.lastChild.remove();
+  for (const [i, { name, state, words = "" }] of steps.entries()) {
+    const line = list.children[i] ?? list.appendChild(document.createElement("li"));
+    if (!line.children.length) line.append(document.createElement("span"), document.createElement("small"));
+    line.className = { done: "on", problem: "off" }[state] ?? state;
+    say(line.children[0], name);
+    say(line.children[1], words);
+  }
+}
+
+// What's left for you. Your check-up knows if you did it already, and then it gets a checkmark. No answer? Then nothing changes.
+async function checkLeft() {
+  const cards = await ask("/api/checkup", {}).catch(() => []);
+  for (const { id, status } of cards) left.querySelector(`[data-card="${id}"]`)?.classList.toggle("done", status === "ok");
+  if (!left.querySelector("[data-card]:not(.done)")) sessionStorage.left = ""; // both done? Then no page has to send you back here
+  const next = left.querySelector("li:not(.done)");
+  for (const button of left.querySelectorAll("a")) button.classList.toggle("quiet", button.parentElement !== next); // the bright one is what you do next
 }
 
 // A line for each drive, and the one with the most room is picked. Is there only one? Then there's nothing to ask.
@@ -119,6 +155,12 @@ for (const button of [retry, halfway]) {
 // falls asleep halfway loses one question.
 addEventListener("unhandledrejection", ({ reason }) => {
   if (title.textContent !== reason.message) title.textContent = reason.message;
-  if (list.children.length) setTimeout(look, 1000);
+  if (!list.children.length) return;
+  say(message, "");
+  show(); // nothing moves while it isn't running
+  setTimeout(look, 1000);
 });
+
+// Prowlarr opens next to this page. So when you come back, look if there's one more to check off.
+addEventListener("focus", () => left.hidden || checkLeft());
 look();

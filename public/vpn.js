@@ -8,6 +8,7 @@ const message = document.querySelector("#message");
 const now = document.querySelector("#now");
 const others = document.querySelector("#others");
 const help = document.querySelector("#help");
+document.querySelector("#back").hidden = !sessionStorage.left; // you came from "Set it all up for me", and it isn't all done
 let last = ""; // what it said the last time
 
 const pickOne = "Click yours. If you're not sure, turn your VPN off and press Refresh. The one that disappears is yours.";
