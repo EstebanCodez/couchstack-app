@@ -1,6 +1,7 @@
 // Your library: what you have, how big it is, and how to get rid of it again.
 import { setTimeout as wait } from "node:timers/promises";
 import { ask, Problem } from "./apps.js";
+import { clearFolder } from "./emptyfolder.js";
 import { findPages, folderName, lookNow } from "./jellyfin.js";
 import { posterOf } from "./radarr.js";
 import { inBytes } from "./words.js";
@@ -92,6 +93,7 @@ export async function remove(stack, kind, number) {
     throw new Problem(`Only part of it got deleted. Wait a minute, and press Delete again. What went wrong: ${problem.message}`);
   }
   unfinished.delete(key);
+  if (isItsOwn) clearFolder(app, item.path).catch(() => {}); // nobody has to wait for that
   if (kind === "show") for (const id of ids) if (!staying.some((one) => one.hash === id)) thrownOut.add(id);
   if (jellyfin) await lookNow(jellyfin).catch(() => {}); // or it stays on your TV for a while. It finds out by itself later
   return { words: `${item.title} is gone${howItWent()}` };
