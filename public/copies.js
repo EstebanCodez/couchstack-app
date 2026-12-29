@@ -6,7 +6,7 @@ import "./newer.js";
 const params = new URLSearchParams(location.search);
 const [kind, number] = [params.get("kind"), Number(params.get("number"))];
 const part = (name) => document.querySelector(name);
-const [message, list, season, sort, again, more] = ["#message", "#list", "#season", "#sort", "#again", "#more"].map(part);
+const [message, list, season, quality, sort, again, more] = ["#message", "#list", "#season", "#quality", "#sort", "#again", "#more"].map(part);
 const atFirst = 20;
 let found; // what the middleman said last
 let showsAll = false;
@@ -18,11 +18,15 @@ const orders = {
   small: (a, b) => a.bytes - b.bytes,
 };
 
+// "4K web" is 4K. A DVD has no number in front, so that one is Other.
+const sharpness = (copy) => /^(4K|\d+p)/.exec(copy.quality)?.[0] ?? "Other";
+const linesOf = (name) => (name === "4K" ? 2160 : parseInt(name) || 0);
+
 async function load(isAgain = false) {
   const mine = ++asks;
   const hadKeyboard = document.activeElement === again; // a button that's off loses it
   list.replaceChildren();
-  more.hidden = part("#help").hidden = sort.hidden = true;
+  more.hidden = part("#help").hidden = quality.hidden = sort.hidden = true;
   again.disabled = true;
   loading(message, "Searching your sites... This can take a minute or two.");
   try {
@@ -35,7 +39,8 @@ async function load(isAgain = false) {
     season.value = found.season ?? "";
     season.hidden = found.seasons.length < 2;
     const count = found.copies.length;
-    message.textContent = count ? `${count} ${count === 1 ? "copy" : "copies"} found.` : "No site has a copy of this right now. Try again tomorrow.";
+    fillQualities();
+    message.textContent = count ? countWords() : "No site has a copy of this right now. Try again tomorrow.";
     part("#help").hidden = !count;
     sort.hidden = count < 2;
     draw();
@@ -47,8 +52,25 @@ async function load(isAgain = false) {
   if (hadKeyboard && document.activeElement === document.body) again.focus();
 }
 
+// Only the ones that are really there. Did you pick one already? Then it stays, if the new list has it too.
+function fillQualities() {
+  const picked = quality.value;
+  const all = [...new Set(found.copies.map(sharpness))].sort((a, b) => linesOf(b) - linesOf(a));
+  quality.replaceChildren(new Option("Any quality", ""), ...all.map((name) => new Option(name, name)));
+  quality.value = all.includes(picked) ? picked : "";
+  quality.hidden = all.length < 2;
+}
+
+const chosen = () => found.copies.filter((copy) => !quality.value || sharpness(copy) === quality.value);
+
+function countWords() {
+  const [some, all] = [chosen().length, found.copies.length];
+  if (some < all) return `${some} of ${all} copies.`;
+  return `${all} ${all === 1 ? "copy" : "copies"} found.`;
+}
+
 function draw() {
-  const copies = [...found.copies].sort(orders[sort.value]);
+  const copies = chosen().sort(orders[sort.value]);
   list.replaceChildren(...(showsAll ? copies : copies.slice(0, atFirst)).map(makeRow));
   more.hidden = showsAll || copies.length <= atFirst;
 }
@@ -74,7 +96,7 @@ function makeRow(copy) {
 
 async function pick(copy, row) {
   const mine = asks;
-  const buttons = [...list.querySelectorAll("button"), again, season, sort, more]; // one at a time
+  const buttons = [...list.querySelectorAll("button"), again, season, quality, sort, more]; // one at a time
   const [button, problem] = [row.querySelector("button"), row.querySelector(".problem")];
   for (const one of buttons) one.disabled = true;
   button.textContent = "Starting...";
@@ -95,6 +117,11 @@ async function pick(copy, row) {
 }
 
 sort.addEventListener("change", () => draw());
+quality.addEventListener("change", () => {
+  showsAll = false;
+  draw();
+  message.textContent = countWords();
+});
 let soon; // with the arrow keys you pass every season on the way. Only the one where you stop counts
 season.addEventListener("change", () => {
   clearTimeout(soon);
