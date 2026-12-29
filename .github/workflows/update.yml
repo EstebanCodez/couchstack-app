@@ -1,10 +1,11 @@
-# Does the update button work? This installs the app on a real Windows computer, clicks it, and watches the app come back.
-name: Update button
+# Do updates work? This installs an old one on a real Windows computer. One time it clicks the button, and one time it closes
+# the window and waits until the app updates itself.
+name: Updates
 
 on:
   push:
     branches: [main]
-    paths: [desktop/installer.js, .github/update-test.mjs, .github/workflows/update.yml]
+    paths: [desktop/installer.js, .github/update-test.mjs, .github/auto-update-test.mjs, .github/workflows/update.yml]
   workflow_dispatch:
 
 permissions:
@@ -13,7 +14,11 @@ permissions:
 jobs:
   update:
     runs-on: windows-2025
-    timeout-minutes: 30
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        test: [update-test.mjs, auto-update-test.mjs]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -30,4 +35,4 @@ jobs:
         run: echo "NEWEST=$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)" >> "$GITHUB_ENV"
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      - run: node .github/update-test.mjs
+      - run: node .github/${{ matrix.test }}

@@ -7,7 +7,7 @@ import { watchFolders } from "./folderwatch.js";
 import { makeFresh } from "./fresh.js";
 import { refuse } from "./guard.js";
 import { lookNow } from "./jellyfin.js";
-import { bringBack, lookInside, readLibrary, remove } from "./library.js";
+import { bringBack, isHalfGone, lookInside, readLibrary, remove } from "./library.js";
 import { watchReleases } from "./newer.js";
 import { makePhoneDoor } from "./phone.js";
 import { makePicked } from "./picked.js";
@@ -26,16 +26,17 @@ const files = [
   "plex-sans.woff2", "plex-license.txt",
   "index.html", "setup.html", "checkup.html", "phones.html", "style.css", "icon.svg", "icon.png", "couchstack.webmanifest",
   "page.js", "ask.js", "search.js", "seasons.js", "asked.js", "newer.js", "setup.js", "checkup.js", "phones.js",
-  "fresh.html", "fresh.js", "vpn.html", "vpn.js", "about.html", "theme.js",
+  "fresh.html", "fresh.js", "vpn.html", "vpn.js", "about.html", "about.js", "theme.js",
   "library.html", "library.js", "menu.js", "copies.html", "copies.js", "keep.js",
 ];
 
-// port is the number of its door. Everything on the first two lines comes from settings.js.
+// port is the number of its door. Everything on the first three lines comes from settings.js.
 // The rest is only for the tests, which bring pretend ones.
 export function start({
   port, apps, getSecret, save, phones = { list: [] }, savePhones = async () => {},
   seeding = {}, saveSeeding = async () => {},
-  engine, pc = { ...thisPC, ...windows }, releases, installer, phoneDoor,
+  updates = {}, saveUpdates = async () => {},
+  engine, pc = { ...thisPC, ...windows }, releases, installer, isWindowShut = () => false, phoneDoor,
 }) {
   const stack = {};
   // Give each app its key, and make them easy to find: stack.radarr, stack.sonarr and so on.
@@ -88,9 +89,19 @@ export function start({
     "GET /api/library": ({ req }) => readLibrary(stack, req.headers.host),
     "GET /api/library/item": ({ params }) => lookInside(stack, params.get("kind"), Number(params.get("number"))),
   };
-  const forPhones = makePhoneDoor({ jobs: remote, phones, save: savePhones, ...phoneDoor });
+  // Somebody on the couch counts as somebody who's using the app.
+  let phoneAsked = 0;
+  const couch = Object.fromEntries(Object.entries(remote).map(([name, job]) => [name, (asked) => {
+    phoneAsked = Date.now();
+    return job(asked);
+  }]));
+  const forPhones = makePhoneDoor({ jobs: couch, phones, save: savePhones, ...phoneDoor });
 
   const { isBusy, ...fresh } = makeFresh({ stack, save: saveAndFill, pc });
+
+  const isQuiet = () => isWindowShut() && !isHalfGone() && Date.now() - phoneAsked > 10 * 60_000;
+  const { byItself, ...update } = makeUpdate({ newer: watchReleases(releases), installer, isBusy, isQuiet, updates, save: saveUpdates });
+  setInterval(byItself, 60_000).unref();
 
   // What only this PC can ask.
   const jobs = {
@@ -106,7 +117,7 @@ export function start({
     "POST /api/connect": ({ body }) => connectApp(body, saveAndFill),
     "POST /api/checkup": () => runCheckup(stack),
     "POST /api/fix": ({ body }) => fix(stack, body.id),
-    ...makeUpdate({ newer: watchReleases(releases), installer, isBusy }),
+    ...update,
     ...fresh,
     "GET /api/vpn": () => readVpn(stack),
     "POST /api/vpn": ({ body }) => pickVpn(stack, body.card),

@@ -15,6 +15,7 @@ let win; // these two live up here. Inside a function, JavaScript may clean them
 let tray;
 let quitting = false;
 let asked = false; // did somebody ask for the window?
+let shutSince = Date.now(); // and since when has nobody seen it? null while it's open
 
 // Only one copy at a time. Somebody opens it again while it sits next to the clock? Then they want to see the first one.
 if (!app.requestSingleInstanceLock()) app.exit();
@@ -38,15 +39,20 @@ async function open() {
   const settings = await openSettings(folder, keysInSafe(folder));
   await takeAlong(settings);
 
-  const server = start({ port: 0, ...settings, installer }); // 0 means: any door that's free
+  const server = start({ port: 0, ...settings, installer, isWindowShut }); // 0 means: any door that's free
   await once(server, "listening");
   const home = `http://127.0.0.1:${server.address().port}`;
 
   const [theme] = await session.defaultSession.cookies.get({ name: "theme" }); // see public/theme.js
   win = makeWindow(home, settings.apps, theme?.value === "light" ? "#f3f6f7" : "#070a0c");
   tray = makeTray(home);
-  if (asked || !process.argv.includes(quietly)) show();
+  // Did the app update itself? Then nobody asked for a window. The installer adds --updated.
+  const byItself = process.argv.includes("--updated") && settings.updates.quietly;
+  if (asked || !(process.argv.includes(quietly) || byItself)) show();
 }
+
+// You closed it ten minutes ago, or longer. So you're not coming back in a second.
+const isWindowShut = () => shutSince !== null && Date.now() - shutSince > 10 * 60_000;
 
 // While you were building, everything was in .couchstack. The first time, take it along. The old files stay.
 async function takeAlong(settings) {
@@ -78,6 +84,8 @@ function makeWindow(home, apps, backgroundColor) {
     event.preventDefault();
     made.hide();
   });
+  made.on("hide", () => (shutSince = Date.now()));
+  made.on("show", () => (shutSince = null));
 
   // This window is for our own page. Links to your apps, and the ones in `outside`, open in your own browser. All others do
   // nothing. Is it on this PC? Then it counts as one of your apps, also when it isn't connected yet.

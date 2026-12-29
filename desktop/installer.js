@@ -1,10 +1,13 @@
 // Gets the setup file of the newest version from GitHub, checks it, and runs it. Only when server/update.js asks.
-import { access } from "node:fs/promises";
+import { spawn } from "node:child_process";
+import { once } from "node:events";
+import { access, statfs } from "node:fs/promises";
+import path from "node:path";
 import { app } from "electron";
 import updater from "electron-updater";
 
 const { autoUpdater } = updater;
-autoUpdater.autoDownload = false; // you click first
+autoUpdater.autoDownload = false; // server/update.js says when
 autoUpdater.autoInstallOnAppQuit = false; // and never on the way out. Windows could be shutting down
 autoUpdater.allowPrerelease = false; // no test versions. newer.js doesn't look at those either
 // startLog() puts everything from console.error in the log, so let it say all of it there.
@@ -24,10 +27,23 @@ export const installer = app.isPackaged ? {
     } finally {
       autoUpdater.off("download-progress", listen);
     }
+    return found.updateInfo.version;
   },
-  async restart() {
+  async restart(quietly) {
     await access(file); // did a virus scanner take it away? Then stop here, while the app is still open
-    autoUpdater.quitAndInstall(false, true); // false: show the small "Installing" window, so you see that it's busy. After that the app opens again
+    // You clicked? Then you see a small "Installing" window. After that the app opens again.
+    if (!quietly) return autoUpdater.quitAndInstall(false, true);
+
+    // Nobody is there to help, so be more careful. Without room, Windows would stop halfway and leave a broken app.
+    for (const place of [file, process.execPath]) {
+      const { bavail, bsize } = await statfs(path.dirname(place));
+      if (bavail * bsize < 2e9) throw new Error("There's less than 2 GB free, so this isn't a good moment to install");
+    }
+    // Windows can refuse to start a file. Then once() throws, and this app stays open.
+    const setup = spawn(file, ["--updated", "/S", "--force-run"], { detached: true, stdio: "ignore" });
+    await once(setup, "spawn");
+    setup.unref();
+    app.quit();
   },
 } : null;
 

@@ -15,6 +15,7 @@ const kinds = {
 // What we started to throw away, and couldn't finish: "movie 653" gives you how big it was. Its files are gone already, but it still
 // takes room in qBittorrent. So it stays on the page until you've pressed Remove again.
 const unfinished = new Map();
+export const isHalfGone = () => unfinished.size > 0;
 // Did you ask for it again in the meantime? Then somebody looks for it, and it starts from nothing.
 const sizeOf = (kind, item, bytes) => bytes || (!item.monitored && unfinished.get(`${kind} ${item[kinds[kind].number]}`)) || 0;
 
