@@ -30,12 +30,12 @@ const isUsable = (release, { words, item }) =>
 
 // What's in a copy. The apps only know its name, so the kind of video has to come from there.
 function describe({ title, size, seeders, quality, languages = [], rejections = [], mappedEpisodeInfo: episodes }, season) {
-  const others = languages.map((one) => one.name).filter((name) => !["English", "Unknown", "Original"].includes(name));
+  const spoken = languages.map((one) => one.name).filter((name) => !["Unknown", "Original"].includes(name));
   return {
     name: title,
     quality: qualityOf(quality?.quality ?? {}),
     video: videos.find(([pattern]) => pattern.test(title))?.[1] ?? null,
-    language: others.length ? new Intl.ListFormat("en").format(others) : null,
+    language: spoken.some((name) => name !== "English") ? new Intl.ListFormat("en").format(spoken) : null, // only English? No need to say so
     episodes: episodes ? episodeWords(episodes, season) : null,
     bytes: size, // for the order
     size: inBytes(size),

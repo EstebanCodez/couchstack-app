@@ -58,6 +58,15 @@ test("only copies that you can use", async (t) => {
   assert.equal(answer.copies[1].seeders, null);
 });
 
+test("English and another language: it says both. Only English is what you expect, so that says nothing", async (t) => {
+  const { world, look } = await begin(t);
+  const one = { quality: "WEBDL-1080p", resolution: 1080, gigabytes: 2, seeders: 5, rejections: [] };
+  const lists = [["English", "Italian"], ["Italian"], ["English"], ["Unknown"], ["French", "English", "German"]];
+  world.copies = lists.map((names, i) => ({ ...one, name: `NUMBER-${i}`, languages: names.map((name, id) => ({ id, name })) }));
+  const { answer } = await look();
+  assert.deepEqual(answer.copies.map((copy) => copy.language), ["English and Italian", "Italian", null, null, "French, English, and German"]);
+});
+
 test("every site gets asked once, also when you come back, and again when you say so", async (t) => {
   const { world, look } = await begin(t);
   world.slowSites = 50;
