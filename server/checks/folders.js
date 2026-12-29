@@ -132,7 +132,7 @@ export function nearlyFull(app, folder, all) {
     open: canCleanUp ? { name: "Storage", address: "ms-settings:storagesense" } : undefined, // that's Windows' own name for that page
     steps: [
       ...(canCleanUp ? cleanUp : []),
-      `${canCleanUp ? "If that's not enough: " : ""}Open Library, at the top of this page, and pick Biggest first. Click something you've seen, and then Remove.`,
+      `${canCleanUp ? "If that's not enough: " : ""}Open Library, at the top of this page, and pick Largest. Click something you've seen, and then Remove.`,
     ],
     more: {
       title: "If you delete things in Radarr and Sonarr yourself",
