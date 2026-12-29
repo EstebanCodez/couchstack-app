@@ -18,10 +18,10 @@ const program = path.join(here, "dist/win-unpacked/couchstack.exe");
 
 // 1. A computer like somebody has at home.
 await step("a drive for the movies", async () => {
-  // C: is almost full on GitHub's computer, and our app keeps 20 GB free for Windows. So there's a pretend drive of 200 GB:
+  // C: is almost full on GitHub's computer, and our app keeps 20 GB free for Windows. So there's a pretend drive of 600 GB:
   // one file on C: that only grows when you put something in it.
   const file = "C:\\movies.vhdx";
-  const lines = [`create vdisk file=${file} maximum=200000 type=expandable`, `select vdisk file=${file}`, "attach vdisk", "create partition primary", "format fs=ntfs quick", "assign letter=M"];
+  const lines = [`create vdisk file=${file} maximum=600000 type=expandable`, `select vdisk file=${file}`, "attach vdisk", "create partition primary", "format fs=ntfs quick", "assign letter=M"];
   const list = path.join(os.tmpdir(), "drive.txt");
   writeFileSync(list, lines.join("\r\n"));
   run(`diskpart /s "${list}"`, os.tmpdir());
