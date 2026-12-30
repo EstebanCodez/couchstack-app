@@ -756,6 +756,9 @@ test("Proton VPN takes its time: the five go on, and until it's there the page s
   assert.deepEqual(await press({ proton: "on" }), []);
   const { answer } = await ask("/api/vpn");
   assert.deepEqual([answer.isComing, answer.proton, (await look()).isComing], [true, false, true]);
+  t.mock.timers.enable({ apis: ["Date"], now: Date.now() + 16 * 60_000 }); // stuck
+  assert.equal((await ask("/api/vpn")).answer.isComing, false);
+  t.mock.timers.reset();
   world.isInstalling = false;
   const now = (await ask("/api/vpn")).answer;
   assert.deepEqual([now.isComing, now.proton], [false, true]);

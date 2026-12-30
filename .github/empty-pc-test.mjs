@@ -262,8 +262,8 @@ await step("the button opens Proton VPN, and until you sign in, no VPN is on the
   // We read its port and its kill switch from its own files. So are they still where we think, and called that? Only names here.
   const files = powershell('$home2 = "$env:LocalAppData\\Proton\\Proton VPN"; (Get-ChildItem $home2 -Recurse -File -ErrorAction SilentlyContinue | Where-Object FullName -match "Logs|Storage" | ForEach-Object { $_.FullName.Substring($home2.Length + 1) }) -join ", "');
   assert.match(files, /Logs\\client-logs\.txt/, files);
-  const keys = powershell('$file = "$env:LocalAppData\\Proton\\Proton VPN\\Storage\\GlobalSettings.json"; if (Test-Path $file) { ((Get-Content -Raw $file | ConvertFrom-Json).PSObject.Properties | Where-Object Name -match "kill|port|protocol" | ForEach-Object { "$($_.Name)=$($_.Value)" }) -join ", " }');
-  const line = powershell('(Get-Content "$env:LocalAppData\\Proton\\Proton VPN\\Logs\\client-logs.txt" -TotalCount 1) -replace "^(.{60}).*", "$1"');
+  const keys = powershell('$file = "$env:LocalAppData\\Proton\\Proton VPN\\Storage\\GlobalSettings.json"; if (Test-Path $file) { ((Get-Content -Raw $file | ConvertFrom-Json).PSObject.Properties | ForEach-Object { $_.Name }) -join ", " }');
+  const line = powershell('(Get-Content "$env:LocalAppData\\Proton\\Proton VPN\\Logs\\client-logs.txt" -TotalCount 40 | Select-String "^\\S+Z \\| \\w+ +\\| [\\w.]+" | Select-Object -First 1).Matches.Value');
   return `${windows()} | ${files} | ${keys} | ${line}`;
 });
 

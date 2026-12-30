@@ -61,7 +61,7 @@ function draw(now) {
   drawBar(now.steps);
   drawSteps(now.steps);
   if (!form.drive) fillDrives(now.drives); // while it's busy there are none, so then it waits
-  if (now.vpn) fillVpn(now.vpn);
+  if (now.vpn) fillVpn(now.vpn, now.isComing);
   sessionStorage.halfway = now.halfway || now.steps.some((step) => step.state !== "done") ? "yes" : ""; // a note for Apps
   sessionStorage.left = parts.includes(left) ? "yes" : ""; // and one for Apps and VPN, so you can get back here
   title.classList.toggle("done", parts.includes(left));
@@ -185,15 +185,15 @@ function send(card, words, href, textContent) {
 
 // There's a VPN on this PC already. Is it Proton? Then there's nothing to get. Is it another one? Two can get in each other's
 // way, so then you have to ask for Proton yourself.
-function fillVpn(name) {
+function fillVpn(name, isComing) {
   const box = form.proton;
   const words = yours.querySelector("p");
   const isProton = name === "Proton VPN";
   box.parentElement.hidden = isProton;
   if (isProton) {
     box.checked = false;
-    words.textContent = "Proton VPN is on this PC already.";
-    left.querySelector("[data-card=vpn] p").textContent = "Proton VPN is installed. Sign in to it and connect.";
+    words.textContent = `Proton VPN is ${isComing ? "still installing" : "on this PC already"}.`;
+    left.querySelector("[data-card=vpn] p").textContent = isComing ? "Proton VPN is still installing. The VPN page shows when it's ready." : "Proton VPN is installed. Sign in to it and connect.";
   } else if (!yours.dataset.name) {
     box.checked = false;
     words.textContent = `${name} is on this PC already, so you can use that one. Proton VPN is recommended, and needs a paid plan.`;

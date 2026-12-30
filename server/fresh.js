@@ -116,9 +116,9 @@ async function getPrograms({ stack, pc, missing, ours, noLogin, proton }, say) {
     if (["radarr", "sonarr", "prowlarr"].includes(type)) await pc.keepInside(name, pc.doorsOf(type)[0]);
   }
   const isHere = (app) => pc.has(app.type);
-  const count = setInterval(() => say(`${missing.filter(isHere).length} of ${missing.length} installed`), 1000);
+  const count = setInterval(() => missing.length && say(`${missing.filter(isHere).length} of ${missing.length} installed`), 1000);
   await pc.install(wanted).finally(() => clearInterval(count));
-  stack.isProtonComing = proton;
+  if (proton) stack.protonSince = Date.now();
   for (const { type } of missing.filter(isHere)) {
     ours.add(type);
     noLogin.add(type);

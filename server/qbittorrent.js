@@ -127,10 +127,12 @@ export async function readVpn(stack) {
 // The names of its cards, one for each kind of protocol.
 const isProton = ({ name }) => /^(ProtonVPN( TUN)?|ProTUN)$/i.test(name ?? "");
 
-// Its installer goes on by itself after the five are there. Until that's over, you can't open it.
+// Its installer goes on by itself after the five are there. Until that's over, you can't open it. An installer can get stuck
+// too, so after a quarter of an hour we stop believing it.
 export async function isProtonComing(stack) {
-  if (stack.isProtonComing) stack.isProtonComing = await stack.pc.isInstalling();
-  return Boolean(stack.isProtonComing);
+  const isBusy = Date.now() - stack.protonSince < 15 * 60_000 && (await stack.pc.isInstalling());
+  if (!isBusy) delete stack.protonSince;
+  return isBusy;
 }
 
 // With Proton VPN you don't have to do anything in qBittorrent. It gets the right card, and the same port that Proton has.
@@ -179,7 +181,8 @@ export async function lookAgain(stack) {
   const { light, picked } = await readVpn(stack);
   const { connection_status: line, dl_info_speed: speed } = await ask(stack.qbittorrent, "/api/v2/transfer/info");
   if (light.state !== "on" || line !== "disconnected" || speed > 0) return;
-  for (const card of [noCard, picked]) await tieTo(stack.qbittorrent, card);
+  // Not noCard, because that one means you never picked. Then Proton VPN could take the place of the VPN you did pick.
+  for (const card of ["looking-again", picked]) await tieTo(stack.qbittorrent, card);
 }
 
 // Everything that isn't finished, by its id. Radarr and Sonarr know these ids too, but in capitals.

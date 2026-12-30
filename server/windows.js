@@ -55,13 +55,14 @@ export const windows = {
     const flags = "--exact --source winget --silent --no-upgrade --accept-package-agreements --accept-source-agreements --disable-interactivity";
     const get = (type) => `Start-Process winget 'install ${programs[type].id} ${flags}' -WindowStyle Hidden -PassThru`;
     const words = [
+      "if (!(Get-Command winget -ErrorAction SilentlyContinue)) { exit 9 }", // somebody else said Yes, and never signed in here
       "winget source update --name winget", // the first time winget runs, it gets its list. Five at once would get in each other's way
       `$all = @(${five.map(get).join("; ")})`,
       "$all | ForEach-Object { $_.WaitForExit() }",
       ...five.map((type) => `if (!(Test-Path '${programs[type].file}')) { (${get(type)}).WaitForExit() }`), // a download can stop halfway, so once more
       ...(types.includes("proton") ? [get("proton")] : []),
     ].join("; ");
-    await powershell(`$null = Get-Command winget -ErrorAction Stop; $it = Start-Process powershell '-NoProfile -Command ${words.replaceAll("'", "''")}' -Verb RunAs -WindowStyle Hidden -PassThru -ErrorAction Stop; $it.WaitForExit()`).catch((error) => {
+    await powershell(`$null = Get-Command winget -ErrorAction Stop; $it = Start-Process powershell '-NoProfile -Command ${words.replaceAll("'", "''")}' -Verb RunAs -WindowStyle Hidden -PassThru -ErrorAction Stop; $it.WaitForExit(); if ($it.ExitCode -eq 9) { throw 'no winget' }`).catch((error) => {
       console.error(error.message);
       throw new Problem("Nothing was installed, and nothing is broken. Try again, and click Yes when Windows asks. If it asked for somebody else's password, that person has to sign in to this PC once first. If it didn't ask anything, get App Installer from the Microsoft Store first. That's the part of Windows that installs programs.");
     });

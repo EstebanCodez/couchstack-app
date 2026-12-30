@@ -146,6 +146,17 @@ test("Proton VPN comes on: qBittorrent gets its card and its port, and you did n
   assert.ok(await until(async () => world.network.listen_port === 41999, 5));
 });
 
+test("you picked another VPN, and qBittorrent has to look for it again: Proton never takes its place", async (t) => {
+  const { ask, world } = await startAll(t);
+  world.cards.push({ name: "Another VPN", value: "another", addresses: ["10.9.0.2"] });
+  await ask("/api/vpn", { card: "another" });
+  world.network.current_network_interface = "looking-again"; // halfway, and right then the page asks. Or your PC turns off
+  assert.equal((await ask("/api/vpn")).answer.next, undefined);
+  await ask("/api/vpn", { card: "vpn-card" });
+  world.network.current_network_interface = "looking-again"; // was it Proton? Then it gets that one back
+  assert.equal((await ask("/api/vpn")).answer.next, "vpn-card");
+});
+
 test("no port in Proton VPN: that's fine, and qBittorrent keeps the one it has", async (t) => {
   const { ask, world } = await startAll(t);
   world.proton = { port: null, killSwitch: false };

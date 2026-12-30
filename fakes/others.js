@@ -56,7 +56,7 @@ export function startQbittorrent({ port, world }) {
         Object.assign(world.network, rest);
         if (world.network.current_network_interface !== old) {
           world.isDeaf = false;
-          world.tiedName = cardsOf(world).find((card) => card.value === world.network.current_network_interface)?.name ?? "";
+          world.tiedName = cardsOf(world).find((card) => card.value === world.network.current_network_interface)?.name ?? world.tiedName; // a card that isn't there: it keeps the old name
         }
         return [200];
       },
