@@ -248,7 +248,7 @@ form.addEventListener("submit", async (event) => {
   event.preventDefault();
   const button = event.submitter;
   const problemLine = form.querySelector(".problem");
-  button.disabled = true; // straight away, so pressing Enter twice starts it once
+  button.disabled = true; // right away, so pressing Enter twice starts it once
   button.textContent = "Loading...";
   say(problemLine, "");
   try {

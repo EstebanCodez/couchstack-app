@@ -45,7 +45,7 @@ async function startEmpty(t, missing) {
 }
 
 // It couldn't start, because of something above it.
-const isWaiting = ({ state, words }) => state === "waiting" || /^(It isn't on this PC yet|This needs all five apps first)/.test(words);
+const isWaiting = ({ state }) => state === "waiting";
 
 // Some things may take minutes, and here that's too long. So in these tests a minute is over before you know it.
 function rush(t) {
@@ -218,7 +218,8 @@ test("Jellyfin stopped, and Windows only starts that one with the PC: it says th
   await press();
   rush(t);
   world.moods.jellyfin = "closed";
-  assert.equal((await press())[0], "Set up Jellyfin: It isn't running. Open it, or restart the PC it's on. Then try again.");
+  // Its links don't work either, but that's not a problem of their own.
+  assert.deepEqual(await press(), ["Set up Jellyfin: It isn't running. Open it, or restart the PC it's on. Then try again."]);
 });
 
 test("Radarr keeps stopping: it says so, and goes on with the others", async (t) => {
@@ -231,7 +232,7 @@ test("Radarr keeps stopping: it says so, and goes on with the others", async (t)
   });
   const [first, ...others] = await press();
   assert.equal(first, "Set up Radarr: It keeps running into a problem. Restart your PC, then try again.");
-  assert.equal(others.length, 1); // and that one is about its links
+  assert.deepEqual(others, []); // its links wait for it
   assert.deepEqual(world.setup.sonarr.who, you);
 });
 
@@ -456,7 +457,7 @@ test("Sonarr doesn't come back with its newest version: it says so, and goes on 
   const [first, ...others] = await finish((now) => said.add(now.steps[4].words));
   assert.ok(said.has("Getting its newest version."));
   assert.equal(first, "Set up Sonarr: It's still getting its newest version. Try again in a few minutes.");
-  assert.equal(others.length, 1); // it's too old for its link to qBittorrent
+  assert.deepEqual(others, []); // it's too old for its link to qBittorrent, but you've read that already
 });
 
 test("you had qBittorrent, and its web page is off: it says where to switch that on", async (t) => {

@@ -84,7 +84,7 @@ export const thisPC = {
   },
 };
 
-// Look for all five. What works is saved straight away.
+// Look for all five. What works is saved right away.
 export async function findApps(stack, save, pc) {
   const best = await Promise.all(Object.keys(five).map((type) => findApp(type, stack[type], pc)));
   for (const { app, state, isNew } of best) {

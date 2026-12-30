@@ -219,7 +219,7 @@ test("a thousand questions in one go, and nobody reads the answers: that can't f
   assert.equal(lines.filter((one) => !one.closed).length, 50);
 });
 
-test("Remove locks a phone out straight away, and the last one shuts the door", async (t) => {
+test("Remove locks a phone out right away, and the last one shuts the door", async (t) => {
   const { ask, folder } = await startAll(t, { fresh: true });
   const couch = await addPhone(ask, true, "Couch");
   const kitchen = await addPhone(ask, true, "Kitchen");

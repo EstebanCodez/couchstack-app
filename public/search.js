@@ -89,7 +89,7 @@ function facts(item) {
 }
 
 async function add(item, button, problemLine) {
-  button.disabled = true; // straight away, so a double click doesn't ask twice
+  button.disabled = true; // right away, so a double click doesn't ask twice
   button.textContent = "Adding...";
   say(problemLine, "");
   try {

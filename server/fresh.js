@@ -88,7 +88,8 @@ export function makeFresh({ stack, save, pc, first }) {
         list[i] = { name: step.name, state: "done" };
       } catch (error) {
         // Did it need something that went wrong above it? Then this one isn't wrong itself. It waits for the next time.
-        Object.assign(line, error.what === "later" ? { state: "waiting", words: "" } : { state: "problem", words: wordsFor(error) });
+        const waits = error.what === "later" || (step === steps.at(-1) && list.some((one) => one.state === "problem")); // the last one needs all the others
+        Object.assign(line, waits ? { state: "waiting", words: "" } : { state: "problem", words: wordsFor(error) });
       }
     }
     if (list.every((step) => step.state === "done")) {
@@ -296,7 +297,7 @@ async function pressTheButtons({ stack, ours }) {
     return stack.list.length < 5 || !left.length;
   };
   await until(goRound, 60);
-  if (stack.list.length < 5) throw new Problem("This needs all five apps first.", 502, "later");
+  if (stack.list.length < 5) throw new Problem("This needs all five apps first. Fix any problem above, then try again.");
   // Is an app too old, for example? Then that's in why, with what you can do about it. The first one will do.
   if (left.length) throw new Problem(`Not finished yet: ${inWords(left.map((one) => one.name))}. ${left[0].why} Open Setup for more.`);
 }
