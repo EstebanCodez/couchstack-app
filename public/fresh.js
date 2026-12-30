@@ -154,7 +154,7 @@ function drawSteps(steps) {
 // What's left for you. Your check-up knows if you did it already, and then it gets a checkmark. No answer? Then nothing changes.
 async function checkLeft() {
   const cards = await ask("/api/checkup", {}).catch(() => []);
-  for (const { id, status, why, wrong, button } of cards) {
+  for (const { id, status, why, wrong, button, tip, address } of cards) {
     const card = left.querySelector(`[data-card="${id}"]`);
     if (!card) continue;
     card.classList.toggle("done", status === "ok");
@@ -162,6 +162,7 @@ async function checkLeft() {
     card.classList.toggle("extra", Boolean(isLost));
     if (isLost) send(card, why, "setup.html", "Open Apps");
     else if (button) send(card, wrong, "checkup.html", "Open Setup"); // Setup has a button that fixes this
+    else if (tip) send(card, tip, address, "Open Prowlarr");
   }
   if (!left.querySelector("[data-card]:not(.done)")) sessionStorage.left = ""; // both done? Then no page has to send you back here
   const next = left.querySelector("li:not(.done)");
@@ -177,7 +178,7 @@ async function checkLeft() {
 
 function send(card, words, href, textContent) {
   card.querySelector("p").textContent = words;
-  Object.assign(card.querySelector("a"), { href, textContent });
+  Object.assign(card.querySelector("a"), { href, textContent, target: href.endsWith(".html") ? "" : "_blank" }); // our own pages stay in this window
 }
 
 // A line for each drive, and the one with the most room is picked. Is there only one? Then there's nothing to ask.

@@ -15,10 +15,16 @@ export function startProwlarr({ port, world }) {
       ...linkScreen(world, "prowlarr", "/api/v1/applications", ["Radarr", "Sonarr"]),
       "POST /api/v1/command": ({ body }) => {
         if (body.name === "ApplicationIndexerSync") {
-          for (const app of ["radarr", "sonarr"]) world.setup[app].sites = world.setup.prowlarr.sites;
+          // Does an app say no to your sites? Then it gets none, and Prowlarr writes down why. The real one does that twice.
+          for (const app of ["radarr", "sonarr"]) {
+            const no = world.setup.prowlarr.refused?.[app];
+            world.setup[app].sites = no ? [] : world.setup.prowlarr.sites;
+            if (no) (world.setup.prowlarr.log ??= []).unshift(...[0, 1].map(() => ({ time: new Date().toISOString(), level: "warn", logger: app === "radarr" ? "RadarrV3Proxy" : "SonarrV3Proxy", message: no })));
+          }
         }
         return [201, { id: 1, name: body.name }];
       },
+      "GET /api/v1/log": () => [200, { records: world.setup.prowlarr.log ?? [] }],
     },
   });
 }

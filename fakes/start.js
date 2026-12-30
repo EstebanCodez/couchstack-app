@@ -126,6 +126,7 @@ Now make things go wrong. Type one of these and press Enter:
 Then load the page again, and click "Setup":
   break ${Object.keys(breaks).join("    break ")}
   break all
+  shows            your only search site has no movies
 And to see what somebody sees the first time, or when you've made a new version:
   forget           your app doesn't know the five yet
                    (for Jellyfin, the name is practice and the password is popcorn)
@@ -145,6 +146,12 @@ const commands = {
   full: () => (world.freeSpace = 5 * 1024 ** 3),
   // These two only break when you ask for them by name.
   break: (what) => (what === "all" ? Object.keys(breaks).filter((one) => !["dropped", "files"].includes(one)) : [what]).forEach((one) => breaks[one]?.()),
+  shows: () => {
+    const { prowlarr, radarr, sonarr } = world.setup; // "empty" makes new ones, so look now
+    const site = { id: 1, name: "Pretend site", enable: true, enableAutomaticSearch: true, capabilities: { categories: [{ id: 5000 }] } };
+    [prowlarr.sites, sonarr.sites, radarr.sites] = [[site], [site], []];
+    prowlarr.refused = { radarr: "No Results in configured categories." };
+  },
   forget: () => {
     world.setup.qbittorrent.keys = 0; // like most people's: nobody made a key in there yet
     return startOurs([]);

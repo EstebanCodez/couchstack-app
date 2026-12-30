@@ -96,15 +96,17 @@ function showSteps(list, steps = []) {
 // Press the button, and the middleman fixes it and looks again. Only what it sees then counts.
 async function fix(result, button) {
   title.textContent = button.textContent = "Working on it...";
+  title.className = "busy";
   title.focus({ preventScroll: true }); // the button is about to go. So the keyboard waits on the line that says how it went
   setBusy(true); // one at a time
   try {
     const now = await ask("/api/fix", { id: result.id });
-    if (now.status === "problem") now.failed = "That didn't help.";
+    if (now.status === "problem" && now.wrong === result.wrong) now.failed = "That didn't help."; // another problem? Then that's what to look at
     results = results.map((one) => (one.id === now.id ? now : one));
   } catch (problem) {
     result.failed = `That didn't work. ${problem.message}`;
   }
+  title.className = "";
   setBusy(false);
   draw();
   if (results.find((one) => one.id === result.id).status === "ok") title.textContent = `That worked. ${title.textContent}`;

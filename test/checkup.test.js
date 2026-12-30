@@ -673,3 +673,52 @@ test("the button makes a real folder, and it isn't empty, because Jellyfin skips
   for (const time of ["once", "twice"]) assert.equal(await thisPC.makeFolder(made), undefined, time);
   assert.deepEqual(await readdir(made), [".ready"]);
 });
+
+// What the real Prowlarr 3.2.1 writes down when Radarr says no.
+const noResults = "No Results in configured categories. See FAQ Entry: Prowlarr will not sync X Indexer to App: HTTP request failed: [400:BadRequest]";
+const invalid = "Invalid Request: HTTP request failed: [400:BadRequest] [POST] at [http://radarr:7878/api/v3/indexer?forceSave=true]";
+
+test("your only site has no movies: it says so, and doesn't send you to a button that can't help", async (t) => {
+  const { look, press, world } = await startGood(t);
+  world.setup.prowlarr.refused = { radarr: noResults };
+  world.setup.radarr.sites = [];
+  const before = await look("sites");
+  assert.deepEqual([before.wrong, before.button], ["Radarr can't search anywhere.", "Sync sites"]);
+
+  const after = await press("sites");
+  assert.equal(after.wrong, "None of your search sites has movies.");
+  assert.equal(after.why, "Your shows work already. For movies, add a site that has them.");
+  assert.deepEqual([after.button, after.tip, after.app], [undefined, after.why, "Prowlarr"]);
+  assert.match(after.steps[0], /Pick a site that has movies/);
+  assert.doesNotMatch(JSON.stringify(after), /pretend-key/);
+});
+
+test("a site that says it only has shows: no need to try it first", async (t) => {
+  const { look, world } = await startGood(t);
+  world.setup.radarr.sites = [];
+  world.setup.prowlarr.sites = [{ enable: true, capabilities: { categories: [{ id: 5000 }, { id: 5040 }] } }];
+  assert.equal((await look("sites")).wrong, "None of your search sites has movies.");
+  world.setup.prowlarr.sites[0].capabilities.categories.push({ id: 2000 });
+  assert.equal((await look("sites")).wrong, "Radarr can't search anywhere.");
+});
+
+test("your sites don't answer: that's another problem, with a button to try again", async (t) => {
+  const { press, world } = await startGood(t);
+  world.setup.prowlarr.refused = { radarr: noResults, sonarr: invalid };
+  Object.assign(world.setup.radarr, { sites: [] });
+  Object.assign(world.setup.sonarr, { sites: [] });
+  const card = await press("sites");
+  assert.deepEqual([card.wrong, card.button, card.tip], ["Your search sites don't answer Radarr or Sonarr.", "Try again", undefined]);
+  delete world.setup.prowlarr.refused;
+  assert.equal((await press("sites")).status, "ok");
+});
+
+test("yesterday a site was down, and today's has no movies: only today counts", async (t) => {
+  const { look, world } = await startGood(t);
+  world.setup.radarr.sites = [];
+  const line = (message, minutes) => ({ time: new Date(Date.now() - minutes * 60_000).toISOString(), logger: "RadarrV3Proxy", message });
+  world.setup.prowlarr.log = [line(noResults, 0), line(noResults, 0.05), line(invalid, 1)];
+  assert.equal((await look("sites")).wrong, "None of your search sites has movies.");
+  world.setup.prowlarr.log = [line(noResults, 0), line(invalid, 0.05)];
+  assert.equal((await look("sites")).wrong, "Your search sites don't answer Radarr.");
+});
