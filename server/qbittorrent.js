@@ -115,7 +115,7 @@ export async function readVpn({ qbittorrent, box, pc }) {
 // Somebody can have a fixed address in there too, like the one of an old VPN. That one would win, so it goes.
 export async function pickVpn(stack, value) {
   const { cards } = await readVpn(stack);
-  if (!cards.some((card) => card.value === value)) throw new Problem("That VPN is gone. Make sure it's on, then press Refresh.", 400);
+  if (!cards.some((card) => card.value === value)) throw new Problem("That VPN is gone. Turn it back on, and it shows up here again.", 400);
   await tieTo(stack.qbittorrent, value, { current_interface_address: "" });
   return readVpn(stack);
 }

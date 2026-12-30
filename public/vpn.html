@@ -29,27 +29,21 @@
   <main id="vpn">
     <h2>VPN</h2>
     <p id="back" hidden><span>Your apps are connected.</span> <a class="button quiet" href="fresh.html">See what's left</a></p>
-    <section>
-      <h3>Why you need one</h3>
-      <p>Downloads come in small pieces from strangers who have the same movie. Without a VPN, they can all see your home's internet address. With a VPN, they only see the VPN's address.</p>
-    </section>
     <div id="notes" role="status" tabindex="-1">
-      <p id="message"></p>
       <div id="now" hidden>
         <h3></h3>
         <p></p>
       </div>
+      <p id="message"></p>
     </div>
+    <p id="signup" class="soft" hidden>Don't have a VPN? You sign up for one online. Most cost money, and free ones often don't allow these downloads.</p>
     <div id="cards" class="buttons"></div>
-    <div class="buttons">
-      <button id="again" class="quiet">Refresh</button>
-    </div>
     <details id="others" hidden>
       <summary>Use another VPN</summary>
       <p>These are also on right now. Click one to switch.</p>
       <div class="buttons"></div>
     </details>
-    <details id="help">
+    <details id="help" hidden>
       <summary>If your VPN is on but not listed</summary>
       <p>Some VPN adapters aren't detected automatically. Rename the adapter to include "VPN" so Couchstack can recognize it. You only do this once.</p>
       <ol>
@@ -58,10 +52,10 @@
         <li>Press the Windows key and R together, type ncpa.cpl, and press Enter. This shows all network adapters on this PC.</li>
         <li>Find your VPN's adapter. It often has the company's name. If you're not sure which one it is, stop here. Don't rename your Wi-Fi or Ethernet.</li>
         <li>Right-click it, click Rename, put VPN in the name, and press Enter.</li>
-        <li>Turn on your VPN and open qBittorrent. Then come back here and press Refresh.</li>
+        <li>Turn on your VPN and open qBittorrent. Then come back here.</li>
       </ol>
     </details>
-    <p class="soft">If your VPN's program has a kill switch, turn that on too. It cuts your internet if the VPN drops, as a second layer of protection.</p>
+    <p id="extra" class="soft" hidden>If your VPN's program has a kill switch, turn that on too. It cuts your internet if the VPN drops, as a second layer of protection.</p>
   </main>
 </body>
 </html>

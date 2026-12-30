@@ -99,7 +99,7 @@ test("you pick one that isn't on the list, or not anymore: it says so, and chang
   const pick = async (card) => {
     const { number, answer } = await ask("/api/vpn", { card });
     assert.equal(number, 400, card);
-    assert.match(answer.error, /That VPN is gone\. Make sure it's on/);
+    assert.match(answer.error, /That VPN is gone\./);
   };
   for (const card of [undefined, "", "wireless_32768", "not-picked-yet"]) await pick(card);
   world.vpn = false; // you turned it off while you were looking at the list

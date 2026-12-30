@@ -84,7 +84,7 @@ await step("one press, and a few minutes", async () => {
 
 await step("what's left has a card each, and after those it's the whole app", async () => {
   await app.click("Open VPN");
-  await app.sees("Why you need one");
+  await app.sees("No VPN found");
   await app.picture("empty-3b-the-vpn-page");
   assert.equal(await tabs(), 0, "still no menu on the VPN page");
   await app.click("Back");
