@@ -13,6 +13,10 @@ const old = document.querySelector("#old");
 const retry = document.querySelector("#retry");
 const ready = document.querySelector("#ready");
 const halfway = document.querySelector("#halfway");
+const go = document.querySelector("#go"); // the first time only: on to the whole app
+const start = document.querySelector("#start");
+const check = document.querySelector("#check");
+const mine = document.querySelector("#mine"); // and for who doesn't need the big button
 const five = [...form.querySelectorAll("li a")].map((link) => link.textContent);
 
 // Asks how far it is, and again every second while it's busy. With what you filled in, it starts first.
@@ -47,14 +51,30 @@ function draw(now) {
   change(title, headline); // only when it's new, so it's read out loud once
   change(message, words);
   show(...parts);
+  go.hidden = !(now.first === "rest" && parts.includes(left));
+  if (now.first === "apps") drawMine(now, parts);
+  else mine.hidden = true;
+  retry.textContent = now.first !== "rest" ? "Try again" : now.halfway ? "Finish setup" : "Install what's missing";
+  retry.classList.toggle("quiet", now.first === "rest");
   if (now.prowlarr) left.querySelector("[target]").href = now.prowlarr; // yours can be at another door
   drawBar(now.steps);
   drawSteps(now.steps);
   if (!form.drive) fillDrives(now.drives); // while it's busy there are none, so then it waits
-  sessionStorage.halfway = now.steps.some((step) => step.state !== "done") ? "yes" : ""; // a note for Apps
+  sessionStorage.halfway = now.halfway || now.steps.some((step) => step.state !== "done") ? "yes" : ""; // a note for Apps
   sessionStorage.left = parts.includes(left) ? "yes" : ""; // and one for Apps and VPN, so you can get back here
   title.classList.toggle("done", parts.includes(left));
   if (parts.includes(left)) checkLeft();
+}
+
+// The first time there's no menu. So whoever has the apps already, or gets sent to another page, goes there from here.
+function drawMine({ busy, steps }, parts) {
+  const [toApps, toSetup] = mine.querySelectorAll("a");
+  const isTried = steps.length > 0;
+  mine.hidden = busy;
+  mine.querySelector("p").hidden = isTried || !parts.includes(form);
+  toApps.textContent = isTried ? "Open Apps" : "Connect them yourself";
+  toApps.classList.toggle("quiet", !parts.includes(ready));
+  toSetup.hidden = !steps.some(({ words }) => words?.includes("Open Setup"));
 }
 
 // Nothing installed yet? Then Windows can be waiting for your Yes. After that you only have to wait.
@@ -77,13 +97,23 @@ function sayStep(name, state) {
 const findNow = (steps) => steps.findIndex((step) => ["busy", "waiting"].includes(step.state));
 
 // The line at the top, what it says below that, and which parts of the page you see.
-function describe({ can, missing, known, busy, steps }) {
+function describe({ can, missing, known, busy, steps, first, halfway }) {
   const done = steps.filter((step) => step.state === "done").length;
   if (busy && findNow(steps) < 0) return ["Getting ready", ""];
   if (busy) return [sayStep(steps[findNow(steps)].name, "busy"), meanwhile(steps), bar, list];
+  if (first === "rest") {
+    const isWhole = steps.length > 0 && steps.length === done && !missing.length;
+    const more = halfway || (can && missing.length) ? [retry] : []; // you can still let it do the others
+    const words = "Finish these last things, and Couchstack is ready.";
+    if (!isWhole) return ["Your apps are connected", words, left, ...(steps.length ? [old] : []), ...more];
+    return ["All five apps are installed and connected", `${words} Prowlarr and Jellyfin ask for the name and password you created.`, left, old];
+  }
   if (steps.length > done) return ["Setup isn't finished yet", `${done} of ${steps.length} steps are done, and those are kept. Fix the first problem, then try again with the same name, password and drive.`, list, retry];
   if ((steps.length || sessionStorage.left) && !missing.length) return ["All five apps are installed and connected", "These last things are up to you. Prowlarr and Jellyfin ask for the name and password you created.", left, old];
+  if (halfway) return ["Setup isn't finished yet", "It stopped halfway. Finished steps are kept, so click Try again and use the same name, password and drive.", retry];
+  if (!can && first === "apps") return ["Welcome to Couchstack", "Couchstack can only install the apps for you on Windows."];
   if (!can) return ["This only works on Windows", ""];
+  if (!missing.length && first === "apps") return ["Welcome to Couchstack", "All five apps are on this PC already, so you only have to connect them. If setup stopped halfway last time, click It stopped halfway and use the same name, password and drive.", ready];
   if (!missing.length) return ["You have all five already", "Apps shows what each one needs. If setup stopped halfway last time, click It stopped halfway and use the same name, password and drive.", ready];
   const here = five.filter((name) => !missing.includes(name));
   const inWords = (names) => new Intl.ListFormat("en").format(names); // Radarr, Sonarr, and Jellyfin
@@ -91,7 +121,7 @@ function describe({ can, missing, known, busy, steps }) {
     here.length && `You have ${inWords(here)} already, so this only installs the others. Existing passwords stay the same.`,
     known.length && `Can't reach ${inWords(known)} anymore. If ${known.length === 1 ? "it's" : "they're"} uninstalled, continue. If not, open ${known.length === 1 ? "it" : "them"} first, for example in Docker, or you'll get a second one.`,
   ];
-  return ["Set it all up for me", words.filter(Boolean).join(" "), form];
+  return [first === "apps" ? "Welcome to Couchstack" : "Set it all up for me", words.filter(Boolean).join(" "), form];
 }
 
 function show(...parts) {
@@ -124,10 +154,30 @@ function drawSteps(steps) {
 // What's left for you. Your check-up knows if you did it already, and then it gets a checkmark. No answer? Then nothing changes.
 async function checkLeft() {
   const cards = await ask("/api/checkup", {}).catch(() => []);
-  for (const { id, status } of cards) left.querySelector(`[data-card="${id}"]`)?.classList.toggle("done", status === "ok");
+  for (const { id, status, why, wrong, button } of cards) {
+    const card = left.querySelector(`[data-card="${id}"]`);
+    if (!card) continue;
+    card.classList.toggle("done", status === "ok");
+    const isLost = why?.includes("under Apps"); // it needs an app that isn't connected. Maybe you don't use that one
+    card.classList.toggle("extra", Boolean(isLost));
+    if (isLost) send(card, why, "setup.html", "Open Apps");
+    else if (button) send(card, wrong, "checkup.html", "Open Setup"); // Setup has a button that fixes this
+  }
   if (!left.querySelector("[data-card]:not(.done)")) sessionStorage.left = ""; // both done? Then no page has to send you back here
   const next = left.querySelector("li:not(.done)");
   for (const button of left.querySelectorAll("a")) button.classList.toggle("quiet", button.parentElement !== next); // the bright one is what you do next
+  if (go.hidden) return;
+  check.classList.toggle("later", !cards.some(({ id, status, button }) => status === "problem" && (button || !["vpn", "sites"].includes(id))));
+  // Is it your first time? Then there can be a card for an app you don't use. And without a card left, you're ready.
+  for (const card of left.querySelectorAll("[data-card]")) card.hidden = cards.length > 0 && !cards.some(({ id }) => id === card.dataset.card);
+  const isReady = cards.length > 0 && !left.querySelector("[data-card]:not(.done, .extra, [hidden])");
+  start.textContent = isReady ? "Start using Couchstack" : "Skip this for now";
+  start.classList.toggle("quiet", !isReady);
+}
+
+function send(card, words, href, textContent) {
+  card.querySelector("p").textContent = words;
+  Object.assign(card.querySelector("a"), { href, textContent });
 }
 
 // A line for each drive, and the one with the most room is picked. Is there only one? Then there's nothing to ask.
@@ -170,13 +220,22 @@ form.addEventListener("submit", async (event) => {
 
 for (const button of [retry, halfway]) {
   button.addEventListener("click", () => {
-    title.textContent = "Run setup again";
-    say(message, "Use the same name, password and drive as last time. Finished steps are kept.");
-    form.querySelector("#login h3").textContent = "Enter the name and password you created here last time.";
+    const isNew = button.textContent === "Install what's missing"; // then nothing ran before, or it got to the end
+    title.textContent = isNew ? "Install what's missing" : "Run setup again";
+    say(message, isNew ? "Apps you have already keep their own passwords." : "Use the same name, password and drive as last time. Finished steps are kept.");
+    if (!isNew) form.querySelector("#login h3").textContent = "Enter the name and password you created here last time.";
+    title.classList.remove("done");
     show(form);
+    go.hidden = mine.hidden = true;
     form.querySelector("input:invalid").focus(); // on to the first box that's still empty
   });
 }
+
+// From here on it's the whole app, with the menu.
+start.addEventListener("click", async () => {
+  await ask("/api/first", { step: "over" });
+  location.href = "index.html";
+});
 
 // Something went wrong, and nothing up there caught it? Then say what. Was it busy? Then ask again, because a PC that
 // falls asleep halfway loses one question.
@@ -190,4 +249,5 @@ addEventListener("unhandledrejection", ({ reason }) => {
 
 // Prowlarr opens next to this page. So when you come back, look if there's one more to check off.
 addEventListener("focus", () => left.hidden || checkLeft());
+setInterval(() => go.hidden || document.hidden || checkLeft(), 10_000); // a site needs a moment to get from Prowlarr to Radarr
 look();

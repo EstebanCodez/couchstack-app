@@ -25,8 +25,9 @@ const rules = `default-src 'self'; img-src 'self' data: ${posters}; frame-ancest
 // files: the only ones anybody can get.
 // home: which of them you get when you don't ask for one.
 // jobs: the only questions anybody can ask, and who answers each one.
+// first: the first time, some pages have to wait. See first.js. Phones don't have that.
 // refuse: looks at who's asking. Gives a reason to say no, or null.
-export function makeDoor({ files, home, jobs, refuse }) {
+export function makeDoor({ files, home, jobs, first, refuse }) {
   return http.createServer(async (req, res) => {
     try {
       const address = URL.parse(req.url, "http://localhost"); // null when it isn't one
@@ -36,7 +37,7 @@ export function makeDoor({ files, home, jobs, refuse }) {
       if (why) throw new Problem(why, 403);
 
       const file = pathname === "/" ? home() : pathname.slice(1);
-      if (req.method === "GET" && files.includes(file)) return await sendFile(res, file);
+      if (req.method === "GET" && files.includes(file)) return await sendFile(res, first?.pick(file) ?? file, first?.dress);
 
       const job = jobs[`${req.method} ${pathname}`];
       if (!job) throw new Problem("There's nothing here.", 404);
@@ -71,9 +72,10 @@ function sendJson(res, number, data) {
   res.end(JSON.stringify(data));
 }
 
-async function sendFile(res, name) {
+async function sendFile(res, name, dress = (page) => page) {
   const contents = await readFile(new URL(name, publicFolder));
-  const label = labels[name.split(".").at(-1)];
+  const kind = name.split(".").at(-1);
+  const label = labels[kind];
   res.writeHead(200, { "Content-Type": label, "Content-Security-Policy": rules });
-  res.end(contents);
+  res.end(kind === "html" ? dress(contents) : contents);
 }

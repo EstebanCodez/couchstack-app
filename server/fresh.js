@@ -28,18 +28,18 @@ const placesOn = (drive) => ({
   tv: `${drive}\\data\\media\\tv`,
 });
 
-export function makeFresh({ stack, save, pc }) {
+export function makeFresh({ stack, save, pc, first }) {
   let list = []; // the steps, and how far each one is
   let busy = false;
   const ours = new Set(); // the apps we got ourselves. In the ones you had already, your own choices stay
   const noLogin = new Set(); // and of those, the ones that don't have your new login yet
 
   async function look() {
-    if (busy) return { can: true, drives: [], missing: [], busy, steps: list };
+    if (busy) return { can: true, drives: [], missing: [], busy, steps: list, ...first.now() };
     const drives = await pc.drives();
     const missing = drives ? await findMissing() : [];
     const known = missing.filter((app) => stack[app.type]).map((app) => app.name); // these worked before. Did you uninstall them, or are they only closed?
-    return { can: Boolean(drives), drives: drives ?? [], known, missing: missing.map((app) => app.name), busy, steps: list, prowlarr: stack.prowlarr?.address };
+    return { can: Boolean(drives), drives: drives ?? [], known, missing: missing.map((app) => app.name), busy, steps: list, prowlarr: stack.prowlarr?.address, ...first.now() };
   }
 
   // It's not on this PC, and nobody is at its door, or somebody else is. Did you uninstall it once? Then its settings are
@@ -67,6 +67,7 @@ export function makeFresh({ stack, save, pc }) {
         console.error(error);
         throw new Problem(`Couldn't make folders on drive ${drive}. It may be full or locked. Fix that or pick another drive, then try again.`, 400);
       });
+      await first.begin(); // so you can go on where you were, also when your PC stops halfway
       list = steps.map((step) => ({ name: step.name, state: "waiting" }));
       goDown({ stack, save, pc, missing, ours, noLogin, who: { name, password }, places });
     } catch (error) {
@@ -87,7 +88,10 @@ export function makeFresh({ stack, save, pc }) {
         Object.assign(line, { state: "problem", words: wordsFor(error) });
       }
     }
-    if (list.every((step) => step.state === "done")) ours.clear(); // from now on they count as yours, so what you change stays
+    if (list.every((step) => step.state === "done")) {
+      ours.clear(); // from now on they count as yours, so what you change stays
+      await first.finish().catch(console.error);
+    }
     busy = false;
   }
 

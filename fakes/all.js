@@ -82,5 +82,5 @@ export async function startAll(t, { key = "pretend-key", box = null, fresh = fal
     });
     return { number: reply.status, answer: await reply.json() };
   };
-  return { world, pc, apps, folder, home: homeOf(app), ask, restart };
+  return { world, pc, apps, folder, home: homeOf(app), homeNow: () => homeOf(app), ask, restart };
 }

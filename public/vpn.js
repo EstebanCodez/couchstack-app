@@ -8,7 +8,14 @@ const message = document.querySelector("#message");
 const now = document.querySelector("#now");
 const others = document.querySelector("#others");
 const help = document.querySelector("#help");
-document.querySelector("#back").hidden = !sessionStorage.left; // you came from "Set it all up for me", and it isn't all done
+const back = document.querySelector("#back");
+const isFirst = document.querySelector("nav").matches(".first"); // your first time? Then this is the only way on
+back.hidden = !isFirst && !sessionStorage.left; // you came from "Set it all up for me", and it isn't all done
+if (isFirst) {
+  back.querySelector("span").hidden = true;
+  back.querySelector("a").textContent = "Back";
+  notes.after(back); // right below the line that says your VPN is on
+}
 let last = ""; // what it said the last time
 
 const pickOne = "Click yours. If you're not sure, turn your VPN off and press Refresh. The one that disappears is yours.";
@@ -39,6 +46,8 @@ async function look(card, isQuiet) {
     last = JSON.stringify(answer);
     const { cards, light, picked } = answer;
     const isOn = light.state === "on";
+    if (isFirst) back.querySelector("a").textContent = isOn ? "Continue" : "Back"; // the other times it says "See what's left"
+    back.querySelector("a").classList.toggle("quiet", !(isFirst && isOn));
     const mine = cards.find((one) => one.value === picked);
     const isAway = light.paused && picked !== "not-picked-yet"; // you picked one, and it's off now
     const rest = cards.filter((one) => !isOn || one !== mine); // yours works? Then the others can go behind a click

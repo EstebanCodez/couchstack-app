@@ -64,6 +64,7 @@ test("an empty PC and one button: five apps that know each other", async (t) => 
   assert.deepEqual(await press(), []);
   const after = await look();
   assert.deepEqual([after.missing, after.prowlarr], [[], world.addresses.prowlarr]); // the page has a link to that one
+  if (after.first) assert.deepEqual([after.first, after.halfway], ["rest", false]); // now it's your VPN's turn.
 
   // What it wrote down is enough to get into all five, also after a restart.
   const { apps, getSecret } = await openSettings(folder);
@@ -423,7 +424,8 @@ test("another program is at qBittorrent's door: it says so before it gets anythi
 test("it only works on Windows, and anywhere else it says so", async (t) => {
   const { begin, look, world } = await startEmpty(t);
   world.drives = null;
-  assert.deepEqual(await look(), { can: false, drives: [], known: [], missing: [], busy: false, steps: [] });
+  const { first, halfway, ...now } = await look();
+  assert.deepEqual(now, { can: false, drives: [], known: [], missing: [], busy: false, steps: [] });
   assert.equal((await begin()).number, 400);
 });
 
@@ -671,7 +673,7 @@ test("your Radarr is on another PC, and that one is off: it doesn't get you a se
     drives: async () => [{ name: "C:", free: 1 }], has: () => false, doorsOf: () => [1], readConfig: async () => null,
     makeFolders: nothing, keepInside: nothing, install: nothing,
   };
-  const { "GET /api/fresh": look, "POST /api/fresh": press } = makeFresh({ stack: { radarr, list: [radarr] }, pc });
+  const { "GET /api/fresh": look, "POST /api/fresh": press } = makeFresh({ stack: { radarr, list: [radarr] }, pc, first: { now() {}, async begin() {}, async finish() {} } });
   assert.deepEqual((await look()).missing, ["Sonarr", "Prowlarr", "qBittorrent", "Jellyfin"]);
   await press({ body: { ...you, drive: "C:" } });
   while ((await look()).busy) await wait(20);

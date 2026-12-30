@@ -69,11 +69,11 @@
         <div><h3>Add the sites you want to search</h3><p>In Prowlarr, go to Indexers and click Add Indexer. Without one, nothing can be found.</p></div>
         <a class="button quiet" href="http://localhost:9696" target="_blank">Open Prowlarr</a>
       </li>
-      <li>
+      <li id="check" class="later">
         <div><h3>See if anything still needs fixing</h3><p>Setup checks all five apps, and says what to do.</p></div>
         <a class="button quiet" href="checkup.html">Open Setup</a>
       </li>
-      <li>
+      <li class="later">
         <div><h3>Watch on your TV</h3><p>The steps are at the bottom of Apps.</p></div>
         <a class="button quiet" href="setup.html">Open Apps</a>
       </li>
@@ -83,6 +83,12 @@
       <p>If you had that app before today, it still uses the old name and password. If you don't remember them, uninstall the app and open this page again. If Jellyfin asks to keep its data folder, click No, or the old password stays. Jellyfin then forgets what you watched, but your movies stay.</p>
     </details>
     <p><button id="retry" hidden>Try again</button></p>
+    <p id="go" hidden><button id="start" class="quiet">Skip this for now</button></p>
+    <div id="mine" class="buttons" hidden>
+      <p class="soft">Do you use these apps already?</p>
+      <a class="button quiet" href="setup.html">Connect them yourself</a>
+      <a class="button quiet" href="checkup.html" hidden>Open Setup</a>
+    </div>
     <p id="ready" hidden><button id="halfway" class="quiet">It stopped halfway</button></p>
   </main>
 </body>

@@ -4,6 +4,7 @@ import { makeCopies } from "./copies.js";
 import { makeDoor } from "./door.js";
 import { connectApp, findApps, thisPC } from "./finder.js";
 import { watchFolders } from "./folderwatch.js";
+import { makeFirst } from "./first.js";
 import { makeFresh } from "./fresh.js";
 import { refuse } from "./guard.js";
 import { lookNow } from "./jellyfin.js";
@@ -30,12 +31,13 @@ const files = [
   "library.html", "library.js", "menu.js", "copies.html", "copies.js", "keep.js",
 ];
 
-// port is the number of its door. Everything on the first three lines comes from settings.js.
+// port is the number of its door. Everything on the first four lines comes from settings.js.
 // The rest is only for the tests, which bring pretend ones.
 export function start({
   port, apps, getSecret, save, phones = { list: [] }, savePhones = async () => {},
   seeding = {}, saveSeeding = async () => {},
   updates = {}, saveUpdates = async () => {},
+  first = {}, saveFirst = async () => {},
   engine, pc = { ...thisPC, ...windows }, releases, installer, isWindowShut = () => false, phoneDoor,
 }) {
   const stack = {};
@@ -62,6 +64,7 @@ export function start({
     copies.recall().catch(() => {}); // Sonarr can start later than we do
   }, 15_000).unref();
   const saveAndFill = async (app) => {
+    if (!stack.list.length) await saveFirst(); // your first app. So next time we still know that setup isn't over
     const isNew = app.type === "qbittorrent" && app.address !== stack.qbittorrent?.address;
     await save(app);
     fill();
@@ -97,7 +100,8 @@ export function start({
   }]));
   const forPhones = makePhoneDoor({ jobs: couch, phones, save: savePhones, ...phoneDoor });
 
-  const { isBusy, ...fresh } = makeFresh({ stack, save: saveAndFill, pc });
+  const firstTime = makeFirst({ stack, first, save: saveFirst });
+  const { isBusy, ...fresh } = makeFresh({ stack, save: saveAndFill, pc, first: firstTime });
 
   const isQuiet = () => isWindowShut() && !isHalfGone() && Date.now() - phoneAsked > 10 * 60_000;
   const { byItself, ...update } = makeUpdate({ newer: watchReleases(releases), installer, isBusy, isQuiet, updates, save: saveUpdates });
@@ -119,13 +123,14 @@ export function start({
     "POST /api/fix": ({ body }) => fix(stack, body.id),
     ...update,
     ...fresh,
+    "POST /api/first": firstTime.job,
     "GET /api/vpn": () => readVpn(stack),
     "POST /api/vpn": ({ body }) => pickVpn(stack, body.card),
   };
 
-  // Don't know any apps yet? Then the first page you see is the one that looks for them.
-  const home = () => (stack.list.length ? "index.html" : "setup.html");
-  const door = makeDoor({ files, home, jobs, refuse: (req) => refuse(req, namesOf(door)) });
+  // Is setup over, and do we know no apps? Then the first page you see is the one that looks for them.
+  const home = () => (stack.list.length || firstTime.now().first !== "over" ? "index.html" : "setup.html");
+  const door = makeDoor({ files, home, jobs, first: firstTime, refuse: (req) => refuse(req, namesOf(door)) });
   door.listen(port, "127.0.0.1"); // only this PC can knock
   door.on("error", ({ code }) => {
     console.error(`Port ${port} is taken (${code}). Stop Couchstack in your other window with Ctrl+C. If there's no other window, another program is using it. Close that one, or restart your PC.`);

@@ -17,12 +17,13 @@ const find = async (ask) => Object.fromEntries((await ask("/api/find", {})).answ
 
 test("the very first time, the page looks for your apps", async (t) => {
   const { home, ask } = await startAll(t, { fresh: true });
-  assert.match(await (await fetch(home)).text(), /setup\.js/);
+  assert.match(await (await fetch(home)).text(), /(setup|fresh)\.js/);
 
   const found = await find(ask);
   for (const type of ["radarr", "sonarr", "prowlarr", "qbittorrent"]) assert.equal(found[type].state, "found", type);
   assert.equal(found.jellyfin.state, "key");
 
+  await ask("/api/first", { step: "over" });
   assert.match(await (await fetch(home)).text(), /page\.js/, "from now on it's the normal page");
 });
 

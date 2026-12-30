@@ -328,6 +328,10 @@ h2.done::before { display: inline-block; width: 13px; height: 25px; margin: 0 20
 @keyframes arrive { from { opacity: 0; translate: 0 12px; } }
 @keyframes arrive-softly { from { opacity: 0; } }
 
+/* The first time there's no menu. So what sends you to another page has to wait too */
+.first a:not(#newer) { display: none; }
+body:has(.first) .later, body:not(:has(.first)) .early { display: none !important; } /* !important: this one always wins */
+
 /* On a phone: two posters next to each other, and everything in a row goes under the title */
 @media (max-width: 700px) {
   body { padding: 0 18px 26px; }

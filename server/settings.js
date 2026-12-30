@@ -14,6 +14,7 @@ export async function openSettings(folder, keys = keysInFile(folder)) {
   const phones = await readList(folder, "phones.json", { away: "", list: [] }); // the ones you said yes to
   const seeding = await readList(folder, "seeding.json", {}); // see seeding.js
   const updates = await readList(folder, "updates.json", {}); // see update.js
+  const first = { ...(await readList(folder, "first.json", {})) }; // see first.js
   const secrets = await keys.read();
 
   // Remember where an app is, and the key that worked. apps.json only gets the name of the key.
@@ -28,6 +29,7 @@ export async function openSettings(folder, keys = keysInFile(folder)) {
 
   const saveSeeding = () => writeWhole(folder, "seeding.json", JSON.stringify(seeding, null, 2));
   const saveUpdates = () => writeWhole(folder, "updates.json", JSON.stringify(updates, null, 2));
+  const saveFirst = () => writeWhole(folder, "first.json", JSON.stringify(first, null, 2));
   const savePhones = () => writeWhole(folder, "phones.json", JSON.stringify(phones, null, 2));
 
   return {
@@ -40,6 +42,8 @@ export async function openSettings(folder, keys = keysInFile(folder)) {
     saveSeeding: () => inTurn(saveSeeding),
     updates,
     saveUpdates: () => inTurn(saveUpdates),
+    first,
+    saveFirst: () => inTurn(saveFirst),
   };
 }
 

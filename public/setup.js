@@ -7,6 +7,8 @@ const message = document.querySelector("#message");
 const missing = document.querySelector("#missing");
 const again = document.querySelector("#again");
 const next = document.querySelector("#next");
+const onward = document.querySelector("#onward");
+const isFirst = document.querySelector("nav").matches(".first"); // your first time? Then there's no menu yet, see server/first.js
 
 async function look(event) {
   const button = event?.target ?? again;
@@ -34,7 +36,7 @@ async function look(event) {
 // Where your keyboard goes on: the first box or button that waits for you, in this row or else in the whole list.
 // None? Then the ones at the bottom.
 const waiting = "input:enabled, .look:not([hidden])";
-const nextOne = (row) => row?.querySelector(waiting) ?? list.querySelector(waiting) ?? (next.hidden ? again : next);
+const nextOne = (row) => row?.querySelector(waiting) ?? list.querySelector(waiting) ?? [next, onward, again].find((one) => !one.hidden);
 
 // Did you type something in this row, and does its app still wait for that? Then the row stays.
 const isFilledIn = (row, app) =>
@@ -135,9 +137,12 @@ function pauseLooking() {
 function count() {
   const ready = list.querySelectorAll(".found").length;
   next.hidden = ready === 0 || !(sessionStorage.halfway || sessionStorage.left); // did "Set it all up for me" stop halfway, or is something left for you? Then this brings you back to it
+  onward.hidden = !isFirst || !ready;
+  onward.textContent = ready === 5 ? "Continue" : `Continue with ${ready} of 5`;
+  onward.classList.toggle("quiet", !next.hidden);
   next.textContent = sessionStorage.halfway ? "Finish setup" : "See what's left";
   document.querySelector("#open").hidden = !list.querySelector(".missing");
-  missing.hidden = !next.hidden || !list.querySelector(".missing, .closed, .new"); // one you uninstalled counts as closed
+  missing.hidden = isFirst || !next.hidden || !list.querySelector(".missing, .closed, .new"); // one you uninstalled counts as closed
   missing.querySelector("a").classList.toggle("quiet", ready > 0); // with one app you can go on, so it doesn't have to shout
   if (ready === 5) message.textContent = ""; // the green lights say it
   else if (ready && sessionStorage.halfway) message.textContent = "Setup isn't finished yet. If the last page asked you to connect an app here, do that first. Then click Finish setup at the bottom.";
@@ -145,6 +150,11 @@ function count() {
   else if (list.querySelectorAll(".missing").length === 5) message.textContent = "None of the five apps are on this PC yet.";
   else message.textContent = "None of them are ready yet. Each one shows what it needs.";
 }
+
+onward.addEventListener("click", async () => {
+  await ask("/api/first", { step: "rest" });
+  location.href = "fresh.html";
+});
 
 again.addEventListener("click", look);
 look();

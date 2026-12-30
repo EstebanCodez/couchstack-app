@@ -49,11 +49,12 @@ const lines = () => app.inPage(`[...document.querySelectorAll("#steps li")].map(
   \`\${name.textContent}: \${{ on: "done", off: "problem" }[className] ?? className}. \${words.textContent}\`.trim())`);
 const isOver = async () => /connected$|isn't finished yet$/.test(await title());
 const allDone = "All five apps are installed and connected";
-await step("the first screen has a link to it", async () => {
+const tabs = () => app.inPage('[...document.querySelectorAll("nav a")].filter((one) => one.checkVisibility()).length');
+await step("the first screen is setup, and nothing else", async () => {
   app = await openApp({ file: program });
-  await app.sees("None of the five apps are on this PC yet.");
-  await app.click("Set it all up for me");
+  await app.sees("Welcome to Couchstack");
   await app.sees("Create a name and password.");
+  assert.equal(await tabs(), 0, "no menu until setup is over");
   await app.picture("empty-1-the-form");
   return app.inPage('[...document.querySelectorAll("#drives label")].map((one) => one.textContent).join(", ")');
 });
@@ -81,14 +82,19 @@ await step("one press, and a few minutes", async () => {
   return said.join("\n");
 });
 
-await step("what's left has a card each, and the VPN page has a way back to them", async () => {
+await step("what's left has a card each, and after those it's the whole app", async () => {
   await app.click("Open VPN");
   await app.sees("Why you need one");
   await app.picture("empty-3b-the-vpn-page");
-  await app.click("See what's left");
+  assert.equal(await tabs(), 0, "still no menu on the VPN page");
+  await app.click("Back");
   await until("the cards", async () => (await title()) === allDone);
-  const cards = await app.inPage('[...document.querySelectorAll("#left li")].map((one) => one.className + one.querySelector("h3").textContent)');
-  assert.deepEqual(cards, ["Connect your VPN", "Add the sites you want to search", "See if anything still needs fixing", "Watch on your TV"]);
+  const cards = await app.inPage('[...document.querySelectorAll("#left li")].filter((one) => one.checkVisibility()).map((one) => one.className + one.querySelector("h3").textContent)');
+  assert.deepEqual(cards, ["Connect your VPN", "Add the sites you want to search"]);
+  await app.goTo("/library.html");
+  await until("setup again", async () => (await title()) === allDone);
+  await app.click("Skip this for now");
+  await until("the menu", async () => (await tabs()) === 7);
   return cards.join(", ");
 });
 

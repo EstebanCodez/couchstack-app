@@ -29,15 +29,17 @@
   <main>
     <h2>Apps</h2>
     <p id="message" role="status"><span class="busy">Scanning this PC...</span></p>
-    <p class="soft">New to these? <a href="about.html">See what each app does.</a></p>
+    <p class="soft later">New to these? <a href="about.html">See what each app does.</a></p>
     <p id="missing" hidden>Couchstack can install what's missing, and connect it all for you. <a class="button" href="fresh.html">Set it all up for me</a></p>
     <ul id="apps"></ul>
     <div class="buttons">
+      <button id="onward" hidden></button>
       <a id="next" class="button" href="fresh.html" hidden>Finish setup</a>
+      <a class="button quiet early" href="fresh.html">Back</a>
       <button id="again" class="quiet look" hidden>Refresh</button>
       <p id="open" class="soft" hidden>If you already have one of these, open it. Then click Refresh.</p>
     </div>
-    <details>
+    <details class="later">
       <summary>Watch on your TV</summary>
       <p>Install the Jellyfin app on your TV and open it. If it finds this PC, you're done. If not, Windows is blocking your TV. To allow it on your home network only:</p>
       <ol>
