@@ -40,6 +40,7 @@ export const sites = {
         wrong: `None of your search sites has ${things}.`,
         why,
         tip: why, // for the page with your last things
+        todo: other ? `Now add a site with ${things}` : undefined,
         open: prowlarr,
         steps: [
           `In Prowlarr, open Indexers and click Add Indexer. Pick a site that has ${things}.`,

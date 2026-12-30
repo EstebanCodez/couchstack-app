@@ -689,6 +689,7 @@ test("your only site has no movies: it says so, and doesn't send you to a button
   assert.equal(after.wrong, "None of your search sites has movies.");
   assert.equal(after.why, "Your shows work already. For movies, add a site that has them.");
   assert.deepEqual([after.button, after.tip, after.app], [undefined, after.why, "Prowlarr"]);
+  assert.equal(after.todo, "Now add a site with movies");
   assert.match(after.steps[0], /Pick a site that has movies/);
   assert.doesNotMatch(JSON.stringify(after), /pretend-key/);
 });

@@ -156,10 +156,11 @@ function drawSteps(steps) {
 // What's left for you. Your check-up knows if you did it already, and then it gets a checkmark. No answer? Then nothing changes.
 async function checkLeft() {
   const cards = await ask("/api/checkup", {}).catch(() => []);
-  for (const { id, status, why, wrong, button, tip, address } of cards) {
+  for (const { id, status, why, wrong, button, tip, address, todo } of cards) {
     const card = left.querySelector(`[data-card="${id}"]`);
     if (!card) continue;
     card.classList.toggle("done", status === "ok");
+    if (id === "sites") change(card.querySelector("h3"), todo ?? "Add the sites you want to search"); // one site is in, and it isn't enough yet
     const isLost = why?.includes("under Apps"); // it needs an app that isn't connected. Maybe you don't use that one
     card.classList.toggle("extra", Boolean(isLost));
     if (isLost) send(card, why, "setup.html", "Open Apps");
