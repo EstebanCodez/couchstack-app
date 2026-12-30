@@ -18,14 +18,34 @@ const five = [...form.querySelectorAll("li a")].map((link) => link.textContent);
 // Asks how far it is, and again every second while it's busy. With what you filled in, it starts first.
 async function look(answers) {
   const now = await ask("/api/fresh", answers);
+  if (!bar.hidden && !now.busy) await finish(now.steps);
   draw(now);
   if (now.busy) setTimeout(look, 1000);
 }
 
+// The last step is over. So the bar runs to the end first, and then you see what's left.
+async function finish(steps) {
+  if (steps.some((step) => step.state !== "done")) return;
+  drawSteps(steps);
+  bar.classList.add("full");
+  bar.querySelector("progress").value = steps.length;
+  change(bar.querySelector("p"), `Step ${steps.length} of ${steps.length}`);
+  await new Promise((done) => setTimeout(done, 900));
+  bar.classList.remove("full");
+}
+
+// New words come up softly. The same words again? Then nothing happens, so this can run every second.
+function change(element, words) {
+  element.hidden = !words;
+  if (element.textContent === words) return;
+  element.textContent = words;
+  element.animate({ opacity: [0, 1] }, 400);
+}
+
 function draw(now) {
   const [headline, words, ...parts] = describe(now);
-  if (title.textContent !== headline) title.textContent = headline; // write it once, so it's read out loud once
-  say(message, words);
+  change(title, headline); // only when it's new, so it's read out loud once
+  change(message, words);
   show(...parts);
   if (now.prowlarr) left.querySelector("[target]").href = now.prowlarr; // yours can be at another door
   drawBar(now.steps);
@@ -78,13 +98,14 @@ function show(...parts) {
   for (const part of [form, bar, list, left, old, retry, ready]) part.hidden = !parts.includes(part);
 }
 
-// How far it is. The first step says "3 of 5 installed", so the bar moves during that one too.
+// How far it is. The first step says "3 of 5 installed", so the bar moves during that one too. It always goes on to just
+// before the next stop, and style.css makes it slow down on the way. So it never stands still, and never gets there too early.
 function drawBar(steps) {
   const at = findNow(steps);
-  const [, here, all] = steps[at]?.words?.match(/^(\d+) of (\d+)/) ?? [0, 0, 1];
+  const [, here, all] = steps[at]?.words?.match(/^(\d+) of (\d+)/) ?? [0, 0, at ? 1 : 5]; // it doesn't count yet in the first second
   bar.querySelector("progress").max = steps.length || 1;
-  bar.querySelector("progress").value = at + here / all;
-  say(bar.querySelector("p"), `Step ${at + 1} of ${steps.length}`);
+  bar.querySelector("progress").value = at + (Number(here) + 0.9) / all;
+  change(bar.querySelector("p"), `Step ${at + 1} of ${steps.length}`);
 }
 
 // This runs every second. So the lines stay, and only what changed gets written. With new lines, everything that moves
@@ -95,8 +116,8 @@ function drawSteps(steps) {
     const line = list.children[i] ?? list.appendChild(document.createElement("li"));
     if (!line.children.length) line.append(document.createElement("span"), document.createElement("small"));
     line.className = { done: "on", problem: "off" }[state] ?? state;
-    say(line.children[0], sayStep(name, state));
-    say(line.children[1], words);
+    change(line.children[0], sayStep(name, state));
+    change(line.children[1], words);
   }
 }
 

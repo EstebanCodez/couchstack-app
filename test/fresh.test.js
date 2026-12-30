@@ -694,7 +694,7 @@ test("you load the page again right after you press the button: there are no ste
   const page = new URL("../public/fresh.js", import.meta.url);
   if (!(await readFile(page).catch(() => null))) return; // no page, nothing to check
   const parts = {}; // a page with nothing on it, so only what the script itself puts there
-  const makePart = () => ({ children: [], querySelector: makePart, querySelectorAll: () => [], classList: { toggle() {} }, addEventListener() {}, replaceChildren() {} });
+  const makePart = () => ({ children: [], querySelector: makePart, querySelectorAll: () => [], classList: { toggle() {} }, addEventListener() {}, animate() {}, replaceChildren() {} });
   const document = { querySelector: (id) => (parts[id] ??= makePart()) };
   Object.assign(globalThis, { document, location: { hostname: "localhost" }, addEventListener() {} });
   t.mock.method(globalThis, "setTimeout", () => {}); // so it asks once
