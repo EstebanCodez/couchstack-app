@@ -38,8 +38,9 @@ export function makeFresh({ stack, save, pc, first }) {
     if (busy) return { can: true, drives: [], missing: [], busy, steps: list, ...first.now() };
     const drives = await pc.drives();
     const missing = drives ? await findMissing() : [];
+    const vpn = !drives ? undefined : pc.has("proton") ? "Proton VPN" : await pc.otherVpn();
     const known = missing.filter((app) => stack[app.type]).map((app) => app.name); // these worked before. Did you uninstall them, or are they only closed?
-    return { can: Boolean(drives), drives: drives ?? [], known, missing: missing.map((app) => app.name), busy, steps: list, prowlarr: stack.prowlarr?.address, ...first.now() };
+    return { can: Boolean(drives), drives: drives ?? [], known, missing: missing.map((app) => app.name), busy, steps: list, vpn, prowlarr: stack.prowlarr?.address, ...first.now() };
   }
 
   // It's not on this PC, and nobody is at its door, or somebody else is. Did you uninstall it once? Then its settings are
@@ -50,7 +51,7 @@ export function makeFresh({ stack, save, pc, first }) {
     return isOnThisPC(app) && ["missing", "closed", "strange"].includes(app.state); // on another PC, closed only means closed
   };
 
-  async function begin({ name, password, drive }) {
+  async function begin({ name, password, drive, proton }) {
     if (busy) throw new Problem("It's already running.", 400);
     if (!/^[a-z0-9]{3,20}$/i.test(name ?? "")) throw new Problem("Pick a name of 3 to 20 letters and numbers, without spaces or accents.", 400);
     if (!(password?.length >= 8)) throw new Problem("Make the password 8 letters or longer.", 400);
@@ -69,7 +70,7 @@ export function makeFresh({ stack, save, pc, first }) {
       });
       await first.begin(); // so you can go on where you were, also when your PC stops halfway
       list = steps.map((step) => ({ name: step.name, state: "waiting" }));
-      goDown({ stack, save, pc, missing, ours, noLogin, who: { name, password }, places });
+      goDown({ stack, save, pc, missing, ours, noLogin, who: { name, password }, places, proton: Boolean(proton) && !pc.has("proton") });
     } catch (error) {
       busy = false;
       throw error;
@@ -105,14 +106,17 @@ function wordsFor(error) {
   return error instanceof Problem ? error.message : ourFault;
 }
 
-async function getPrograms({ pc, missing, ours, noLogin }, say) {
-  if (!missing.length) return;
+// Proton VPN comes along if you left it checked, so Windows still asks once. It's last on the list. Didn't it work? Then the five
+// go on without it, and the VPN page has a link to get it.
+async function getPrograms({ pc, missing, ours, noLogin, proton }, say) {
+  const wanted = [...missing.map((app) => app.type), ...(proton ? ["proton"] : [])];
+  if (!wanted.length) return;
   for (const { type, name } of missing) {
     if (["radarr", "sonarr", "prowlarr"].includes(type)) await pc.keepInside(name, pc.doorsOf(type)[0]);
   }
   const isHere = (app) => pc.has(app.type);
-  const count = setInterval(() => say(`${missing.filter(isHere).length} of ${missing.length} installed`), 1000);
-  await pc.install(missing.map((app) => app.type)).finally(() => clearInterval(count));
+  const count = setInterval(() => say(`${wanted.filter(pc.has).length} of ${wanted.length} installed`), 1000);
+  await pc.install(wanted).finally(() => clearInterval(count));
   for (const { type } of missing.filter(isHere)) {
     ours.add(type);
     noLogin.add(type);

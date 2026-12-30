@@ -108,7 +108,18 @@ export async function readVpn({ qbittorrent, box, pc }) {
   if (!qbittorrent) throw new Problem("qBittorrent isn't connected yet. Do that first, under Apps.", 400);
   if (box) throw new Problem("Your VPN box already does this.", 400);
   const [cards, light, settings] = await Promise.all([findVpns(qbittorrent, pc), checkVpn(qbittorrent, pc), ask(qbittorrent, "/api/v2/app/preferences")]);
-  return { cards, light, picked: settings.current_network_interface };
+  return { cards, light, picked: settings.current_network_interface, proton: pc.has("proton") };
+}
+
+// Proton VPN is on this PC, and it's closed or behind another window.
+export async function openProton({ pc }) {
+  const noLuck = new Problem("Couldn't open Proton VPN. Open it from the Start menu.");
+  if (!pc.has("proton")) throw noLuck;
+  await pc.open("proton").catch((error) => {
+    console.error(error.message);
+    throw noLuck;
+  });
+  return {};
 }
 
 // From now on qBittorrent only uses this card. When it's gone, everything stops.

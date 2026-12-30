@@ -3,11 +3,11 @@
 // GitHub runs this, see workflows/empty-pc.yml.
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
-import { finish, here, openApp, powershell, run, step, until, wholeScreen, windows } from "./on-windows.mjs";
+import { finish, here, isRunning, openApp, powershell, run, step, until, wholeScreen, windows } from "./on-windows.mjs";
 
 const start = promisify(execFile); // starts a program and waits until it's done
 const data = process.env.ProgramData;
@@ -63,7 +63,7 @@ await step("one press, and a few minutes", async () => {
     const form = document.querySelector("#fresh");
     form.name.value = ${JSON.stringify(username)};
     form.password.value = ${JSON.stringify(password)};
-    form.querySelector("[type=checkbox]").click();
+    form.querySelector("[type=checkbox][required]").click();
     form.querySelector("button").click();
     return form.drive.value;
   })()`);
@@ -84,7 +84,7 @@ await step("one press, and a few minutes", async () => {
 
 await step("what's left has a card each, and after those it's the whole app", async () => {
   await app.click("Open VPN");
-  await app.sees("No VPN found");
+  await app.sees("Turn on Proton VPN");
   await app.picture("empty-3b-the-vpn-page");
   assert.equal(await tabs(), 0, "still no menu on the VPN page");
   await app.click("Back");
@@ -179,6 +179,16 @@ await step("windows and questions on the screen", async () => {
   return windows();
 });
 
+await step("Proton VPN came along, and it says so when it's the only thing you're waiting for", async () => {
+  const file = `${process.env.ProgramFiles}\\Proton\\VPN\\ProtonVPN.Launcher.exe`;
+  assert.ok(existsSync(file), powershell('Get-ChildItem "$env:ProgramFiles\\Proton" -Recurse -Depth 2 | Select-Object -First 20 -ExpandProperty FullName'));
+  const { vpn } = await app.inPage('fetch("/api/fresh").then((reply) => reply.json())');
+  assert.equal(vpn, "Proton VPN");
+  const itself = isRunning("protonvpn.client.exe") ? "It opened by itself." : "It didn't open by itself.";
+  const names = powershell('(Get-ItemProperty HKLM:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\* -ErrorAction SilentlyContinue | Where-Object DisplayName -match VPN).DisplayName -join ", "');
+  return `${itself} In Settings > Apps: ${names}`;
+});
+
 const post = (question, send = {}) => app.inPage(`fetch("${question}", {
   method: "POST",
   headers: { "Content-Type": "application/json" },
@@ -239,13 +249,23 @@ await step("Jellyfin has only just started again. One more press, and nothing is
   assert.deepEqual(counts, [1, 1], "a second downloader");
 });
 
+await step("the button opens Proton VPN, and until you sign in, no VPN is on the list", async () => {
+  assert.deepEqual(await post("/api/proton"), {});
+  await until("Proton VPN", async () => isRunning("protonvpn.client.exe"), 90);
+  await until("its window", async () => /proton/i.test(windows()), 60);
+  wholeScreen("empty-9-proton");
+  const { cards } = await app.inPage('fetch("/api/vpn").then((reply) => reply.json())');
+  assert.deepEqual(cards, []);
+  return windows();
+});
+
 async function pressAgain(button) {
   await app.click(button);
   await app.inPage(`(() => {
     const form = document.querySelector("#fresh");
     form.name.value = ${JSON.stringify(username)};
     form.password.value = ${JSON.stringify(password)};
-    form.querySelector("[type=checkbox]").checked = true;
+    form.querySelector("[type=checkbox][required]").checked = true;
     form.querySelector("button").click();
   })()`);
   await until("the start", async () => !/again$/.test(await title()), 60);

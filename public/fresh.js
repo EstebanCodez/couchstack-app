@@ -6,6 +6,7 @@ const title = document.querySelector("#title");
 const message = document.querySelector("#message");
 const form = document.querySelector("#fresh");
 const drives = document.querySelector("#drives");
+const yours = document.querySelector("#yours"); // your VPN
 const bar = document.querySelector("#bar");
 const list = document.querySelector("#steps");
 const left = document.querySelector("#left");
@@ -60,6 +61,7 @@ function draw(now) {
   drawBar(now.steps);
   drawSteps(now.steps);
   if (!form.drive) fillDrives(now.drives); // while it's busy there are none, so then it waits
+  if (now.vpn) fillVpn(now.vpn);
   sessionStorage.halfway = now.halfway || now.steps.some((step) => step.state !== "done") ? "yes" : ""; // a note for Apps
   sessionStorage.left = parts.includes(left) ? "yes" : ""; // and one for Apps and VPN, so you can get back here
   title.classList.toggle("done", parts.includes(left));
@@ -179,6 +181,24 @@ async function checkLeft() {
 function send(card, words, href, textContent) {
   card.querySelector("p").textContent = words;
   Object.assign(card.querySelector("a"), { href, textContent, target: href.endsWith(".html") ? "" : "_blank" }); // our own pages stay in this window
+}
+
+// There's a VPN on this PC already. Is it Proton? Then there's nothing to get. Is it another one? Two can get in each other's
+// way, so then you have to ask for Proton yourself.
+function fillVpn(name) {
+  const box = form.proton;
+  const words = yours.querySelector("p");
+  const isProton = name === "Proton VPN";
+  box.parentElement.hidden = isProton;
+  if (isProton) {
+    box.checked = false;
+    words.textContent = "Proton VPN is on this PC already.";
+    left.querySelector("[data-card=vpn] p").textContent = "Proton VPN is installed. Sign in to it and connect.";
+  } else if (!yours.dataset.name) {
+    box.checked = false;
+    words.textContent = `${name} is on this PC already, so you can use that one. Proton VPN is recommended, and needs a paid plan.`;
+  }
+  yours.dataset.name = name; // the page asks more than once, and what you clicked has to stay
 }
 
 // A line for each drive, and the one with the most room is picked. Is there only one? Then there's nothing to ask.

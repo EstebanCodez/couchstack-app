@@ -18,6 +18,7 @@ const programs = {
   prowlarr: { id: "TeamProwlarr.Prowlarr", file: `${ProgramData}\\Prowlarr\\bin\\Prowlarr.exe`, service: "Prowlarr" },
   qbittorrent: { id: "qBittorrent.qBittorrent", file: `${ProgramFiles}\\qBittorrent\\qbittorrent.exe`, args: [] },
   jellyfin: { id: "Jellyfin.Server", file: `${ProgramFiles}\\Jellyfin\\Server\\jellyfin.exe`, service: "JellyfinServer" },
+  proton: { id: "Proton.ProtonVPN", file: `${ProgramFiles}\\Proton\\VPN\\ProtonVPN.Launcher.exe`, args: [] }, // your VPN, if you want this one
 };
 
 const run = (program, words) => promisify(execFile)(program, words, { windowsHide: true }); // no black window
@@ -34,6 +35,14 @@ export const windows = {
       const [name, free] = line.split(" ");
       return { name, free: Number(free) };
     });
+  },
+
+  // Is there another VPN on this PC? This reads the names in Settings > Apps. No answer? Then it counts as no.
+  async otherVpn() {
+    const places = ["HKLM:\\Software", "HKLM:\\Software\\WOW6432Node", "HKCU:\\Software"].map((one) => `${one}\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*`);
+    const names = "VPN|WireGuard|Mullvad|Windscribe|Surfshark|TunnelBear|Private Internet Access";
+    const found = await powershell(`(Get-ItemProperty ${places.join(", ")} -ErrorAction SilentlyContinue | Where-Object DisplayName -match "${names}" | Select-Object -First 1).DisplayName`).catch(() => "");
+    return found || null;
   },
 
   // All of them in one go, because then Windows only asks you once. RunAs is what makes it ask.

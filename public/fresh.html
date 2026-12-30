@@ -36,7 +36,7 @@
         <li><a href="https://radarr.video" target="_blank">Radarr</a> finds movies.</li>
         <li><a href="https://sonarr.tv" target="_blank">Sonarr</a> finds shows.</li>
         <li><a href="https://prowlarr.com" target="_blank">Prowlarr</a> searches the sites you add to it.</li>
-        <li><a href="https://www.qbittorrent.org" target="_blank">qBittorrent</a> downloads. That goes through a VPN, a service you get yourself. There are free and paid ones.</li>
+        <li><a href="https://www.qbittorrent.org" target="_blank">qBittorrent</a> downloads. That goes through a VPN, which hides your home's internet address.</li>
         <li><a href="https://jellyfin.org" target="_blank">Jellyfin</a> plays it.</li>
       </ul>
       <fieldset id="login" class="buttons">
@@ -44,6 +44,11 @@
         <label>Name <input name="name" required pattern="[A-Za-z0-9]{3,20}" title="3 to 20 letters and numbers, without spaces or accents"></label>
         <label>Password <input name="password" required minlength="8" aria-describedby="keep"></label>
         <p id="keep" class="soft">The password needs 8 letters or more. Write them both down, because nobody can look up the password for you later.</p>
+      </fieldset>
+      <fieldset id="yours">
+        <legend><h3>Your VPN</h3></legend>
+        <label class="tick"><input type="checkbox" name="proton" checked> Install Proton VPN too (recommended)</label>
+        <p class="soft">You sign in to it yourself. You need a paid plan, because the free one doesn't allow these downloads. If you want to use another VPN, uncheck this.</p>
       </fieldset>
       <fieldset id="drives"><legend><h3>Where do your movies and shows go? Pick a drive that's always plugged in.</h3></legend></fieldset>
       <label class="tick"><input type="checkbox" required> I know that qBittorrent also shares what it downloads with other people, and that what I share is my own responsibility. I accept the programs' own licenses too.</label>

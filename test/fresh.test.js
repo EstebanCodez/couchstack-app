@@ -671,7 +671,7 @@ test("your Radarr is on another PC, and that one is off: it doesn't get you a se
   const nothing = async () => {};
   const pc = {
     drives: async () => [{ name: "C:", free: 1 }], has: () => false, doorsOf: () => [1], readConfig: async () => null,
-    makeFolders: nothing, keepInside: nothing, install: nothing,
+    makeFolders: nothing, keepInside: nothing, install: nothing, otherVpn: nothing,
   };
   const { "GET /api/fresh": look, "POST /api/fresh": press } = makeFresh({ stack: { radarr, list: [radarr] }, pc, first: { now() {}, async begin() {}, async finish() {} } });
   assert.deepEqual((await look()).missing, ["Sonarr", "Prowlarr", "qBittorrent", "Jellyfin"]);
@@ -705,5 +705,47 @@ test("you load the page again right after you press the button: there are no ste
   t.mock.method(globalThis, "fetch", async () => ({ ok: true, json: async () => now }));
   await import(page);
   await new Promise(setImmediate);
-  assert.match(parts["#title"].textContent, /^(Getting ready|Setting it all up\. 0 of 0 done\.)$/)
+  assert.match(parts["#title"].textContent, /^(Getting ready|Setting it all up\. 0 of 0 done\.)$/);
+});
+
+
+test("you leave Proton VPN checked: it comes along with the five, and Windows asks once", async (t) => {
+  const { look, begin, finish, world, ask } = await startEmpty(t);
+  assert.equal((await look()).vpn, null);
+  await begin({ proton: "on" });
+  const counts = new Set();
+  assert.deepEqual(await finish(({ steps }) => counts.add(steps[0]?.words?.split(" of ")[1])), []);
+  assert.equal(world.programs.proton, "new");
+  assert.equal((await look()).vpn, "Proton VPN");
+  const { proton, cards, light } = (await ask("/api/vpn")).answer;
+  assert.deepEqual([proton, cards, light.paused], [true, [], true]); // you still have to sign in, and until then nothing downloads
+});
+
+test("you uncheck Proton VPN, or have another VPN: you don't get it", async (t) => {
+  const { look, press, world, ask } = await startEmpty(t);
+  world.otherVpn = "Another VPN";
+  assert.equal((await look()).vpn, "Another VPN");
+  assert.deepEqual(await press(), []);
+  assert.equal(world.programs.proton, "missing");
+  assert.equal((await ask("/api/vpn")).answer.proton, false);
+});
+
+test("Proton VPN couldn't be installed: the five go on without it", async (t) => {
+  const { press, world, pc } = await startEmpty(t);
+  const { install } = pc;
+  let asked;
+  pc.install = (types) => install((asked = types).filter((type) => type !== "proton"));
+  assert.deepEqual(await press({ proton: "on" }), []);
+  assert.equal(asked.at(-1), "proton"); // last, so the five never wait for it
+  assert.equal(world.programs.proton, "missing");
+});
+
+test("you have all five, and only want Proton VPN: it gets that one, and changes nothing else", async (t) => {
+  const { press, world, pc } = await startEmpty(t, []);
+  const { install } = pc;
+  let asked;
+  pc.install = (types) => install((asked = types));
+  await press({ proton: "on" });
+  assert.deepEqual(asked, ["proton"]);
+  assert.equal(world.programs.proton, "new");
 });

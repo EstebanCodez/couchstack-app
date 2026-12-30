@@ -12,7 +12,7 @@ import { bringBack, isHalfGone, lookInside, readLibrary, remove } from "./librar
 import { watchReleases } from "./newer.js";
 import { makePhoneDoor } from "./phone.js";
 import { makePicked } from "./picked.js";
-import { lookAgain, pickVpn, readVpn } from "./qbittorrent.js";
+import { lookAgain, openProton, pickVpn, readVpn } from "./qbittorrent.js";
 import { addMovie, lookForMovie } from "./radarr.js";
 import { search } from "./search.js";
 import { stopSeeding } from "./seeding.js";
@@ -126,6 +126,7 @@ export function start({
     "POST /api/first": firstTime.job,
     "GET /api/vpn": () => readVpn(stack),
     "POST /api/vpn": ({ body }) => pickVpn(stack, body.card),
+    "POST /api/proton": () => openProton(stack),
   };
 
   // Is setup over, and do we know no apps? Then the first page you see is the one that looks for them.

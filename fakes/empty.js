@@ -25,6 +25,7 @@ export function emptyPC(world, missing = Object.keys(world.setup)) {
     world.programs[type] = "missing";
     world.moods[type] = "closed";
   }
+  world.programs.proton = "missing"; // it can come along with the five
   if (missing.includes("qbittorrent")) {
     world.network = { listen_port: 6881, current_network_interface: "", save_path: "C:\\Users\\YOU\\Downloads" };
   }

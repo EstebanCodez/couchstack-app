@@ -117,3 +117,15 @@ test("no qBittorrent yet, or one in a VPN box: then there's nothing to pick", as
     assert.match(answers[1].answer.error, /Your VPN box already does this/);
   }
 });
+
+test("Proton VPN is here, but not on: one click opens it. Isn't it here? Then it says where to look", async (t) => {
+  const { ask, world } = await startAll(t);
+  const open = () => ask("/api/proton", {});
+  world.vpn = false;
+  assert.equal((await open()).number, 200);
+  assert.ok(await until(async () => world.vpn, 5));
+  world.programs.proton = "missing";
+  const { number, answer } = await open();
+  assert.notEqual(number, 200);
+  assert.match(answer.error ?? answer.problem ?? JSON.stringify(answer), /Couldn't open Proton VPN/);
+});

@@ -43,10 +43,13 @@ export function pretendPC(world) {
       for (const type of types) {
         await wait(world.secondsEach * 1000);
         world.programs[type] = "new";
+        if (type === "proton") world.vpn = false; // you still have to sign in
         if (byThemselves.includes(type)) start(type);
       }
     },
+    otherVpn: async () => world.otherVpn ?? null,
     async open(type) {
+      if (type === "proton") return soon(world, () => (world.vpn = true));
       if (type === "qbittorrent" && !world.setup.qbittorrent.who) return; // no settings file: then it runs, and its web page is off
       soon(world, () => start(type));
     },
