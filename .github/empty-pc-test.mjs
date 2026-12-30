@@ -3,18 +3,19 @@
 // GitHub runs this, see workflows/empty-pc.yml.
 import assert from "node:assert/strict";
 import { execFile } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { DatabaseSync } from "node:sqlite";
 import { promisify } from "node:util";
-import { finish, here, isRunning, openApp, powershell, run, step, until, wholeScreen, windows } from "./on-windows.mjs";
+import { finish, here, isRunning, openApp, powershell, program as installed, run, step, until, wholeScreen, windows } from "./on-windows.mjs";
 
 const start = promisify(execFile); // starts a program and waits until it's done
 const data = process.env.ProgramData;
 const username = "sam";
 const password = "only-for-this-test";
 const movies = "M:\\data";
-const program = path.join(here, "dist/win-unpacked/couchstack.exe");
+const program = path.join(installed, "couchstack.exe");
 
 // 1. A computer like somebody has at home.
 await step("a drive for the movies", async () => {
@@ -37,9 +38,11 @@ await step("winget, and a yes to the question from Windows", async () => {
   assert.ok(isThere(), "there's no winget");
   return powershell("winget --version");
 });
-await step("making the app", async () => {
+await step("making the setup file, and installing the app with it", async () => {
   run("npm ci");
-  run("npx electron-builder --win dir --x64 --publish never"); // the same files as in the setup file, in a folder
+  run("npx electron-builder --win --x64 --publish never");
+  run('start /wait "" dist\\couchstack-setup.exe /S'); // quietly. Windows only shows messages from a program that's in its Start menu
+  assert.ok(existsSync(program), program);
 });
 
 // 2. The button.
@@ -47,8 +50,23 @@ let app;
 const title = () => app.inPage('document.querySelector("#title").textContent');
 const lines = () => app.inPage(`[...document.querySelectorAll("#steps li")].map(({ className, children: [name, words] }) =>
   \`\${name.textContent}: \${{ on: "done", off: "problem" }[className] ?? className}. \${words.textContent}\`.trim())`);
-const isOver = async () => /connected$|isn't finished yet$/.test(await title());
-const allDone = "All five apps are installed and connected";
+const isOver = async () => /your turn$|and connected$|isn't finished yet$/.test(await title());
+const yourTurn = "Now it's your turn"; // the first time
+const allDone = "All five apps are installed and connected"; // and later on, when there's a menu
+// Every message that Windows has shown. It keeps them in a file, for the list next to the clock.
+function messages() {
+  const from = path.join(process.env.LOCALAPPDATA, "Microsoft/Windows/Notifications");
+  const to = mkdtempSync(path.join(os.tmpdir(), "messages-"));
+  const name = "wpndatabase.db"; // Windows is still writing in it, so look in a copy
+  for (const end of ["", "-wal", "-shm"]) if (existsSync(path.join(from, name + end))) copyFileSync(path.join(from, name + end), path.join(to, name + end));
+  const book = new DatabaseSync(path.join(to, name));
+  const all = book.prepare("SELECT Payload FROM Notification").all().map(({ Payload }) => Buffer.from(Payload ?? "").toString("utf8"));
+  book.close();
+  return all.filter((one) => one.includes("Couchstack")).map((one) => [...one.matchAll(/<text[^>]*>([^<]*)/g)].map(([, words]) => words).join(" / "));
+}
+const makeWindow = (size) => powershell(`
+  Add-Type -Namespace Real -Name Window -MemberDefinition '[DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr one, int how);'
+  Get-Process couchstack | Where-Object MainWindowHandle -ne 0 | ForEach-Object { [void][Real.Window]::ShowWindow($_.MainWindowHandle, ${size === "small" ? 6 : 9}) }`);
 const tabs = () => app.inPage('[...document.querySelectorAll("nav a")].filter((one) => one.checkVisibility()).length');
 await step("the first screen is setup, and nothing else", async () => {
   app = await openApp({ file: program });
@@ -70,29 +88,42 @@ await step("one press, and a few minutes", async () => {
   assert.equal(drive, "M:", "it picks the drive with the most room");
   const began = Date.now();
   const said = [];
+  let isAway = false;
   await until("the end", async () => {
     const now = (await lines()).filter((one) => /: (busy|problem)/.test(one)).join(" ") || (await title());
     if (!said.at(-1)?.endsWith(now)) said.push(`${Math.round((Date.now() - began) / 1000)} s: ${now}`);
-    if (/Installing the apps: busy. 2 /.test(now)) await app.picture("empty-2-busy");
+    if (/Installing the apps: busy. 2 /.test(now) && !isAway) {
+      await app.picture("empty-2-busy");
+      makeWindow("small"); // you do something else in the meantime, so Windows has to tell you when it's done
+      isAway = true;
+    }
     return isOver();
   }, 900);
+  const { list, all } = await until("the message", () => {
+    const all = messages();
+    const list = all.filter((one) => one.includes("installed and connected"));
+    return list.length && { list, all };
+  }, 20).catch((error) => ({ list: [error.message], all: messages() }));
+  said.push(`Windows said: ${list} (of ${all.length})`);
+  makeWindow("normal");
+  await app.inPage("new Promise(requestAnimationFrame)"); // a small window doesn't draw anything
   await app.picture("empty-3-the-end");
   wholeScreen("empty-4-the-whole-screen");
-  if ((await title()) !== allDone) throw new Error([...said, ...(await lines()), diary()].join("\n"));
+  if ((await title()) !== yourTurn) throw new Error([...said, ...(await lines()), diary()].join("\n"));
   return said.join("\n");
 });
 
 await step("what's left has a card each, and after those it's the whole app", async () => {
-  await app.click("Open VPN");
+  await app.inPage('document.querySelector("[data-card=vpn] a").click()'); // no button while it's still installing
   await app.sees("Turn on Proton VPN");
   await app.picture("empty-3b-the-vpn-page");
   assert.equal(await tabs(), 0, "still no menu on the VPN page");
   await app.click("Back");
-  await until("the cards", async () => (await title()) === allDone);
-  const cards = await app.inPage('[...document.querySelectorAll("#left li")].filter((one) => one.checkVisibility()).map((one) => one.className + one.querySelector("h3").textContent)');
-  assert.deepEqual(cards, ["Connect your VPN", "Add the sites you want to search"]);
+  await until("the cards", async () => (await title()) === yourTurn && (await app.inPage('Boolean(document.querySelector("#left .here, #left .coming"))')));
+  const cards = await app.inPage('[...document.querySelectorAll("#left li")].filter((one) => one.checkVisibility()).map((one) => one.className.trim() + one.querySelector("h3").textContent)');
+  assert.match(cards.join(), /^doneAll five apps installed and connected,(hereConnect your VPN|comingInstalling Proton VPN),Add the sites you want to search$/); // it can still be busy
   await app.goTo("/library.html");
-  await until("setup again", async () => (await title()) === allDone);
+  await until("setup again", async () => (await title()) === yourTurn);
   await app.click("Skip this for now");
   await until("the menu", async () => (await tabs()) === 7);
   return cards.join(", ");
@@ -189,7 +220,11 @@ await step("Proton VPN came along, and it says so when it's the only thing you'r
   assert.equal(vpn, "Proton VPN");
   const itself = isRunning("protonvpn.client.exe") ? "It opened by itself." : "It didn't open by itself.";
   const names = powershell('(Get-ItemProperty HKLM:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\* -ErrorAction SilentlyContinue | Where-Object DisplayName -match VPN).DisplayName -join ", "');
-  return `${took} ${itself} In Settings > Apps: ${names}`;
+  await app.goTo("/vpn.html");
+  await app.sees("Proton VPN installed");
+  await app.sees("Open Proton VPN");
+  await app.picture("empty-6-proton-installed");
+  return `${took} ${itself} In Settings > Apps: ${names}. Windows said: ${messages().join(", ")}`;
 });
 
 const post = (question, send = {}) => app.inPage(`fetch("${question}", {

@@ -9,7 +9,10 @@ const drives = document.querySelector("#drives");
 const yours = document.querySelector("#yours"); // your VPN
 const bar = document.querySelector("#bar");
 const list = document.querySelector("#steps");
-const left = document.querySelector("#left");
+const then = document.querySelector("#then");
+const left = document.querySelector("#left"); // what only you can do
+const apps = document.querySelector("#five"); // one line that says the apps are there
+const awake = left.querySelector("[data-card=awake]");
 const old = document.querySelector("#old");
 const signIn = document.querySelector("#signin"); // did you create a name and password here? Then Prowlarr asks for it
 const retry = document.querySelector("#retry");
@@ -20,25 +23,30 @@ const start = document.querySelector("#start");
 const check = document.querySelector("#check");
 const mine = document.querySelector("#mine"); // and for who doesn't need the big button
 const five = [...form.querySelectorAll("li a")].map((link) => link.textContent);
+for (const card of left.querySelectorAll("[data-card]")) {
+  const [name, words, link] = card.querySelectorAll("h3, p, a");
+  card.first = [name.textContent, [...words.childNodes], link?.getAttribute("href"), link?.textContent]; // what the page says at first
+}
+const isNew = document.querySelector("nav").matches(".first"); // your first time? Then your own steps count too
+const protonComes = "Installing Proton VPN";
 let said = []; // the title and the line below it, for when "Couchstack is ready" isn't true anymore
 
 // Asks how far it is, and again every second while it's busy. With what you filled in, it starts first.
 async function look(answers) {
   const now = await ask("/api/fresh", answers);
-  if (!bar.hidden && !now.busy) await finish(now.steps);
-  draw(now);
+  if (!list.hidden && !bar.hidden && !now.busy && now.steps.every((step) => step.state === "done")) await finish(now);
+  else draw(now);
   if (now.busy) setTimeout(look, 1000);
 }
 
-// The last step is over. So the bar runs to the end first, and then you see what's left.
-async function finish(steps) {
-  if (steps.some((step) => step.state !== "done")) return;
-  drawSteps(steps);
-  bar.classList.add("full");
-  bar.querySelector("progress").value = steps.length;
-  change(bar.querySelector("p"), `Step ${steps.length} of ${steps.length}`);
+// The steps of your PC are done, and yours are next. The browser takes a picture of before and after, and moves everything
+// from the one to the other. So you see that it's still the same list.
+async function finish(now) {
+  drawSteps(now.steps);
+  change(title, sayStep(now.steps.at(-1).name, "done"));
+  fillBar(now.steps.length);
   await new Promise((done) => setTimeout(done, 900));
-  bar.classList.remove("full");
+  document.startViewTransition(() => draw(now)).ready.catch(() => {}); // nobody sees the window? Then nothing moves
 }
 
 // New words come up softly. The same words again? Then nothing happens, so this can run every second.
@@ -55,6 +63,7 @@ function draw(now) {
   title.classList.remove("busy"); // it knows what's there
   change(title, headline); // only when it's new, so it's read out loud once
   change(message, words);
+  if (now.vpn) fillVpn(now.vpn, now.isComing); // before you see it
   show(...parts);
   go.hidden = !(now.first === "rest" && parts.includes(left));
   if (now.first === "apps") drawMine(now, parts);
@@ -62,14 +71,20 @@ function draw(now) {
   retry.textContent = now.first !== "rest" ? "Try again" : now.halfway ? "Finish setup" : "Install what's missing";
   retry.classList.toggle("quiet", now.first === "rest");
   if (now.prowlarr) left.querySelector("[target]").href = now.prowlarr; // yours can be at another door
-  drawBar(now.steps);
+  if (now.busy) drawBar(now.steps);
   drawSteps(now.steps);
   if (!form.drive) fillDrives(now.drives); // while it's busy there are none, so then it waits
-  if (now.vpn) fillVpn(now.vpn, now.isComing);
   sessionStorage.halfway = now.halfway || now.steps.some((step) => step.state !== "done") ? "yes" : ""; // a note for Apps
   sessionStorage.left = parts.includes(left) ? "yes" : ""; // and one for Apps and VPN, so you can get back here
-  title.classList.toggle("done", parts.includes(left));
-  if (parts.includes(left)) checkLeft();
+  title.classList.toggle("done", parts.includes(left) && !isNew);
+  left.classList.toggle("soon", now.busy);
+  apps.hidden = !isNew || now.busy;
+  change(apps.querySelector("h3"), now.steps.length ? "All five apps installed and connected" : "Apps connected");
+  if (now.busy) awake.hidden = !now.sleeps;
+  if (parts.includes(left) && !now.busy) {
+    fillBar(now.steps.length);
+    checkLeft();
+  }
 }
 
 // The first time there's no menu. So whoever has the apps already, or gets sent to another page, goes there from here.
@@ -110,13 +125,13 @@ function findNow(steps) {
 function describe({ can, missing, known, busy, steps, first, halfway }) {
   const done = steps.filter((step) => step.state === "done").length;
   if (busy && findNow(steps) < 0) return ["Getting ready", ""];
-  if (busy) return [sayStep(steps[findNow(steps)].name, "busy"), meanwhile(steps), bar, list];
+  if (busy) return [sayStep(steps[findNow(steps)].name, "busy"), meanwhile(steps), bar, list, ...(isNew ? [then, left] : [])];
   if (first === "rest") {
     const isWhole = steps.length > 0 && steps.length === done && !missing.length;
     const more = halfway || (can && missing.length) ? [retry] : []; // you can still let it do the others
-    const words = "Finish these last things, and Couchstack is ready.";
-    if (!isWhole) return ["Your apps are connected", words, left, ...(steps.length ? [old] : []), ...more];
-    return ["All five apps are installed and connected", words, left, old, signIn];
+    const words = "Finish these, and Couchstack is ready.";
+    if (!isWhole) return ["The last steps", words, left, ...(steps.length ? [old] : []), ...more];
+    return ["Now it's your turn", words, bar, left, old, signIn];
   }
   if (steps.length > done) return ["Setup isn't finished yet", `${done} of ${steps.length} steps are done. Fix the first problem, then click Try again.`, list, retry];
   if ((steps.length || sessionStorage.left) && !missing.length) return ["All five apps are installed and connected", "These last things are up to you. Prowlarr and Jellyfin ask for the name and password you created.", left, old];
@@ -135,7 +150,7 @@ function describe({ can, missing, known, busy, steps, first, halfway }) {
 }
 
 function show(...parts) {
-  for (const part of [form, bar, list, left, old, signIn, retry, ready]) part.hidden = !parts.includes(part);
+  for (const part of [form, bar, list, then, left, old, signIn, retry, ready]) part.hidden = !parts.includes(part);
 }
 
 // How far it is. The first step says "3 of 5 installed", so the bar moves during that one too. It always goes on to just
@@ -143,9 +158,23 @@ function show(...parts) {
 function drawBar(steps) {
   const at = findNow(steps);
   const [, here, all] = steps[at]?.words?.match(/^(\d+) of (\d+)/) ?? [0, 0, at ? 1 : 5]; // it doesn't count yet in the first second
-  bar.querySelector("progress").max = steps.length || 1;
+  bar.classList.remove("sure");
+  bar.querySelector("progress").max = steps.length + countYours() || 1;
   bar.querySelector("progress").value = at + (Number(here) + 0.9) / all;
-  change(bar.querySelector("p"), `Step ${at + 1} of ${steps.length}`);
+  change(bar.querySelector("p"), `Step ${at + 1} of ${steps.length + countYours()}`);
+}
+
+// Your own steps are on the bar too. So it isn't full until you're done as well.
+const countYours = (more = "") => (isNew ? left.querySelectorAll(`li:not(#five, .later, .extra, [hidden])${more}`).length : 0);
+
+// No guessing here: this many of your PC's steps are done, and this many of yours.
+function fillBar(steps) {
+  const done = steps + countYours(".done");
+  const all = steps + countYours();
+  bar.classList.add("sure");
+  bar.querySelector("progress").max = all || 1;
+  bar.querySelector("progress").value = done;
+  change(bar.querySelector("p"), done < all ? `Step ${done + 1} of ${all}` : "");
 }
 
 // This runs every second. So the lines stay, and only what changed gets written. With new lines, everything that moves
@@ -163,44 +192,76 @@ function drawSteps(steps) {
 
 // What's left for you. Your check-up knows if you did it already, and then it gets a checkmark. No answer? Then nothing changes.
 async function checkLeft() {
+  if (left.matches(".soon")) return; // it isn't your turn yet
   const cards = await ask("/api/checkup", {}).catch(() => []);
-  for (const { id, status, why, wrong, button, tip, address, todo } of cards) {
+  for (const { id, status, why, wrong, button, tip, address, todo, proton } of cards) {
     const card = left.querySelector(`[data-card="${id}"]`);
     if (!card) continue;
-    const [name, words, link] = card.querySelectorAll("h3, p, a");
-    card.first ??= [name.textContent, [...words.childNodes], link.getAttribute("href"), link.textContent]; // what the page says at first
     const [plan, ...rest] = card.first;
     const isDone = status === "ok";
     const isLost = Boolean(why?.includes("If you use it")); // it needs qBittorrent, and that isn't connected
     const noIdea = status === "unknown" && !isLost && `Can't check your ${id === "vpn" ? "VPN" : "search sites"}`; // an app is closed
-    change(name, isDone ? card.dataset.done : isLost ? "Connect qBittorrent" : noIdea || (todo ?? plan)); // todo: one site is in, and it isn't enough yet
+    if (card === awake) {
+      if (status !== "problem" && !isDone) continue;
+      if (!isDone) sessionStorage.sleeps = "yes"; // so it stays on the list after you did it
+      card.hidden = !isNew || !sessionStorage.sleeps; // it never sleeps? Then there's nothing to say about it
+    }
+    change(card.querySelector("h3"), isDone ? card.dataset.done : proton === "coming" ? protonComes : isLost ? "Connect qBittorrent" : noIdea || (todo ?? plan)); // todo: one site is in, and it isn't enough yet
     card.classList.toggle("done", isDone);
     card.classList.toggle("extra", isLost);
-    if (isLost) send(card, "Without it, Couchstack can't show your download progress or check your VPN.", "setup.html", "Open Apps");
+    card.classList.toggle("coming", proton === "coming");
+    card.classList.toggle("here", proton === "here");
+    if (card === awake) say(card.querySelector("p"), isDone ? "" : `${wrong} ${why}`);
+    else if (proton === "failed") send(card, "Proton VPN didn't install. The VPN page has a link to get it.", "vpn.html", "Open VPN");
+    else if (proton) fillProton(card, proton === "coming");
+    else if (isLost) send(card, "Without it, Couchstack can't show your download progress or check your VPN.", "setup.html", "Open Apps");
     else if (button) send(card, wrong, "checkup.html", "Open Setup"); // Setup has a button that fixes this
     else if (tip) send(card, tip, address, "Open Prowlarr");
     else if (noIdea) send(card, why, "setup.html", "Open Apps");
     else send(card, ...rest);
   }
-  if (!left.querySelector("[data-card]:not(.done)")) sessionStorage.left = ""; // both done? Then no page has to send you back here
+  if (!left.querySelector("[data-card]:not(.done, .early)")) sessionStorage.left = ""; // both done? Then no page has to send you back here
   const isFirst = !go.hidden;
   if (isFirst) {
-    // The first time, there can be a card for an app you don't use. And the third card is only there when something is wrong.
-    for (const card of left.querySelectorAll("[data-card]")) card.hidden = cards.length > 0 && !cards.some(({ id }) => id === card.dataset.card);
-    const wrong = [...new Set(cards.filter(({ id, status, later }) => status === "problem" && !later && !["vpn", "sites"].includes(id)).map((one) => one.wrong))];
+    // The first time, there can be a card for an app you don't use. And the last card is only there when something else is wrong.
+    for (const card of left.querySelectorAll("[data-card]:not(.early)")) card.hidden = cards.length > 0 && !cards.some(({ id }) => id === card.dataset.card);
+    const wrong = [...new Set(cards.filter(({ id, status, later }) => status === "problem" && !later && !["vpn", "sites", "awake"].includes(id)).map((one) => one.wrong))];
     check.classList.toggle("later", !wrong.length);
     change(check.querySelector("h3"), wrong.length > 1 ? `Fix ${wrong.length} more things` : "Fix one more thing");
     change(check.querySelector("p"), wrong.join(" "));
   }
   // The bright button is what you do next. Is there nothing left to do? Then that's the big one at the bottom.
-  const next = left.querySelector(isFirst ? "li:not(.done, .extra, .later, [hidden])" : "li:not(.done, .extra)");
-  for (const button of left.querySelectorAll("a")) button.classList.toggle("quiet", button.parentElement !== next);
+  const next = left.querySelector(isFirst ? "li:not(.done, .extra, .coming, .later, [hidden])" : "li:not(.done, .extra, .coming, [hidden])");
+  for (const button of left.querySelectorAll("a, button")) button.classList.toggle("quiet", button.parentElement !== next);
   if (!isFirst) return;
-  const isReady = cards.length > 0 && !next;
+  const isReady = cards.length > 0 && !next && !left.querySelector(".coming");
+  fillBar(list.children.length);
+  title.classList.toggle("done", isReady); // the only checkmark up there, so it's the end when you see it
   change(title, isReady ? "Couchstack is ready" : said[0]);
   change(message, isReady ? "" : said[1]);
   start.textContent = isReady ? "Start using Couchstack" : "Skip this for now";
   start.classList.toggle("quiet", !isReady);
+}
+
+// This one is a press, so you don't have to go to another page for it.
+awake.querySelector("button").addEventListener("click", async ({ target }) => {
+  target.disabled = true;
+  title.focus({ preventScroll: true }); // the button is about to go
+  try {
+    const { status } = await ask("/api/fix", { id: "awake" });
+    if (status !== "ok") throw new Error("This isn't fixed yet. Wait a minute, then click it again.");
+    await checkLeft();
+  } catch (problem) {
+    say(awake.querySelector("p"), problem.message);
+  }
+  target.disabled = false;
+});
+
+// Proton VPN can take longer than the five. Until it's there, its card has a ring that turns, and no button.
+function fillProton(card, isComing) {
+  card.classList.toggle("coming", isComing);
+  change(card.querySelector("h3"), isComing ? protonComes : card.first[0]);
+  send(card, isComing ? "This can take a few minutes. Couchstack tells you when it's done." : "Proton VPN is installed. Sign in to it and connect.", "vpn.html", "Open VPN");
 }
 
 function send(card, words, href, textContent) {
@@ -218,7 +279,7 @@ function fillVpn(name, isComing) {
   if (isProton) {
     box.checked = false;
     words.textContent = `Proton VPN is ${isComing ? "still installing" : "on this PC already"}.`;
-    left.querySelector("[data-card=vpn] p").textContent = isComing ? "Proton VPN is still installing. The VPN page shows when it's ready." : "Proton VPN is installed. Sign in to it and connect.";
+    if (left.hidden || left.matches(".soon")) fillProton(left.querySelector("[data-card=vpn]"), Boolean(isComing)); // once you see it, checkLeft keeps it right
   } else if (!yours.dataset.name) {
     box.checked = false;
     words.textContent = `${name} is on this PC already, so you can use that one. Proton VPN is recommended, and needs a paid plan.`;
@@ -254,7 +315,8 @@ form.addEventListener("submit", async (event) => {
   try {
     await look(Object.fromEntries(new FormData(form)));
     form.password.value = ""; // nobody keeps it, and that goes for this page too
-    title.focus(); // the button you pressed is gone. So the keyboard waits on the line that says how it goes
+    scrollTo(0, 0); // you pressed a button far down
+    title.focus(); // and it's gone now. So the keyboard waits on the line that says how it goes
   } catch (problem) {
     say(problemLine, problem.message);
     problemLine.scrollIntoView({ block: "nearest" }); // it's below the button, so it can be outside your window
@@ -297,5 +359,6 @@ addEventListener("unhandledrejection", ({ reason }) => {
 
 // Prowlarr opens next to this page. So when you come back, look if there's one more to check off.
 addEventListener("focus", () => left.hidden || checkLeft());
-setInterval(() => go.hidden || document.hidden || checkLeft(), 10_000); // a site needs a moment to get from Prowlarr to Radarr
+// A site needs a moment to get from Prowlarr to Radarr, and Proton VPN can still be installing.
+setInterval(() => document.hidden || left.hidden || checkLeft(), 10_000);
 look();

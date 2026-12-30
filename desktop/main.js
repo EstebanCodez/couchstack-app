@@ -1,5 +1,5 @@
 // The Windows app. It starts the middleman, and shows the page in a window of its own.
-import { app, BrowserWindow, dialog, Menu, nativeImage, screen, session, shell, Tray } from "electron";
+import { app, BrowserWindow, dialog, Menu, nativeImage, Notification, screen, session, shell, Tray } from "electron";
 import { once } from "node:events";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -11,8 +11,9 @@ import { startLog } from "./log.js";
 import { keysInSafe } from "./safe.js";
 
 const icon = nativeImage.createFromPath(fileURLToPath(new URL("../public/icon.png", import.meta.url)));
-let win; // these two live up here. Inside a function, JavaScript may clean them up, and then the icon is gone
+let win; // these three live up here. Inside a function, JavaScript may clean them up, and then the icon is gone
 let tray;
+let note;
 let quitting = false;
 let asked = false; // did somebody ask for the window?
 let shutSince = Date.now(); // and since when has nobody seen it? null while it's open
@@ -39,7 +40,7 @@ async function open() {
   const settings = await openSettings(folder, keysInSafe(folder));
   await takeAlong(settings);
 
-  const server = start({ port: 0, ...settings, installer, isWindowShut }); // 0 means: any door that's free
+  const server = start({ port: 0, ...settings, installer, isWindowShut, tell }); // 0 means: any door that's free
   await once(server, "listening");
   const home = `http://127.0.0.1:${server.address().port}`;
 
@@ -53,6 +54,16 @@ async function open() {
 
 // You closed it ten minutes ago, or longer. So you're not coming back in a second.
 const isWindowShut = () => shutSince !== null && Date.now() - shutSince > 10 * 60_000;
+
+// Something that took minutes is done. So Windows shows a message, with a sound. Are you looking at another window? Then the
+// icon in the taskbar lights up too, because Windows can be told to keep messages quiet.
+function tell(title, body) {
+  if (win && !win.isFocused()) win.flashFrame(true);
+  note = new Notification({ title, body });
+  note.on("click", show);
+  note.on("failed", (event, why) => console.error("Windows didn't show the message:", why));
+  note.show();
+}
 
 // While you were building, everything was in .couchstack. The first time, take it along. The old files stay.
 async function takeAlong(settings) {
@@ -86,6 +97,7 @@ function makeWindow(home, apps, backgroundColor) {
   });
   made.on("hide", () => (shutSince = Date.now()));
   made.on("show", () => (shutSince = null));
+  made.on("focus", () => made.flashFrame(false)); // you've seen it
 
   // This window is for our own page. Links to your apps, and the ones in `outside`, open in your own browser. All others do
   // nothing. Is it on this PC? Then it counts as one of your apps, also when it isn't connected yet.

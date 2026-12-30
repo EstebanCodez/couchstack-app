@@ -65,14 +65,20 @@
       <p class="soft"></p>
     </div>
     <ul id="steps" class="lights"></ul>
+    <h3 id="then" hidden>Then it's your turn</h3>
     <ol id="left" hidden>
+      <li id="five" class="done" hidden><div><h3></h3></div></li>
       <li data-card="vpn" data-done="VPN connected">
-        <div><h3>Connect your VPN</h3><p>Turn it on, then pick it on the VPN page.</p></div>
+        <div><h3 aria-live="polite">Connect your VPN</h3><p>Turn it on, then pick it on the VPN page.</p></div>
         <a class="button" href="vpn.html">Open VPN</a>
       </li>
       <li data-card="sites" data-done="Search sites added">
         <div><h3>Add the sites you want to search</h3><p>In Prowlarr, <span id="signin">sign in with the name and password you created. Then </span>go to Indexers and click Add Indexer. Without one, Couchstack can't find anything.</p></div>
         <a class="button quiet" href="http://localhost:9696" target="_blank">Open Prowlarr</a>
+      </li>
+      <li data-card="awake" data-done="This PC stays awake" class="early" hidden>
+        <div><h3>Keep this PC awake</h3><p></p></div>
+        <button class="quiet">Turn off sleep</button>
       </li>
       <li id="check" class="later">
         <div><h3>See if anything still needs fixing</h3><p>Setup checks all five apps, and says what to do.</p></div>

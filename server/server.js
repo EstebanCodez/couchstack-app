@@ -38,7 +38,7 @@ export function start({
   seeding = {}, saveSeeding = async () => {},
   updates = {}, saveUpdates = async () => {},
   first = {}, saveFirst = async () => {},
-  engine, pc = { ...thisPC, ...windows }, releases, installer, isWindowShut = () => false, phoneDoor,
+  engine, pc = { ...thisPC, ...windows }, releases, installer, isWindowShut = () => false, tell, phoneDoor,
 }) {
   const stack = {};
   // Give each app its key, and make them easy to find: stack.radarr, stack.sonarr and so on.
@@ -101,7 +101,7 @@ export function start({
   const forPhones = makePhoneDoor({ jobs: couch, phones, save: savePhones, ...phoneDoor });
 
   const firstTime = makeFirst({ stack, first, save: saveFirst });
-  const { isBusy, ...fresh } = makeFresh({ stack, save: saveAndFill, pc, first: firstTime });
+  const { isBusy, ...fresh } = makeFresh({ stack, save: saveAndFill, pc, first: firstTime, tell });
 
   const isQuiet = () => isWindowShut() && !isHalfGone() && Date.now() - phoneAsked > 10 * 60_000;
   const { byItself, ...update } = makeUpdate({ newer: watchReleases(releases), installer, isBusy, isQuiet, updates, save: saveUpdates });

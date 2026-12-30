@@ -129,6 +129,7 @@ Then load the page again, and click "Setup":
   break ${Object.keys(breaks).join("    break ")}
   break all
   shows            your only search site has no movies
+  site             you add one in Prowlarr that has movies and shows
 And to see what somebody sees the first time, or when you've made a new version:
   forget           your app doesn't know the five yet
                    (for Jellyfin, the name is practice and the password is popcorn)
@@ -155,6 +156,11 @@ const commands = {
     const site = { id: 1, name: "Pretend site", enable: true, enableAutomaticSearch: true, capabilities: { categories: [{ id: 5000 }] } };
     [prowlarr.sites, sonarr.sites, radarr.sites] = [[site], [site], []];
     prowlarr.refused = { radarr: "No Results in configured categories." };
+  },
+  site: () => {
+    const { prowlarr, radarr, sonarr } = world.setup;
+    const site = { id: 1, name: "Pretend site", enable: true, enableAutomaticSearch: true, capabilities: { categories: [{ id: 2000 }, { id: 5000 }] } };
+    prowlarr.sites = sonarr.sites = radarr.sites = [site];
   },
   forget: () => {
     world.setup.qbittorrent.keys = 0; // like most people's: nobody made a key in there yet

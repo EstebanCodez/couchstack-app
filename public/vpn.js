@@ -5,6 +5,7 @@ import "./newer.js";
 const list = document.querySelector("#cards");
 const notes = document.querySelector("#notes");
 const message = document.querySelector("#message");
+const got = document.querySelector("#got"); // is Proton VPN on this PC already?
 const now = document.querySelector("#now");
 const others = document.querySelector("#others");
 const help = document.querySelector("#help");
@@ -17,12 +18,16 @@ const isFirst = document.querySelector("nav").matches(".first"); // your first t
 back.hidden = !isFirst && !sessionStorage.left; // you came from "Set it all up", and it isn't all done
 if (isFirst) back.textContent = "Back";
 let last = ""; // what it said the last time
+let wasComing = false; // did you see Proton VPN being installed?
+let isOpened = false; // did you open Proton VPN? Then you go on in there
 
 const pickOne = "Click your VPN. If you're not sure which one it is, turn your VPN off. The one that disappears is yours.";
 const noneHere = { title: "No VPN found", words: "Turn yours on, and it shows up here. Downloads work without one, but then other people can see your home's internet address." };
 const waitsForOne = { title: "No VPN found", words: "You need one to download. Turn yours on, and it shows up here." };
 const protonWaits = { title: "Turn on Proton VPN", words: "Sign in and open Countries, then P2P. Connect to one of those. You need a paid plan, because the free one doesn't allow these downloads." };
-const protonComes = { title: "Installing Proton VPN", words: "This can take a few minutes. After that, you can open it here and sign in." };
+const protonLater = { title: "Turn on Proton VPN", words: "You can do this as soon as it's installed." };
+const protonFailed = { title: "Proton VPN didn't install", words: "Get it from its own website. When it's on, it shows up here." };
+const opened = "Continue in Proton VPN. This page shows when it's on.";
 const itsOff = { title: "Your VPN is off", words: "Turn it back on, and your downloads continue. If you switched to another VPN, turn that one on." };
 const anotherOne = { title: "The VPN you picked is off", words: "Your downloads are waiting, but another VPN is on. If it's yours, click it." };
 const speedOn = { title: "Port forwarding is on", words: "Couchstack keeps qBittorrent on the right port." };
@@ -44,7 +49,7 @@ async function look(card, isQuiet) {
     const isSame = last === JSON.stringify(answer);
     if (isQuiet && (isSame || list.inert)) return; // nothing new, or you clicked something in the meantime
     last = JSON.stringify(answer);
-    const { cards, light, picked, proton, isComing, next } = answer;
+    const { cards, light, picked, proton, isComing, hasFailed, next } = answer;
     if (next && !card) {
       list.inert = others.inert = false;
       return look(next); // it's clear which one is yours, so you don't have to click
@@ -57,38 +62,53 @@ async function look(card, isQuiet) {
     others.querySelector(".buttons").replaceChildren(...(isOn ? rest : []).map(makeButton));
     others.hidden = !isOn || !rest.length;
     others.open = false;
-    if (isAway) light.note = rest.length ? anotherOne : itsOff;
-    else if (!cards.length && !isOn) light.note = isComing ? protonComes : proton ? protonWaits : light.paused ? waitsForOne : noneHere;
-    else if (!mine) delete light.note; // the line below says what to do, so don't say it twice
     const isNone = !isOn && !cards.length;
+    if (isAway) light.note = rest.length ? anotherOne : itsOff;
+    else if (isNone) light.note = isComing ? protonLater : proton ? protonWaits : hasFailed ? protonFailed : light.paused ? waitsForOne : noneHere;
+    else if (!mine) delete light.note; // the line below says what to do, so don't say it twice
+    wasComing ||= isComing;
+    // Proton VPN is on its way, or it's what you need. Did you see that row? Then it stays when your VPN goes on.
+    showInstall(isComing || (proton && (isOn ? !got.hidden : wasComing || (isNone && !isAway))), isComing);
     showNow(isOn, answer.more ? "Proton VPN" : mine?.name ?? "Your VPN", light, isNone);
+    help.hidden = isOn || isComing;
     showMore(answer.more);
     open.querySelector("button").classList.toggle("quiet", isOn);
-    open.hidden = !(proton && (isNone || more.querySelector("li:not(.done, [hidden])")));
+    open.hidden = !(proton && (isNone || (wasComing && !isOn) || more.querySelector("li:not(.done, [hidden])")));
     placeBack(isOn);
-    if (isNone) loading(message, isComing ? "Installing..." : "Looking for your VPN...");
-    else say(message, isOn || isAway ? "" : pickOne);
+    // Words that go softer and brighter mean: wait. So they're only here when there's nothing for you to do.
+    isOpened &&= isNone;
+    if (isNone && !isComing && !proton && !hasFailed) loading(message, "Looking for your VPN...");
+    else say(message, isOpened ? opened : isNone || isOn || isAway ? "" : pickOne);
   } catch (problem) {
     if (isQuiet && (last === problem.message || list.inert)) return;
     const [headline, ...rest] = problem.message.split(/(?<=\.) /); // the first sentence is the title
     say(message, "");
+    got.hidden = true; // that's about another problem, like the others below
     showNow(false, "", { note: { title: headline.replace(/\.$/, ""), words: rest.join(" ") } });
-    help.hidden = open.hidden = more.hidden = true; // that's about another problem
+    help.hidden = open.hidden = more.hidden = true;
     placeBack(false);
     if (!card) last = problem.message;
   }
   if (!isQuiet) list.inert = others.inert = false;
 }
 
+// The first row: a ring that turns while it's installing, and then a checkmark. So you can see that something happened.
+function showInstall(isShown, isComing) {
+  got.hidden = !isShown;
+  got.className = isComing ? "coming" : "done";
+  if (isComing) loading(got.querySelector("h3"), "Installing Proton VPN");
+  else say(got.querySelector("h3"), "Proton VPN installed");
+  say(got.querySelector("p"), isComing ? "This can take a few minutes. Couchstack tells you when it's done." : "");
+}
+
 // The one thing you want to know: is it on, or what's wrong?
 function showNow(isOn, name, light, isNone) {
   const note = isOn ? { title: `${name} is on`, words: "Your downloads only go through this VPN. When it's off, they wait." } : light?.note;
-  now.className = isOn ? "good" : isNone ? "looking" : "note";
+  now.className = isOn ? "good" : !got.hidden ? "next" : isNone ? "looking" : "note";
   now.hidden = !note;
   say(now.querySelector("h3"), note?.title);
   say(now.querySelector("p"), note?.words);
-  help.hidden = isOn;
-  signUp.hidden = note !== waitsForOne && note !== noneHere;
+  signUp.hidden = ![waitsForOne, noneHere, protonFailed].includes(note);
   extra.hidden = !isOn;
 }
 
@@ -128,6 +148,9 @@ function makeButton({ name, value }) {
 open.querySelector("button").addEventListener("click", async () => {
   try {
     await ask("/api/proton", {});
+    if (now.matches(".good")) return; // it's on, and you're in there for the port or the kill switch
+    isOpened = true;
+    say(message, opened);
   } catch (problem) {
     say(message, problem.message);
   }

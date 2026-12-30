@@ -41,9 +41,17 @@ export function pretendPC(world) {
     has: (type) => world.programs[type] !== "missing",
     async install(types) {
       for (const type of types) {
+        if (type === "proton") {
+          Object.assign(world, { vpn: false, proton: { port: null, killSwitch: false } }); // you still have to sign in
+          if (world.secondsEach) world.isInstalling = true; // it takes a lot longer than the others, and nobody waits for it
+          soon({ secondsEach: world.secondsEach * 20 }, () => {
+            world.programs.proton = "new";
+            if (world.secondsEach) world.isInstalling = false;
+          });
+          continue;
+        }
         await wait(world.secondsEach * 1000);
         world.programs[type] = "new";
-        if (type === "proton") Object.assign(world, { vpn: false, proton: { port: null, killSwitch: false } }); // you still have to sign in
         if (byThemselves.includes(type)) start(type);
       }
     },

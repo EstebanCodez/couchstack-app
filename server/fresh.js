@@ -28,14 +28,16 @@ const placesOn = (drive) => ({
   tv: `${drive}\\data\\media\\tv`,
 });
 
-export function makeFresh({ stack, save, pc, first }) {
+export function makeFresh({ stack, save, pc, first, tell = () => {} }) {
   let list = []; // the steps, and how far each one is
   let busy = false;
+  let isWaiting = false; // for Proton VPN
+  let sleeps = false; // does this PC fall asleep by itself? Then that's one more thing for you
   const ours = new Set(); // the apps we got ourselves. In the ones you had already, your own choices stay
   const noLogin = new Set(); // and of those, the ones that don't have your new login yet
 
   async function look() {
-    if (busy) return { can: true, drives: [], missing: [], busy, steps: list, ...first.now() };
+    if (busy) return { can: true, drives: [], missing: [], busy, steps: list, sleeps, ...first.now() };
     const drives = await pc.drives();
     const missing = drives ? await findMissing() : [];
     const isComing = (await isProtonComing(stack)) || undefined;
@@ -70,6 +72,7 @@ export function makeFresh({ stack, save, pc, first }) {
         throw new Problem(`Couldn't make folders on drive ${drive}. It may be full or locked. Fix that or pick another drive, then try again.`, 400);
       });
       await first.begin(); // so you can go on where you were, also when your PC stops halfway
+      sleeps = (await pc.sleepsAfter().catch(() => 0)) > 0;
       list = steps.map((step) => ({ name: step.name, state: "waiting" }));
       goDown({ stack, save, pc, missing, ours, noLogin, who: { name, password }, places, proton: Boolean(proton) && !pc.has("proton") });
     } catch (error) {
@@ -92,11 +95,32 @@ export function makeFresh({ stack, save, pc, first }) {
         Object.assign(line, waits ? { state: "waiting", words: "" } : { state: "problem", words: wordsFor(error) });
       }
     }
-    if (list.every((step) => step.state === "done")) {
+    const isDone = list.every((step) => step.state === "done");
+    if (isDone) {
       ours.clear(); // from now on they count as yours, so what you change stays
       await first.finish().catch(console.error);
     }
     busy = false;
+    if (isDone) tell("All five apps are installed and connected", "Now it's your turn. Open Couchstack for the last steps.");
+    else tell("Setup isn't finished yet", "Open Couchstack to see what's wrong.");
+    if (job.proton) await waitForProton();
+  }
+
+  // It can take minutes longer than the five. Nobody wants to keep looking at a page for that, so say when it's there. The page
+  // stops believing it after a quarter of an hour. This doesn't, because on slow internet it still gets there.
+  async function waitForProton() {
+    if (isWaiting) return; // you pressed the button twice
+    isWaiting = true;
+    let isLate = false;
+    while (await pc.isInstalling()) {
+      isLate = true;
+      const pause = (await isProtonComing(stack)) ? 3000 : 60_000;
+      await new Promise((done) => setTimeout(done, pause).unref());
+    }
+    isWaiting = false;
+    stack.protonFailed = !pc.has("proton"); // for the pages, because somebody can open them later
+    if (stack.protonFailed) tell("Proton VPN didn't install", "Open Couchstack to get it another way.");
+    else if (isLate) tell("Proton VPN is installed", "Open Couchstack to turn it on.");
   }
 
   return { "GET /api/fresh": look, "POST /api/fresh": ({ body }) => begin(body), isBusy: () => busy };
@@ -120,7 +144,7 @@ async function getPrograms({ stack, pc, missing, ours, noLogin, proton }, say) {
   const isHere = (app) => pc.has(app.type);
   const count = setInterval(() => missing.length && say(`${missing.filter(isHere).length} of ${missing.length} installed`), 1000);
   await pc.install(wanted).finally(() => clearInterval(count));
-  if (proton) stack.protonSince = Date.now();
+  if (proton) Object.assign(stack, { protonSince: Date.now(), protonFailed: false });
   for (const { type } of missing.filter(isHere)) {
     ours.add(type);
     noLogin.add(type);

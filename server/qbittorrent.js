@@ -111,7 +111,7 @@ export async function readVpn(stack) {
   const [cards, light, settings] = await Promise.all([findVpns(qbittorrent, pc), checkVpn(qbittorrent, pc), ask(qbittorrent, "/api/v2/app/preferences")]);
   const picked = settings.current_network_interface;
   const isComing = await isProtonComing(stack);
-  const answer = { cards, light, picked, isComing, proton: !isComing && pc.has("proton") };
+  const answer = { cards, light, picked, isComing, proton: !isComing && pc.has("proton"), hasFailed: Boolean(stack.protonFailed) };
   if (!answer.proton || !isOnThisPC(qbittorrent)) return answer;
   const card = cards.find((one) => one.value === picked);
   if (card && isProton(card) && light.state === "on") {

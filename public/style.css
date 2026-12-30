@@ -234,6 +234,7 @@ section > div { display: grid; gap: 14px; }
 .codes figcaption { font-weight: 600; }
 .codes p { color: var(--soft); font-size: 15px; overflow-wrap: anywhere; }
 details { padding: 16px 18px; border: 1px solid var(--line); }
+#old { max-width: 760px; } /* as wide as what's above it */
 main > details:not([hidden]) + details { margin-top: -12px; } /* they belong together */
 summary { padding-left: 18px; text-indent: -18px; cursor: pointer; font-weight: 500; }
 summary:hover { color: var(--lamp); }
@@ -273,14 +274,17 @@ dialog:has(> .close) h2 { padding-right: 36px; } /* a long title stops before th
 /* VPN: why you need one, how it is now, and a button for each one you can pick */
 #vpn { max-width: 760px; }
 /* The page VPN: one box, with a row for each thing. A checkmark is two sides of a box that's turned around. A ring is still to do. */
-#now, #more li { padding: 20px 18px; border: 1px solid var(--line); background: var(--panel); }
+#got, #now, #more li { padding: 20px 18px; border: 1px solid var(--line); background: var(--panel); }
 #now.note { border: 1px dashed var(--off); }
-#now p, #more p { margin-top: 4px; color: var(--soft); }
-#now.good, #more li { position: relative; padding-left: 68px; }
-#now.good::before, #more li::before { content: ""; position: absolute; left: 26px; top: 24px; width: 16px; height: 16px; border: 2px solid var(--soft); border-radius: 50%; }
-#now.good::before, #more .done::before { content: "\200b" / "Done:"; left: 29px; top: 20px; width: 9px; height: 17px; border: solid var(--lamp); border-width: 0 3px 3px 0; border-radius: 0; rotate: 45deg; forced-color-adjust: none; }
+#got p, #now p, #more p { margin-top: 4px; color: var(--soft); }
+#got, #now.good, #now.next, #more li { position: relative; padding-left: 68px; }
+#now.good::before, #now.next::before, #more li::before { content: ""; position: absolute; left: 26px; top: 24px; width: 16px; height: 16px; border: 2px solid var(--soft); border-radius: 50%; }
+#got.done::before, #now.good::before, #more .done::before { content: "\200b" / "Done:"; position: absolute; left: 29px; top: 20px; width: 9px; height: 17px; border: solid var(--lamp); border-width: 0 3px 3px 0; border-radius: 0; rotate: 45deg; forced-color-adjust: none; }
 #more { padding: 0; list-style: none; }
-#more li { border-top: 0; }
+#more li, #got:not([hidden]) + #now { border-top: 0; }
+#got:not([hidden]) + #now { margin-top: -12px; } /* so the two rows touch */
+#now h3 { transition: color 0.5s; }
+#got.coming + #now h3 { color: var(--soft); } /* that's for later */
 #others button { border-color: var(--edge); background: none; color: var(--text); }
 #others button:hover { border-color: var(--lamp); color: var(--lamp); }
 
@@ -306,40 +310,62 @@ fieldset, legend { padding: 0 0 8px; border: 0; }
 /* Waiting is a small square, busy is a ring that turns, and done is a checkmark. So it's not only the color that says it.
    \200b is a letter that you can't see. A screen reader skips the word behind the / when there's no letter at all */
 #steps .waiting::before { content: "\200b" / "Waiting:"; }
-#steps .busy::before { content: ""; content: "\200b" / "Busy:"; width: 20px; height: 20px; border: 3px solid var(--line); border-top-color: var(--lamp); border-radius: 50%; background: none; }
-#steps .on::before, #left .done::before, h2.done::before { content: ""; content: "\200b" / "Done:"; width: 9px; height: 17px; margin: 0; border: solid var(--lamp); border-width: 0 3px 3px 0; background: none; box-shadow: none; rotate: 45deg; translate: 0 -2px; forced-color-adjust: none; }
+#steps .busy::before, #got.coming::before, #left .coming::before { content: ""; content: "\200b" / "Busy:"; width: 20px; height: 20px; border: 3px solid var(--line); border-top-color: var(--lamp); border-radius: 50%; background: none; }
+#steps .on::before, #left .done::before, h2.done::before { content: ""; content: "\200b" / "Done:"; width: 9px; height: 17px; margin: 0; border: solid var(--lamp); border-width: 0 3px 3px 0; border-radius: 0; background: none; box-shadow: none; rotate: 45deg; translate: 0 -2px; forced-color-adjust: none; }
 #steps .off { grid-template-columns: 22px 1fr; padding: 10px 0; }
 #steps .off small { grid-column: 2; margin-top: -10px; text-align: left; }
 h2.done { padding-left: 45px; text-indent: -45px; } /* a second line starts below the first word, and not below the checkmark */
 h2.done::before { display: inline-block; width: 13px; height: 25px; margin: 0 20px 0 8px; border-width: 0 4px 4px 0; text-indent: 0; }
-#left { counter-reset: left; gap: 10px; padding: 0; list-style: none; }
-#left li { display: grid; grid-template-columns: 30px 1fr auto; align-items: center; gap: 10px 14px; padding: 18px; border: 1px solid var(--line); background: var(--panel); counter-increment: left; }
-#left li::before { content: counter(left); justify-self: center; color: var(--soft); font-size: 22px; font-weight: 300; }
+#left { gap: 10px; max-width: 760px; padding: 0; list-style: none; }
+#left li { display: grid; grid-template-columns: 30px 1fr auto; align-items: center; gap: 10px 14px; padding: 18px; border: 1px solid var(--line); background: var(--panel); }
+#left li::before { content: ""; justify-self: center; width: 16px; height: 16px; border: 2px solid var(--soft); border-radius: 50%; } /* still to do, like on the page VPN */
 #left p, #left .done h3 { color: var(--soft); }
-#left .done p, #left .done a { display: none; } /* it's done, so there's nothing left to press */
-#left .extra::before { content: ""; width: 16px; height: 16px; border: 2px solid var(--soft); border-radius: 50%; } /* a ring, like on the page VPN: only if you want to */
-#left .extra { order: 1; counter-increment: none; } /* so it comes last, and the numbers above it stay 1, 2 */
+#left .done :is(p, a, button) { display: none; } /* it's done, so there's nothing left to press */
+#got.coming::before { position: absolute; left: 24px; top: 21px; }
+#left .coming h3 { justify-self: start; animation: breathe 1s ease-in-out infinite alternate; }
+#left .coming a { display: none; }
+#left .here a { animation: arrive 0.6s ease-out; }
+#left .here:not(.done) p::before { content: "\200b" / "Done:"; display: inline-block; width: 6px; height: 11px; margin: 0 9px 1px 3px; border: solid var(--lamp); border-width: 0 2px 2px 0; rotate: 45deg; forced-color-adjust: none; animation: land 0.4s ease-out; }
+#left .extra { order: 1; } /* only if you want to, so it comes last */
 @media (max-width: 700px) {
-  #left .button { grid-column: 2; justify-self: start; }
+  #left :is(a, button) { grid-column: 2; justify-self: start; }
   #apps li:not(.found, .missing) .words { grid-template-columns: 1fr; } /* a long text needs the whole width */
   #steps li { grid-template-columns: 22px 1fr; row-gap: 0; align-content: center; padding: 10px 0; }
   #steps small { grid-column: 2; text-align: left; }
   #steps small:empty { display: none; }
 }
-@media (forced-colors: active) { #steps .on::before, #left .done::before, #now.good::before, #more .done::before, h2.done::before { border-color: CanvasText; } }
+@media (forced-colors: active) { #left .here p::before, #got.done::before, #steps .on::before, #left .done::before, #now.good::before, #more .done::before, h2.done::before { border-color: CanvasText; } }
 #bar progress::-webkit-progress-value { transition: inline-size 20s cubic-bezier(0.1, 0.7, 0.2, 1); } /* fast at first, and then slower and slower */
-#bar.full progress::-webkit-progress-value { transition-duration: 0.8s; } /* the last bit goes quickly */
+#bar.sure progress::-webkit-progress-value { transition-duration: 0.8s; } /* it's there already, so it goes quickly */
+/* Your own steps are on the page from the start, as part of the same list. When it's your turn, they become cards */
+#then { margin-top: 10px; color: var(--lamp); font-size: 17px; font-weight: 500; }
+#left.soon { gap: 0; margin-top: -10px; }
+#left.soon li { grid-template-columns: 22px 1fr; gap: 16px; min-height: 48px; padding: 0; border-width: 1px 0 0; background: none; }
+#left.soon [data-card=vpn] { border: 0; } /* the first one */
+#left.soon h3 { color: var(--soft); font-size: 16px; font-weight: 400; }
+#left.soon :is(p, a, button) { display: none; }
+#steps, #five { view-transition-name: five; } /* the same name, so the long list becomes that one line */
+#title { view-transition-name: title; }
+#message { view-transition-name: message; }
+#bar { view-transition-name: bar; } /* this one stays where it is */
+[data-card=vpn] { view-transition-name: vpn; }
+[data-card=sites] { view-transition-name: sites; }
+[data-card=awake] { view-transition-name: awake; }
+#title, #message, #steps, #left li { view-transition-class: row; }
+::view-transition-group(*) { animation-duration: 0.7s; }
+::view-transition-old(.row) { animation-duration: 0.2s; } /* the old words are gone before the new ones come. So you never read two at once */
+::view-transition-new(.row) { animation-duration: 0.5s; animation-delay: 0.2s; }
 #steps li { transition: color 0.5s; }
 #steps .busy { animation: none; } /* here the ring moves, and only the words breathe */
 #steps .busy span { animation: breathe 1s ease-in-out infinite alternate; }
-#steps .busy::before { animation: turn 1s linear infinite; }
-#steps .on::before, h2.done::before { animation: land 0.4s ease-out; }
-#bar, #steps, #left, #old, #retry, #ready { animation: arrive 0.6s ease-out; }
+#steps .busy::before, #got.coming::before, #left .coming::before { animation: turn 1s linear infinite; }
+#steps .on::before, h2.done::before, #got.done::before, #now.good::before { animation: land 0.4s ease-out; }
+#bar, #steps, #left, #old, #retry, #ready, #open { animation: arrive 0.6s ease-out; }
 /* Some people get dizzy from things that move, and tell Windows so. For them nothing jumps or slides in, and the ring turns slower.
    It doesn't stand still, because then it looks like the app is stuck. Windows says the same when you use a PC from far away */
 @media (prefers-reduced-motion: reduce) {
-  #steps .busy::before { animation-duration: 2.5s; }
-  #steps .on::before, h2.done::before, #bar, #steps, #left, #old, #retry, #ready { animation-name: arrive-softly; }
+  #steps .busy::before, #got.coming::before, #left .coming::before { animation-duration: 2.5s; }
+  #steps .on::before, h2.done::before, #got.done::before, #now.good::before, #left .here a, #left .here p::before, #bar, #steps, #left, #old, #retry, #ready, #open { animation-name: arrive-softly; }
 }
 @keyframes turn { to { rotate: 1turn; } }
 @keyframes land { from { scale: 0; opacity: 0; } 70% { scale: 1.35; } }

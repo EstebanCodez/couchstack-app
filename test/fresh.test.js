@@ -23,7 +23,7 @@ async function startEmpty(t, missing) {
   emptyPC(all.world, missing);
   // wait.js asks again every second. In here it does that a lot sooner.
   const { setTimeout } = globalThis;
-  t.mock.method(globalThis, "setTimeout", (work, time, ...rest) => setTimeout(work, time === 1000 ? 5 : time, ...rest));
+  t.mock.method(globalThis, "setTimeout", (work, time, ...rest) => setTimeout(work, [1000, 3000, 60_000].includes(time) ? 5 : time, ...rest));
 
   const look = async () => (await all.ask("/api/fresh")).answer;
   const begin = (more) => all.ask("/api/fresh", { ...you, drive: "D:", ...more });
@@ -672,7 +672,7 @@ test("your Radarr is on another PC, and that one is off: it doesn't get you a se
   const nothing = async () => {};
   const pc = {
     drives: async () => [{ name: "C:", free: 1 }], has: () => false, doorsOf: () => [1], readConfig: async () => null,
-    makeFolders: nothing, keepInside: nothing, install: nothing, otherVpn: nothing,
+    makeFolders: nothing, keepInside: nothing, install: nothing, otherVpn: nothing, sleepsAfter: async () => 0,
   };
   const { "GET /api/fresh": look, "POST /api/fresh": press } = makeFresh({ stack: { radarr, list: [radarr] }, pc, first: { now() {}, async begin() {}, async finish() {} } });
   assert.deepEqual((await look()).missing, ["Sonarr", "Prowlarr", "qBittorrent", "Jellyfin"]);
@@ -697,7 +697,7 @@ test("you load the page again right after you press the button: there are no ste
   const page = new URL("../public/fresh.js", import.meta.url);
   if (!(await readFile(page).catch(() => null))) return; // no page, nothing to check
   const parts = {}; // a page with nothing on it, so only what the script itself puts there
-  const makePart = () => ({ children: [], querySelector: makePart, querySelectorAll: () => [], classList: { toggle() {}, remove() {} }, addEventListener() {}, animate() {}, replaceChildren() {} });
+  const makePart = () => ({ children: [], querySelector: makePart, querySelectorAll: () => [], matches: () => false, classList: { toggle() {}, remove() {} }, addEventListener() {}, animate() {}, replaceChildren() {} });
   const document = { querySelector: (id) => (parts[id] ??= makePart()) };
   Object.assign(globalThis, { document, location: { hostname: "localhost" }, addEventListener() {} });
   t.mock.method(globalThis, "setTimeout", () => {}); // so it asks once
@@ -749,6 +749,75 @@ test("you have all five, and only want Proton VPN: it gets that one, and changes
   await press({ proton: "on" });
   assert.deepEqual(asked, ["proton"]);
   assert.equal(world.programs.proton, "new");
+});
+
+test("does this PC fall asleep by itself? You know from the start that it's one of your own steps", async (t) => {
+  const { begin, finish, world } = await startEmpty(t);
+  assert.equal((await begin()).answer.sleeps, true);
+  await finish();
+  world.sleepsAfter = 0;
+  assert.equal((await begin()).answer.sleeps, false);
+  await finish();
+});
+
+test("Windows tells you when the five are ready, and again when Proton VPN is there", async (t) => {
+  const { press, world, ask } = await startEmpty(t);
+  world.isInstalling = true;
+  await press({ proton: "on" });
+  assert.deepEqual(world.told, ["All five apps are installed and connected"]);
+  const card = async () => (await ask("/api/checkup", {})).answer.find((one) => one.id === "vpn").proton;
+  assert.equal(await card(), "coming");
+  world.isInstalling = false;
+  for (let i = 0; i < 200 && world.told.length < 2; i++) await wait(5);
+  assert.equal(world.told[1], "Proton VPN is installed");
+  assert.equal(await card(), "here");
+});
+
+test("Proton VPN takes longer than a quarter of an hour, and you press twice: still one message, and only when it's there", async (t) => {
+  const { press, world, ask } = await startEmpty(t);
+  world.isInstalling = true;
+  for (const time of ["first", "second"]) {
+    await press({ proton: "on" });
+    world.programs.proton = "missing"; // the pretend one is there at once
+  }
+  t.mock.timers.enable({ apis: ["Date"], now: Date.now() + 16 * 60_000 });
+  await wait(40);
+  const about = () => world.told.filter((one) => one.startsWith("Proton"));
+  assert.deepEqual([about(), (await ask("/api/vpn")).answer.hasFailed], [[], false]);
+  Object.assign(world, { isInstalling: false }).programs.proton = "new";
+  for (let i = 0; i < 200 && !about().length; i++) await wait(5);
+  await wait(40);
+  assert.deepEqual(about(), ["Proton VPN is installed"]);
+});
+
+test("Proton VPN was there before the five were: you get one message, and not two", async (t) => {
+  const { press, world } = await startEmpty(t);
+  await press({ proton: "on" });
+  await wait(50);
+  assert.deepEqual(world.told, ["All five apps are installed and connected"]);
+});
+
+test("Proton VPN didn't make it: Windows says that too", async (t) => {
+  const { press, world, pc, ask } = await startEmpty(t);
+  const { install } = pc;
+  pc.install = (types) => install(types.filter((type) => type !== "proton"));
+  world.isInstalling = true;
+  await press({ proton: "on" });
+  world.isInstalling = false;
+  for (let i = 0; i < 200 && world.told.length < 2; i++) await wait(5);
+  assert.equal(world.told[1], "Proton VPN didn't install");
+  assert.equal((await ask("/api/checkup", {})).answer.find((one) => one.id === "vpn").proton, "failed");
+  assert.equal((await ask("/api/vpn")).answer.hasFailed, true);
+  pc.install = install;
+  await press({ proton: "on" }); // and a second try that works
+  assert.equal((await ask("/api/vpn")).answer.hasFailed, false);
+});
+
+test("one of the five went wrong: Windows doesn't say that it's ready", async (t) => {
+  const { pc, press, world } = await startEmpty(t);
+  t.mock.method(pc, "install", async () => { throw new Problem("You clicked No."); }, { times: 1 });
+  await press();
+  assert.deepEqual(world.told, ["Setup isn't finished yet"]);
 });
 
 test("Proton VPN takes its time: the five go on, and until it's there the page says that it's coming", async (t) => {
