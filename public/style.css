@@ -318,6 +318,7 @@ h2.done::before { display: inline-block; width: 13px; height: 25px; margin: 0 20
 #left p, #left .done h3 { color: var(--soft); }
 #left .done p, #left .done a { display: none; } /* it's done, so there's nothing left to press */
 #left .extra::before { content: ""; width: 16px; height: 16px; border: 2px solid var(--soft); border-radius: 50%; } /* a ring, like on the page VPN: only if you want to */
+#left .extra { order: 1; counter-increment: none; } /* so it comes last, and the numbers above it stay 1, 2 */
 @media (max-width: 700px) {
   #left .button { grid-column: 2; justify-self: start; }
   #apps li:not(.found, .missing) .words { grid-template-columns: 1fr; } /* a long text needs the whole width */

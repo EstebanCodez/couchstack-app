@@ -51,7 +51,9 @@ img { display: block; width: 100%; height: auto; border: 1px solid var(--line); 
 /* A question you click open */
 details { max-width: 800px; padding: 20px 0; border-bottom: 1px solid var(--line); }
 .top details { padding: 6px 0; border: 0; color: var(--soft); }
-summary { cursor: pointer; }
+section:not(.top) > details { max-width: none; } /* as wide as the blocks above them */
+h2, h3, p, li { text-wrap: pretty; } /* no word alone on the last line */
+summary { padding-left: 18px; text-indent: -18px; cursor: pointer; }
 summary:hover { color: var(--lamp); }
 details[open] summary { margin-bottom: 14px; }
 details p { color: var(--soft); }

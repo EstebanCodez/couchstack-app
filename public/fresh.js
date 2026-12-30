@@ -187,10 +187,10 @@ async function checkLeft() {
   if (isFirst) {
     // The first time, there can be a card for an app you don't use. And the third card is only there when something is wrong.
     for (const card of left.querySelectorAll("[data-card]")) card.hidden = cards.length > 0 && !cards.some(({ id }) => id === card.dataset.card);
-    const wrong = cards.filter(({ id, status, later }) => status === "problem" && !later && !["vpn", "sites"].includes(id)).map((one) => one.wrong);
+    const wrong = [...new Set(cards.filter(({ id, status, later }) => status === "problem" && !later && !["vpn", "sites"].includes(id)).map((one) => one.wrong))];
     check.classList.toggle("later", !wrong.length);
-    change(check.querySelector("h3"), "Fix this in Setup");
-    change(check.querySelector("p"), [...new Set(wrong)].join(" "));
+    change(check.querySelector("h3"), wrong.length > 1 ? `Fix ${wrong.length} more things` : "Fix one more thing");
+    change(check.querySelector("p"), wrong.join(" "));
   }
   // The bright button is what you do next. Is there nothing left to do? Then that's the big one at the bottom.
   const next = left.querySelector(isFirst ? "li:not(.done, .extra, .later, [hidden])" : "li:not(.done, .extra)");

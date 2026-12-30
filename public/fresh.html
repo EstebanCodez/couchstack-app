@@ -54,7 +54,7 @@
       <label class="tick"><input type="checkbox" required> I know that qBittorrent shares what it downloads with other people, and I'm responsible for what I share. I accept the apps' licenses.</label>
       <div class="buttons">
         <button aria-describedby="asks">Set it all up</button>
-        <p id="asks">Windows then asks if Windows PowerShell may make changes. Click Yes to install the apps.</p>
+        <p id="asks">When Windows asks about Windows PowerShell, click Yes to install the apps.</p>
         <p class="soft">It takes a few minutes. After that, all five start with your PC.</p>
       </div>
       <p class="problem" role="alert" hidden></p>
@@ -71,7 +71,7 @@
         <a class="button" href="vpn.html">Open VPN</a>
       </li>
       <li data-card="sites" data-done="Search sites added">
-        <div><h3>Add the sites you want to search</h3><p>In Prowlarr, <span id="signin">sign in with the name and password you created. Then </span>go to Indexers and click Add Indexer. Without one, nothing can be found.</p></div>
+        <div><h3>Add the sites you want to search</h3><p>In Prowlarr, <span id="signin">sign in with the name and password you created. Then </span>go to Indexers and click Add Indexer. Without one, Couchstack can't find anything.</p></div>
         <a class="button quiet" href="http://localhost:9696" target="_blank">Open Prowlarr</a>
       </li>
       <li id="check" class="later">
@@ -84,8 +84,8 @@
       </li>
     </ol>
     <details id="old" hidden>
-      <summary>An app doesn't accept your name and password</summary>
-      <p>If you had that app already, it still uses its old name and password. If you don't remember them, uninstall the app and open this page again. If Jellyfin asks to keep its data folder, click No, or the old password stays. Jellyfin then forgets what you watched, but your movies stay.</p>
+      <summary>If an app doesn't accept your name and password</summary>
+      <p>If you had that app already, it still uses its old name and password. If you don't remember them, uninstall the app and open this page again. If Jellyfin asks to keep its data folder, click No, or the old password stays. Jellyfin will forget what you watched, but your movies stay.</p>
     </details>
     <div class="buttons">
       <button id="retry" hidden>Try again</button>
