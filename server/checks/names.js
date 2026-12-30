@@ -12,8 +12,8 @@ export const names = {
       later: true,
       wrong: "Jellyfin may mix up two shows with the same name.",
       why: "Sonarr doesn't put the year in the names of its folders.",
-      button: "Put the year in",
-      says: "New shows get a folder like Pioneer One (2010). The ones you have keep their name.",
+      button: "Add the year",
+      says: "New shows get a folder like Pioneer One (2010).",
     };
   },
 

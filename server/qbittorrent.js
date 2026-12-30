@@ -33,7 +33,7 @@ export async function checkVpn(qbittorrent, pc) {
           "Downloads work, but others can see your home's internet address. " +
           (hasVpn
             ? "On your PC, pick your VPN on the VPN page."
-            : "A VPN hides it. If you have one, turn it on and pick it on your PC, on the VPN page. If you don't, you can leave this."),
+            : "A VPN hides it. On your PC, set one up on the VPN page."),
         later: !hasVpn,
       },
     };
@@ -55,7 +55,7 @@ export async function checkVpn(qbittorrent, pc) {
         title: "Downloads are paused",
         words:
           "The VPN on your PC is off. Turn it on and they'll resume. " +
-          "If it's already on, pick it again on your PC, on the VPN page.",
+          "If it's already on, open the VPN page on your PC and pick it again.",
       },
     };
   }
@@ -107,7 +107,7 @@ async function findVpns(qbittorrent, pc) {
 export async function readVpn(stack) {
   const { qbittorrent, box, pc } = stack;
   if (!qbittorrent) throw new Problem("qBittorrent isn't connected yet. Do that first, under Apps.", 400);
-  if (box) throw new Problem("Your VPN box already does this.", 400);
+  if (box) throw new Problem("Your VPN box already does this. The VPN light on Search shows if it's on.", 400);
   const [cards, light, settings] = await Promise.all([findVpns(qbittorrent, pc), checkVpn(qbittorrent, pc), ask(qbittorrent, "/api/v2/app/preferences")]);
   const picked = settings.current_network_interface;
   const isComing = await isProtonComing(stack);

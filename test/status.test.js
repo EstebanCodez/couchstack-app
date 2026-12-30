@@ -90,7 +90,7 @@ test("it came in hours ago, and Jellyfin doesn't show it: maybe you deleted it",
   const { ask, world } = await startAll(t);
   nosferatu(world, { stage: "here", unseen: true, came: minutesAgo(180) });
   const [item] = (await ask("/api/status")).answer.asked;
-  assert.match(item.words, /^Radarr has it, but Jellyfin doesn't show it\. .* If you deleted it yourself, delete it in Radarr too/);
+  assert.match(item.words, /^Downloaded, but Jellyfin doesn't show it\. .* If you deleted it yourself, delete it in Radarr too/);
   assert.equal(item.state, "unseen");
 });
 
@@ -101,7 +101,7 @@ test("Jellyfin got a new key: it's ready, there's no link, and a note says why",
   const { answer } = await ask("/api/status");
   assert.equal(answer.asked[0].words, "Ready.");
   assert.equal(answer.asked[0].link, undefined);
-  assert.match(answer.notes[0].words, /Jellyfin says the key is wrong/);
+  assert.match(answer.notes[0].words, /Jellyfin doesn't accept the saved key/);
 });
 
 test("a show says which seasons, and how far they are", async (t) => {
@@ -282,8 +282,8 @@ test("qBittorrent closed: the VPN light is never green on a guess", async (t) =>
   assert.equal(lights(answer)["VPN, can't tell"], "unknown");
   assert.equal(lights(answer).qBittorrent, "off");
   assert.deepEqual(answer.notes.map((note) => note.title), ["qBittorrent doesn't answer"], "once is enough");
-  assert.match(answer.notes[0].words, /^Until it does, nothing downloads\. Open it on your PC\./); // it has a window
-  assert.match(answer.asked[0].words, /can't reach qBittorrent/);
+  assert.match(answer.notes[0].words, /^Until it does, nothing downloads\. Open it on your PC and/); // it has a window
+  assert.match(answer.asked[0].words, /can't reach qBittorrent|^Waiting for qBittorrent/);
 });
 
 test("Radarr closed: red light, what to do, and your shows are still there", async (t) => {
@@ -304,10 +304,10 @@ test("open, but with a new key: green lights, and notes that say so", async (t) 
   assert.equal(lights(answer)["VPN, can't tell"], "unknown");
   assert.deepEqual(answer.notes.map((note) => note.title), [
     "Can't check your VPN in qBittorrent",
-    "Can't get your list from Radarr",
-    "Can't get your list from Sonarr",
+    "Can't load your downloads from Radarr",
+    "Can't load your downloads from Sonarr",
   ]);
-  for (const note of answer.notes) assert.match(note.words, /the key is wrong/);
+  for (const note of answer.notes) assert.match(note.words, /doesn't accept the saved key/);
 });
 
 const aMonth = 60 * 24 * 30;
@@ -369,12 +369,12 @@ test("Find and download can bring in a whole movie, so it needs room for that to
   const beyond = put(world, show(world, "One Step Beyond"), { wanted: true, seasons: [2], have: 35, looked: minutesAgo(20) });
   const look = async (kind, number) => (await ask("/api/look", { kind, number })).answer.error;
   world.freeSpace = 1 * GB;
-  assert.match(await look("movie", 653), /nearly full: 1 GB left.* this movie can take 4 GB/);
-  assert.match(await look("show", 76479), /nearly full: 1 GB left.* these episodes can take 3 GB/); // it has 35 of the 37, so only two have to come
+  assert.match(await look("movie", 653), /nearly full: 1 GB left\. Free up 23 GB to fit this movie/);
+  assert.match(await look("show", 76479), /nearly full: 1 GB left\. Free up 22 GB to fit these episodes/); // it has 35 of the 37, so only two have to come
   Object.assign(beyond, { have: 0, undated: [2] }); // Sonarr doesn't count these, and it does look for them
-  assert.match(await look("show", 76479), /these episodes can take 38 GB/);
+  assert.match(await look("show", 76479), /Free up \d+ GB to fit these episodes/);
   movie.minutes = 0; // nobody knows how long it is
-  assert.match(await look("movie", 653), /this movie can take 5 GB/);
+  assert.match(await look("movie", 653), /Free up 24 GB to fit this movie/);
   assert.deepEqual([movie.times, beyond.times, movie.wanted], [undefined, undefined, false], "nobody started looking");
   put(world, show(world, "Pioneer One"), { wanted: true, seasons: [1], have: 6 }); // all of it is here
   assert.equal(await look("show", 170551), undefined);

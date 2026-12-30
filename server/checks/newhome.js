@@ -25,6 +25,6 @@ async function showJellyfin(jellyfin, app, old, home) {
   const having = (folder) => libraries.find((one) => one.Locations.some((place) => tidy(folder).startsWith(tidy(place))));
   if (having(home)) return;
   const library = old.map(having).find(Boolean);
-  if (!library) throw new Problem(`Jellyfin doesn't look in ${old[0]}, so it's not clear which library to use. In Jellyfin, open Dashboard > Libraries. Click the three dots on the one with your ${app.type === "radarr" ? "movies" : "shows"}, then Manage library. Click the plus next to Folders, add ${home}, and click OK. Then press this button again.`);
+  if (!library) throw new Problem(`Jellyfin doesn't look in ${old[0]}. In Jellyfin, open Dashboard > Libraries. Click the three dots on the one with your ${app.type === "radarr" ? "movies" : "shows"}, then Manage library. Click the plus next to Folders, add ${home}, and click OK. Then click this button again.`);
   await ask(jellyfin, "/Library/VirtualFolders/Paths?refreshLibrary=true", { method: "POST", send: { Name: library.Name, PathInfo: { Path: home } } });
 }

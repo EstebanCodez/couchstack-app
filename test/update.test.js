@@ -51,7 +51,7 @@ test("no internet halfway? It says so, and you can try again", async (t) => {
   await click();
   await wait(10);
   assert.deepEqual(installer.done, []);
-  assert.equal((await look()).problem, "It didn't work");
+  assert.equal((await look()).problem, "Update failed");
   works = true;
   await click();
   await wait(10);
@@ -65,7 +65,7 @@ test("the app didn't close? Then it doesn't wait forever", async (t) => {
   await click();
   await wait(50);
   const { step, problem } = await look();
-  assert.deepEqual({ step, problem }, { step: null, problem: "It didn't work" });
+  assert.deepEqual({ step, problem }, { step: null, problem: "Update failed" });
 });
 
 test("it never closes the app while Set it all up is busy", async (t) => {

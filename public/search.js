@@ -1,5 +1,5 @@
 // The search box, the posters and their buttons.
-import { ask, copy, say, showPoster } from "./ask.js";
+import { ask, copy, loading, say, showPoster } from "./ask.js";
 import { refresh } from "./asked.js";
 import { pickSeasons } from "./seasons.js";
 
@@ -30,12 +30,12 @@ async function search() {
   const mine = ++newest; // answers can arrive in the wrong order. Only the newest one counts
   const words = box.value.trim();
   if (!words) return show([], "", "");
-  count.textContent = "Looking...";
+  loading(count, "Looking...");
   try {
     const { found, problems } = await ask(`/api/search?q=${encodeURIComponent(words)}`);
     if (mine !== newest) return;
     const nothing = found.length || problems.length ? "" : `Nothing called "${words}". Try fewer letters.`;
-    show(found, `${found.length} found`, [...problems, nothing].join(" ").trim());
+    show(found, found.length ? `${found.length} found` : "", [...problems, nothing].join(" ").trim());
   } catch (problem) {
     if (mine === newest) show([], "", problem.message);
   }

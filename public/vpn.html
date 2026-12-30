@@ -28,7 +28,6 @@
 
   <main id="vpn">
     <h2>VPN</h2>
-    <p id="back" hidden><span>Your apps are connected.</span> <a class="button quiet" href="fresh.html">See what's left</a></p>
     <div id="state">
       <div id="notes" role="status" tabindex="-1">
         <div id="now" hidden>
@@ -42,30 +41,30 @@
         <li><h3></h3><p></p></li>
       </ul>
     </div>
-    <p id="open" hidden><button>Open Proton VPN</button></p>
-    <div id="signup" class="buttons" hidden>
-      <a class="button" href="https://protonvpn.com/download-windows" target="_blank" rel="noopener">Get Proton VPN</a>
+    <div id="open" class="buttons" hidden><button>Open Proton VPN</button></div>
+    <div id="signup" hidden>
+      <div class="buttons"><a class="button" href="https://protonvpn.com/download-windows" target="_blank" rel="noopener">Get Proton VPN</a></div>
       <p class="soft">Proton VPN is recommended. You need a paid plan, because the free one doesn't allow these downloads. Another VPN that allows them can work too.</p>
     </div>
-    <div id="cards" class="buttons"></div>
+    <div id="cards" class="buttons"><a id="back" class="button quiet" href="fresh.html" hidden>See what's left</a></div>
     <details id="others" hidden>
       <summary>Use another VPN</summary>
       <p>These are also on right now. Click one to switch.</p>
       <div class="buttons"></div>
     </details>
     <details id="help" hidden>
-      <summary>If your VPN is on but not listed</summary>
-      <p>Some VPN adapters aren't detected automatically. Rename the adapter to include "VPN" so Couchstack can recognize it. You only do this once.</p>
+      <summary>If your VPN is on but doesn't show up</summary>
+      <p>Some VPNs have a name in Windows that Couchstack doesn't recognize. Put VPN in that name, and it shows up here.</p>
       <ol>
         <li>In qBittorrent, click File, then Exit.</li>
         <li>Turn off your VPN.</li>
-        <li>Press the Windows key and R together, type ncpa.cpl, and press Enter. This shows all network adapters on this PC.</li>
-        <li>Find your VPN's adapter. It often has the company's name. If you're not sure which one it is, stop here. Don't rename your Wi-Fi or Ethernet.</li>
+        <li>Press the Windows key and R together, type ncpa.cpl, and press Enter. This shows all network connections on this PC.</li>
+        <li>Find your VPN. It often has the company's name. If you're not sure which one it is, stop here. Don't rename your Wi-Fi or Ethernet.</li>
         <li>Right-click it, click Rename, put VPN in the name, and press Enter.</li>
         <li>Turn on your VPN and open qBittorrent. Then come back here.</li>
       </ol>
     </details>
-    <p id="extra" class="soft" hidden>If your VPN's program has a kill switch, turn that on too. It cuts your internet if the VPN drops, as a second layer of protection.</p>
+    <p id="extra" class="soft" hidden>If your VPN has a kill switch, turn that on too. It cuts your internet if the VPN drops.</p>
   </main>
 </body>
 </html>

@@ -14,13 +14,13 @@ export const logins = ["radarr", "sonarr", "prowlarr"].map((type) => ({
     if (host.authenticationMethod === "forms" && host.authenticationRequired === "disabledForLocalhost") return null;
     return {
       wrong: `Anyone on your Wi-Fi can open ${app.name}.`,
-      why: "It has no login, so they can change everything in it. Your movies still download and play. If other people use your Wi-Fi, do this today.",
+      why: "It has no login, so they can change everything in it.",
       open: app,
       steps: [
-        `Press Open ${app.name}. If a window appears that says Authentication Required, you can do it all in there.`,
-        "If not, open Settings > General, and look under Security.",
+        `Click Open ${app.name}. If you see a window called Authentication Required, do the rest in there.`,
+        "If not, open Settings > General and look under Security.",
         "Set Authentication to Forms (Login Page), and Authentication Required to Enabled.",
-        "Make up a username and a password, and write them down. Then save. Couchstack doesn't need them, because it has a key.",
+        "Make up a username and a password, and write them down. Then save.",
       ],
     };
   },

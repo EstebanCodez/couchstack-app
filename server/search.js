@@ -10,7 +10,12 @@ export async function search({ radarr, sonarr }, words) {
     radarr ? findMovies(radarr, words) : [],
     sonarr ? findShows(sonarr, words) : [],
   ]);
-  const problems = answers.filter((answer) => answer.status === "rejected").map((answer) => answer.reason.message);
+  // Is one closed? Then there's a red note about that on the page already, and this only says what you miss.
+  const isClosed = ({ reason }) => reason?.what === "closed";
+  if (answers.every(isClosed)) throw new Problem("Can't search right now.");
+  const problems = answers
+    .map((answer, i) => (isClosed(answer) ? `Can't search for ${["movies", "shows"][i]} right now.` : answer.reason?.message))
+    .filter(Boolean);
   if (problems.length === answers.length) throw new Problem(problems.join(" "));
   const found = bestFirst(answers, words);
   // Is only one of the two connected? Then nobody looked for the other half, and an empty page has to say so.

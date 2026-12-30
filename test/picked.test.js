@@ -29,7 +29,7 @@ test("a smaller one that you picked goes in, also when Radarr doesn't like it", 
   const { pick, finish, row, mine } = await begin(t, { stage: "here" });
   await pick("SMALLER");
   Object.assign(mine.other, { stage: "moving", percent: 100, state: "importPending", said: "Not an upgrade for existing movie file. Existing quality: WEBDL-1080p. New Quality Bluray-720p." });
-  assert.equal((await row()).words, "Ready to watch. The copy you picked is downloading.", "not something about a copy that's no better");
+  assert.equal((await row()).words, "Ready. The copy you picked is downloading.", "not something about a copy that's no better");
   await finish();
   assert.equal((await row()).words, "Ready.");
   assert.equal(mine.other, undefined);
@@ -85,14 +85,14 @@ test("a copy that you had before isn't in Sonarr's queue. You still see it come 
   await pick("SMALL", pioneer);
   mine.other.percent = 40;
   const row = async () => (await ask("/api/status")).answer.asked.find((one) => one.kind === "show");
-  assert.match((await row()).words, /^Ready to watch\. Other copy: Downloading, 40%\./);
+  assert.match((await row()).words, /^Ready\. Other copy: Downloading, 40%\./);
   world.vpn = false;
   assert.match((await row()).words, /Paused at 40%\. Waiting for your VPN\.$/);
   world.vpn = true;
   await finish();
   assert.equal(mine.lines, undefined, "it isn't all in yet");
   mine.other.percent = 100;
-  assert.equal((await row()).words, "Ready to watch. The copy you picked is downloading.");
+  assert.equal((await row()).words, "Ready. The copy you picked is downloading.");
   await finish();
   assert.equal(mine.lines, 720);
   assert.equal((await row()).words, "Ready.");

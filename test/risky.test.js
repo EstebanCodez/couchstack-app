@@ -87,8 +87,8 @@ test("Prowlarr dropped a site: it says which one, that it may not be safe, and h
   const { look, world } = await start(t);
   world.setup.prowlarr.complaints.push({ source: "IndexerNoDefinitionCheck", type: "error", message: "Indexers have no definition and will not work: Example." });
   const card = await look("complaints-prowlarr");
-  assert.equal(card.wrong, "Prowlarr dropped a site that you use.");
-  assert.match(card.why, /^Prowlarr says: .*: Example\. .* not safe anymore/);
+  assert.equal(card.wrong, "Prowlarr dropped one of your search sites.");
+  assert.match(card.why, /^The site may be gone or unsafe, so delete it\. Prowlarr says: .*: Example\.$/);
   assert.match(card.steps[0], /Delete/);
   assert.ok(!card.later);
 });

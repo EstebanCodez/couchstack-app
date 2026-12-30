@@ -40,12 +40,12 @@ export function gone(app, folder) {
   if (folder.accessible !== false) return null;
   return {
     wrong: `${app.name} can't open ${folder.path}.`,
-    why: "Nearly always the drive isn't plugged in, or the folder was renamed. Until it's back, what's in it won't play.",
+    why: "Usually the drive isn't plugged in, or the folder was renamed. What's in it won't play until it's back.",
     open: app,
     steps: [
       "If it's on an external drive, plug it in. It needs the same letter as before.",
       "If you moved or renamed the folder, put it back the way it was in File Explorer.",
-      "Press Check again.",
+      "Click Check again.",
     ],
     more: { title: "If it has to stay in its new place", steps: newPlace(app) },
   };
@@ -80,7 +80,7 @@ function inOneDrive(app, all, jellyfin) {
   const card = {
     later: true, // it works like this, so it can wait
     wrong: `Your ${things} are in OneDrive.`,
-    why: "OneDrive uploads all of them. To save room, it can also take some off your PC, and then those won't play.",
+    why: "To save space, OneDrive can take them off your PC. Then they won't play.",
   };
   // We can make a folder on this PC, and not on another one or in a container.
   if (all.every((folder) => /^[a-z]:/i.test(folder.path)) && [app, jellyfin ?? app].every(isOnThisPC)) {
@@ -88,11 +88,11 @@ function inOneDrive(app, all, jellyfin) {
       return {
         ...card,
         open: { name: "Apps", address: "setup.html" },
-        steps: ["Press Go to Apps, and connect Jellyfin.", "Come back here. Then there's a button that does the rest."],
+        steps: ["Click Open Apps and connect Jellyfin.", "Come back here and click Use a new folder."],
       };
     }
-    const makes = `This makes the folder ${newHome(app, all)}, and tells ${app.name} and Jellyfin about it.`;
-    const stays = `The ones you have stay in OneDrive${app.type === "sonarr" ? ", with their new episodes" : ""}.`;
+    const makes = `New ${things} go to ${newHome(app, all)}.`;
+    const stays = "The ones you have stay in OneDrive.";
     const more = {
       title: `Make sure the ${things} you have keep playing`,
       steps: [
@@ -100,7 +100,7 @@ function inOneDrive(app, all, jellyfin) {
         "If you have room for the difference, plus 20 GB, right-click that folder again and pick Always keep on this device.",
       ],
     };
-    return { ...card, button: "Use a new folder", says: `${makes} New ${things} you add here go there. ${stays}`, more };
+    return { ...card, button: "Use a new folder", says: `${makes} ${stays}`, more };
   }
   return {
     ...card,
@@ -117,10 +117,10 @@ function inOneDrive(app, all, jellyfin) {
 
 // Windows can throw away its own leftovers. That only makes room on its own drive.
 const cleanUp = [
-  "Press Open Storage, below these steps. That's a page in Windows.",
-  "Click Temporary files, and wait for the list. If you don't see it, click Show more categories first.",
-  "Make sure Downloads is unchecked, because that's the folder with your own files. If you still want something from the Recycle Bin, uncheck that too.",
-  "Click Remove files. Then come back here, and press Check again.",
+  "Click Open Storage below. That's a page in Windows.",
+  "Click Temporary files. If you don't see that, click Show more categories first. Then wait for the list.",
+  "Make sure Downloads is unchecked, or you lose the files in it. Uncheck Recycle Bin too if you still want something from it.",
+  "Click Remove files. Then come back here and click Check again.",
 ];
 
 export function nearlyFull(app, folder, all) {
@@ -128,26 +128,19 @@ export function nearlyFull(app, folder, all) {
   const canCleanUp = isOnThisPC(app) && /^c:/i.test(folder.path);
   return {
     wrong: howFull(folder),
-    why: `What you have still plays, but something new may not fit. Free up ${Math.ceil((enough - folder.freeSpace) / GB)} GB to fit a two-hour movie. If Add asked for more, use that number.`,
+    why: `Free up ${Math.ceil((enough - folder.freeSpace) / GB)} GB to fit a two-hour movie.`,
     open: canCleanUp ? { name: "Storage", address: "ms-settings:storagesense" } : undefined, // that's Windows' own name for that page
     steps: [
       ...(canCleanUp ? cleanUp : []),
-      `${canCleanUp ? "If that's not enough: " : ""}Open Library, at the top of this page, and pick Largest. Click something you've seen, and then Remove.`,
+      `${canCleanUp ? "If that's not enough, open" : "Open"} Library and pick Largest. Click something you've seen, then click Remove.`,
     ],
-    more: {
-      title: "If you delete things in Radarr and Sonarr yourself",
-      steps: [
-        "If the download is still in qBittorrent, its files stay on your drive, and you don't get the room back yet.",
-        "The Remove button in Library deletes the movie and its download.",
-      ],
-    },
   };
 }
 
 export const drives = {
   id: "drives",
   needs: ["qbittorrent"],
-  name: () => "One drive for everything",
+  name: () => "Downloads on the right drive",
 
   async look({ qbittorrent, radarr, sonarr }) {
     const { save_path } = await ask(qbittorrent, "/api/v2/app/preferences");
@@ -168,14 +161,14 @@ export const drives = {
       return {
         later: true,
         wrong: `Your movies and shows are on more than one drive: ${theirs}.`,
-        why: `Downloads land on drive ${drive}. Files that go to another drive get copied, and take up space twice while you share them with others.`,
-        steps: ["If everything fits on one drive, keep it together there.", "If it doesn't fit, you can leave it like this. It works, but takes extra space."],
+        why: `Downloads land on drive ${drive}. What goes to another drive takes up space twice while you share it.`,
+        steps: ["If everything fits on one drive, keep it together there.", "If it doesn't fit, leave it like this."],
       };
     }
     return {
       later: true,
       wrong: `Downloads land on drive ${drive}, and your ${[radarr && "movies", sonarr && "shows"].filter(Boolean).join(" and ")} are on drive ${theirs}.`,
-      why: "Everything gets copied from one drive to the other, and takes up space twice while you share it with others.",
+      why: "So everything takes up space twice while you share it.",
       open: qbittorrent,
       steps: ["In qBittorrent, open Tools > Options > Downloads.", `Scroll down to Default Save Path. Pick a folder on drive ${driveOf(other)}, but not one with movies or shows in it.`],
     };

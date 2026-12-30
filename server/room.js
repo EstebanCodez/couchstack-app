@@ -27,13 +27,13 @@ export async function checkSize(app, item, bytes) {
   if (bytes + keepFree > folder?.freeSpace) throw tooFull(app, folder, bytes, folders);
 }
 
-// The sum in here uses the same round numbers that you read. Or else it says 5 and 20 and 22, and that you're 2 short.
+// It rounds the way you read it: up for what a movie takes, down for what's left. So free up that much, and it fits.
 function tooFull(app, folder, needs, folders) {
-  const kept = `${inGB(keepFree)} GB free${/^c:/i.test(folder.path) ? " for Windows" : ""}`;
+  const kept = folder.freeSpace < enough ? "" : ` and keep ${inGB(keepFree)} GB free`;
   const what = app.type === "radarr" ? "this movie" : "these episodes";
   const short = inGB(needs) + inGB(keepFree) - Math.floor(folder.freeSpace / GB);
-  const help = isFull(app, folder, folders) ? ' On your PC, "Setup" shows you how.' : "";
-  return new Problem(`${howFull(folder)} Couchstack keeps ${kept}, and ${what} can take ${inGB(needs)} GB. Free up ${short} GB first.${help}`, 400);
+  const help = isFull(app, folder, folders) ? " On your PC, open Setup to see how." : "";
+  return new Problem(`${howFull(folder)} Free up ${short} GB to fit ${what}${kept}.${help}`, 400);
 }
 
 const inGB = (bytes) => Math.ceil(bytes / GB);
@@ -58,15 +58,15 @@ async function checkGiants(app, item, minutes, free) {
   const noLimits = await picksGiants(app);
   if (free === undefined && !noLimits) return; // nobody knows how much is free. With limits on, that's fine
 
-  const left = free === undefined ? "" : ` Your drive has ${Math.floor(free / GB)} GB left, and Couchstack keeps ${inGB(keepFree)} GB free, so a file like that won't fit.`;
-  const help = noLimits ? 'On your PC, open "Setup" and press Set limits.' : await fixProfile(app, profile);
-  throw new Problem(`${app.name} may pick giant files for this, up to ${inGB(needs)} GB.${left} ${help} Then try again.`, 400);
+  const left = free === undefined ? "" : ", and that would fill your drive";
+  const help = noLimits ? "On your PC, open Setup and click Set limits." : await fixProfile(app, profile);
+  throw new Problem(`${app.name} may download up to ${inGB(needs)} GB for this${left}. ${help} Then try again.`, 400);
 }
 
 // The limits are on, so it's because of the profile this one has. Is there a better one? Then changing it is the least work.
 async function fixProfile(app, { id, name }) {
   const best = await pickProfile(app);
-  const why = `Its quality profile, ${name}, lets them in. In ${app.name},`;
+  const why = `The quality profile ${name} allows that. In ${app.name},`;
   if (best.id === id) return `${why} open Settings > Profiles and click ${name}. Uncheck everything that doesn't say 1080p, and everything that says Remux. Click Save.`;
   return `${why} open this ${app.type === "radarr" ? "movie" : "show"} and click Edit. At Quality Profile, pick ${best.name}, and click Save.`;
 }

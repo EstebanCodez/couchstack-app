@@ -60,7 +60,7 @@ export function makeUpdate({ newer, installer, isBusy, isQuiet = () => false, up
       await open(false);
     } catch (error) {
       stop(error);
-      problem = "It didn't work";
+      problem = "Update failed";
     }
   }
 

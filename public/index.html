@@ -39,7 +39,7 @@
     <button id="more" class="quiet" hidden></button>
 
     <div id="tip" hidden>
-      <h3>Keep Couchstack on your home screen</h3>
+      <h3>Add Couchstack to your home screen</h3>
       <p id="how"></p>
       <button class="quiet">Got it</button>
     </div>
@@ -47,19 +47,19 @@
     <div id="notes" role="status"></div>
     <h2>Downloads</h2>
     <ul id="asked"></ul>
-    <p id="nothing" hidden>Nothing yet. Find something and press Add.</p>
+    <p id="nothing" hidden>Nothing yet. Find something and add it.</p>
     <p id="rest" hidden></p>
   </main>
 
   <footer>
     <ul id="lights" class="lights"></ul>
-    <p>Movie details and posters come from TMDB, show details from <a href="https://thetvdb.com" target="_blank">TheTVDB</a>.</p>
+    <p>Movie details and posters come from TMDB. Details about shows come from <a href="https://thetvdb.com" target="_blank">TheTVDB</a>.</p>
     <p>This application uses TMDB and the TMDB APIs but is not endorsed, certified, or otherwise approved by TMDB.</p>
   </footer>
 
   <dialog id="picker" aria-labelledby="picker-title">
     <h2 id="picker-title"></h2>
-    <p>Which seasons do you want?</p>
+    <p role="status">Which seasons do you want?</p>
     <form method="dialog">
       <div id="seasons"></div>
       <p class="problem" role="alert" hidden></p>

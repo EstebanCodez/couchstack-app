@@ -33,7 +33,7 @@ test("one app is closed: you still see the rest, and what's missing", async (t) 
   assert.equal(answer.items.length, 1);
   assert.equal(answer.items[0].link, undefined, "we don't know, so don't say that Jellyfin doesn't have it");
   assert.match(answer.notes[0].words, /^Sonarr doesn't answer/);
-  assert.match(answer.notes[1].words, /^Jellyfin says the key is wrong/);
+  assert.match(answer.notes[1].words, /^Jellyfin doesn't accept the saved key/);
 });
 
 test("without Jellyfin, or without Sonarr, the page works too", async (t) => {

@@ -21,7 +21,7 @@ test("remove a movie: the file, the download and its place on the list", async (
   world.stopped = ["pretend2"];
   const { number, answer } = await ask("/api/remove", nosferatu);
   assert.equal(number, 200, answer.error);
-  assert.equal(answer.words, "Nosferatu is gone, and you have 8 GB back.");
+  assert.equal(answer.words, "Nosferatu was deleted. That freed up 8 GB.");
   assert.deepEqual(world.list.map((item) => item.title), ["Metropolis"]);
   assert.deepEqual([world.removed.withFolder, world.removed.excluded, world.refreshed], [true, true, true]);
   assert.deepEqual(world.thrownOut, ["pretend1"], "with its files, or the space doesn't come back");
@@ -31,7 +31,7 @@ test("remove a movie: the file, the download and its place on the list", async (
 test("remove a show: all of its episodes", async (t) => {
   const { ask, world } = await startAll(t);
   put(world, show(world, "Pioneer One"), { wanted: true, seasons: [1], stage: "here" });
-  assert.equal((await ask("/api/remove", pioneer)).answer.words, "Pioneer One is gone, and you have 7.2 GB back.");
+  assert.equal((await ask("/api/remove", pioneer)).answer.words, "Pioneer One was deleted. That freed up 7.2 GB.");
   assert.deepEqual([world.list, torrentsOf(world)], [[], []]);
 });
 
@@ -82,7 +82,7 @@ test("it goes wrong halfway: nothing downloads again, and Remove again finishes 
     if (!step.startsWith("GET")) assert.deepEqual(answer.items.map((one) => one.size), step === "GET /api/v3/movie" ? [] : ["8 GB"], `${step}: it left the page, so there's no button anymore`);
     delete world.trips;
     const again = await ask("/api/remove", nosferatu);
-    assert.equal(again.answer.words, "Nosferatu is gone, and you have 8 GB back.", step);
+    assert.equal(again.answer.words, "Nosferatu was deleted. That freed up 8 GB.", step);
     assert.deepEqual([world.list, torrentsOf(world)], [[], []], step);
   }
 });
@@ -100,9 +100,9 @@ test("one download with two movies in it stays until you remove the last one", a
   here(world, { pack: "THREE" });
   world.isWindows = true;
   put(world, movie(world, "Metropolis"), { wanted: true, stage: "here", pack: "THREE" });
-  assert.match((await ask("/api/remove", nosferatu)).answer.words, /^Nosferatu is gone from your library. Its download contains more than this/);
+  assert.match((await ask("/api/remove", nosferatu)).answer.words, /^Nosferatu was deleted from your library. Its download contains more than this/);
   assert.deepEqual(states(world), { three: "stalledUP" });
-  assert.match((await ask("/api/remove", { kind: "movie", number: 19 })).answer.words, /you have 8 GB back/);
+  assert.match((await ask("/api/remove", { kind: "movie", number: 19 })).answer.words, /freed up 8 GB/);
   assert.deepEqual(states(world), {});
 });
 
@@ -123,7 +123,7 @@ test("qBittorrent needs a moment to let go", async (t) => {
   const { ask, world } = await startAll(t);
   here(world);
   world.letsGoLater = [true];
-  assert.equal((await ask("/api/remove", nosferatu)).answer.words, "Nosferatu is gone, and you have 8 GB back.");
+  assert.equal((await ask("/api/remove", nosferatu)).answer.words, "Nosferatu was deleted. That freed up 8 GB.");
 });
 
 test("a show that's half gone doesn't download again, and it says so", async (t) => {
@@ -153,7 +153,7 @@ test("we don't know where it came from: don't promise the space", async (t) => {
   const { ask, world } = await startAll(t);
   here(world, { byHand: true });
   world.network.torrent_content_remove_option = "MoveToTrash"; // that's only for what qBittorrent deletes
-  assert.match((await ask("/api/remove", nosferatu)).answer.words, /^Nosferatu is gone. Radarr doesn't know which download it came from/);
+  assert.match((await ask("/api/remove", nosferatu)).answer.words, /^Nosferatu was deleted. Radarr doesn't know which download it came from/);
   const other = await startAll(t, { without: "qbittorrent" });
   here(other.world);
   assert.match((await other.ask("/api/remove", nosferatu)).answer.words, /qBittorrent isn't connected/);
@@ -186,7 +186,7 @@ test("two clicks, or something that isn't there", async (t) => {
 test("it isn't here yet: then there's no size to talk about", async (t) => {
   const { ask, world } = await startAll(t);
   put(world, movie(world, "Nosferatu"), { wanted: true });
-  assert.equal((await ask("/api/remove", nosferatu)).answer.words, "Nosferatu is gone.");
+  assert.equal((await ask("/api/remove", nosferatu)).answer.words, "Nosferatu was deleted.");
 });
 
 test("you want a show back that you threw away: Sonarr gets a push once it's in, and only once", async (t) => {

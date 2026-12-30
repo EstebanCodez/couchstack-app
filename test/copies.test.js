@@ -115,7 +115,7 @@ test("nothing found because no site works: say that, and look for real the next 
   const { world, look } = await begin(t);
   world.copies = [];
   world.setup.radarr.complaints = [{ source: "IndexerSearchCheck", type: "error", message: "No indexers available" }];
-  assert.match((await look()).answer.error, /^Radarr can't search, because none of its search sites work/);
+  assert.match((await look()).answer.error, /^None of Radarr's search sites work/);
   delete world.copies;
   assert.equal((await look()).answer.copies.length, 6);
 });

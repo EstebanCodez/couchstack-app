@@ -174,7 +174,7 @@ export function makeCopies(stack) {
     const wanted = await find(stack, kind, number);
     const { app, words, item } = wanted;
     const seasons = kind === "show" ? seasonsOf(item) : [];
-    if (kind === "show" && !seasons.length) throw new Problem("You haven't added a season of this show yet. Find it under Search and press Add.", 400);
+    if (kind === "show" && !seasons.length) throw new Problem("You haven't added a season of this show yet. Find it under Search and click Pick seasons.", 400);
     if (kind === "show" && !seasons.some((one) => one.number === season)) season = (seasons.find((one) => one.missing) ?? seasons[0]).number;
 
     const key = `${kind} ${number} ${season || 0}`;
@@ -208,7 +208,7 @@ export function makeCopies(stack) {
     const mine = await find(stack, kind, number);
     const { app, words, item } = mine;
     const list = lists.get(`${kind} ${number} ${season || 0}`);
-    const tooOld = new Problem("This list is out of date. Press Search again, and pick one from the new list.", 400);
+    const tooOld = new Problem("This list is out of date. Click Search again, and pick one from the new list.", 400);
     if (list?.at !== at || Date.now() - at > 28 * minute) throw tooOld; // Radarr throws its own list away after half an hour
     const release = (await list.found)[id];
     if (!release || !isUsable(release, mine)) throw tooOld;
@@ -245,7 +245,7 @@ export function makeCopies(stack) {
     }
     const app = row.kind === "movie" ? "Radarr" : "Sonarr";
     const isHere = row.state === "ready";
-    if (!isGoing) return { ...row, looked: undefined, words: isHere ? "Ready to watch. The copy you picked is downloading." : "Downloading the copy you picked.", state: isHere ? "ready" : "waiting", second: true };
+    if (!isGoing) return { ...row, looked: undefined, words: isHere ? "Ready. The copy you picked is downloading." : "Downloading the copy you picked.", state: isHere ? "ready" : "waiting", second: true };
     const now = describeDownload({ app, lines: [{ downloadId: mine.id }], downloads, paused });
     return { ...row, looked: undefined, ...(isHere ? secondWords(now) : now), second: true };
   }

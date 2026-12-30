@@ -73,7 +73,7 @@ test("a list that's too old, or that isn't yours, gets you nothing", async (t) =
 test("a copy that doesn't fit on your drive doesn't start", async (t) => {
   const { world, pick, mine } = await begin(t);
   world.freeSpace = 60 * 1024 ** 3;
-  assert.match((await pick("REMUX")).answer.error, /60 GB left\. Couchstack keeps 20 GB free for Windows, and this movie can take 61 GB\. Free up 21 GB first/);
+  assert.match((await pick("REMUX")).answer.error, /has 60 GB left\. Free up 21 GB to fit this movie and keep 20 GB free/);
   assert.equal(mine.other, undefined);
   assert.equal((await pick("GOOD")).answer.words, "Download started.");
 });
@@ -87,7 +87,7 @@ test("you have it already: you can keep watching, and you see how far the other 
   const now = await row();
   assert.equal(now.state, "ready");
   assert.equal(now.percent, 30);
-  assert.match(now.words, /^Ready to watch\. Other copy: Downloading, 30%\./);
+  assert.match(now.words, /^Ready\. Other copy: Downloading, 30%\./);
   assert.match(now.link, /page-of-653/);
 });
 

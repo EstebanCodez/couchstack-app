@@ -35,7 +35,7 @@ async function startEmpty(t, missing) {
       await wait(5);
       now = await look();
     }
-    return now.steps.filter((step) => step.state !== "done").map((step) => `${step.name}: ${step.words}`);
+    return now.steps.filter((step) => step.state !== "done" && !isWaiting(step)).map((step) => `${step.name}: ${step.words}`);
   }
   async function press(more) {
     assert.equal((await begin(more)).number, 200);
@@ -43,6 +43,9 @@ async function startEmpty(t, missing) {
   }
   return { ...all, look, begin, finish, press };
 }
+
+// It couldn't start, because of something above it.
+const isWaiting = ({ state, words }) => state === "waiting" || /^(It isn't on this PC yet|This needs all five apps first)/.test(words);
 
 // Some things may take minutes, and here that's too long. So in these tests a minute is over before you know it.
 function rush(t) {
@@ -233,11 +236,10 @@ test("Radarr keeps stopping: it says so, and goes on with the others", async (t)
 });
 
 test("you click No when Windows asks: it says so. And next time you can still pick another password", async (t) => {
-  const { pc, press, world } = await startEmpty(t);
+  const { pc, look, press, world } = await startEmpty(t);
   t.mock.method(pc, "install", async () => { throw new Problem("You clicked No."); }, { times: 1 });
-  const [first, ...others] = await press();
-  assert.equal(first, "Install the apps: You clicked No.");
-  assert.equal(others[0], "Set up qBittorrent: It isn't on this PC yet.");
+  assert.deepEqual(await press(), ["Install the apps: You clicked No."]);
+  assert.equal((await look()).steps.filter(isWaiting).length, 6); // that's not their fault, so they don't turn red
   assert.deepEqual(await press({ password: "another one" }), []);
   assert.equal(world.setup.qbittorrent.who.password, "another one");
 });
@@ -248,10 +250,9 @@ test("it couldn't get one of the five: it says which one, sets up the others, an
   const { mock } = t.mock.method(pc, "install");
   mock.mockImplementationOnce((types) => install(types.filter((type) => type !== "prowlarr")));
   assert.deepEqual(await press(), [
-    "Install the apps: Couldn't install Prowlarr. A download can stop halfway, so try again first. If that doesn't help, check your internet and the free space on your C: drive, and update App Installer in the Microsoft Store. If you already have one of these in another folder, open it and try again. You can also install them yourself, from their own websites.",
-    "Set up Prowlarr: It isn't on this PC yet.",
-    "Connect the apps: This needs all five apps first. Fix any problem above, then try again.",
+    "Install the apps: Couldn't install Prowlarr. Try again first. If that doesn't help, check your internet and the free space on your C: drive, and update App Installer in the Microsoft Store. You can also install them yourself, from their own websites.",
   ]);
+  assert.deepEqual((await look()).steps.filter(isWaiting).map((step) => step.name), ["Set up Prowlarr", "Connect the apps"]);
   assert.deepEqual((await look()).missing, ["Prowlarr"]);
   assert.deepEqual(await press(), []);
   assert.deepEqual(mock.calls[1].arguments, [["prowlarr"]]);
@@ -276,7 +277,6 @@ test("the apps you had already stay the way you like them", async (t) => {
   assert.deepEqual(await press(), [
     "Set up qBittorrent: You already had this app, with its own password. Connect it under Apps, then come back and try again.",
     "Set up Jellyfin: You already had this app, with its own password. Connect it under Apps, then come back and try again.",
-    "Connect the apps: This needs all five apps first. Fix any problem above, then try again.",
   ]);
   assert.deepEqual(yours(), before);
 
@@ -414,7 +414,7 @@ test("another program is at qBittorrent's door: it says so before it gets anythi
   world.moods.qbittorrent = "rubbish";
   const { number, answer } = await begin();
   assert.equal(number, 400);
-  assert.match(answer.error, /^Another program is in the way of qBittorrent\. It uses number \d+ /);
+  assert.match(answer.error, /^Another program is in the way of qBittorrent\. It uses port \d+\./);
   assert.equal(mock.callCount(), 0);
 
   world.moods.qbittorrent = "closed"; // you closed that program
@@ -587,7 +587,7 @@ test("another program is at the door of your own qBittorrent: it never gets to h
   const { heard, port } = await startOther(t);
   world.addresses.qbittorrent = `http://127.0.0.1:${port}`;
   rush(t);
-  assert.match((await press())[0], new RegExp(`^Set up qBittorrent: Another program uses its number, ${port}, .* connect it under Apps\\.$`));
+  assert.match((await press())[0], new RegExp(`^Set up qBittorrent: Another program uses its port, ${port}\\. .* connect it under Apps\\.$`));
   assert.ok(heard.length > 0);
   assert.ok(!heard.join("\n").includes(you.password), heard.find((one) => one.includes(you.password)));
 });
@@ -609,7 +609,7 @@ test("Kodi and SABnzbd say no to strangers, like qBittorrent: it isn't fooled, a
   t.mock.method(pc, "doorsOf", (type) => (type === "qbittorrent" ? doors : doorsOf(type)));
   const { number, answer } = await begin();
   assert.equal(number, 400);
-  assert.match(answer.error, /^Another program is in the way of qBittorrent\. It uses number \d+ /);
+  assert.match(answer.error, /^Another program is in the way of qBittorrent\. It uses port \d+\./);
 
   doors = [...doorsOf("qbittorrent"), port]; // at its second door, the one for a VPN box
   assert.deepEqual(await press(), []);
@@ -687,7 +687,7 @@ test("you have Emby, at the same door as Jellyfin: it says so before it gets any
   world.addresses.jellyfin = `http://127.0.0.1:${port}`;
   const { number, answer } = await begin();
   assert.equal(number, 400);
-  assert.match(answer.error, new RegExp(`^Another program is in the way of Jellyfin\\. It uses number ${port} on this PC`));
+  assert.match(answer.error, new RegExp(`^Another program is in the way of Jellyfin\\. It uses port ${port}\\.`));
   assert.ok(heard.length > 0);
   assert.ok(!heard.join("\n").includes(you.password));
 });
@@ -696,7 +696,7 @@ test("you load the page again right after you press the button: there are no ste
   const page = new URL("../public/fresh.js", import.meta.url);
   if (!(await readFile(page).catch(() => null))) return; // no page, nothing to check
   const parts = {}; // a page with nothing on it, so only what the script itself puts there
-  const makePart = () => ({ children: [], querySelector: makePart, querySelectorAll: () => [], classList: { toggle() {} }, addEventListener() {}, animate() {}, replaceChildren() {} });
+  const makePart = () => ({ children: [], querySelector: makePart, querySelectorAll: () => [], classList: { toggle() {}, remove() {} }, addEventListener() {}, animate() {}, replaceChildren() {} });
   const document = { querySelector: (id) => (parts[id] ??= makePart()) };
   Object.assign(globalThis, { document, location: { hostname: "localhost" }, addEventListener() {} });
   t.mock.method(globalThis, "setTimeout", () => {}); // so it asks once

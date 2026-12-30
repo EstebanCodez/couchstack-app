@@ -30,7 +30,7 @@ export async function lookOnce({ gluetun, qbittorrent }, engine) {
     // Did you stop one yourself? Then it stays off.
     for (const name of ["gluetun", "qbittorrent"]) {
       if (await engine.isStopped(name)) {
-        return { light: off(`${name} is stopped`, "To use it again, press start next to it in Docker Desktop.") };
+        return { light: off(`${name} is stopped`, "To use it again, click start next to it in Docker Desktop.") };
       }
     }
 

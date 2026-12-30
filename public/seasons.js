@@ -4,10 +4,11 @@ import { refresh } from "./asked.js";
 
 const picker = document.querySelector("#picker");
 const title = picker.querySelector("h2");
+const question = picker.querySelector("p");
 const form = picker.querySelector("form");
 const seasons = picker.querySelector("#seasons");
 const problemLine = picker.querySelector(".problem");
-const addButton = picker.querySelector("button");
+const [addButton, cancel] = picker.querySelectorAll("button");
 const message = document.querySelector("#message"); // the line under the search box
 let show;
 
@@ -20,14 +21,16 @@ export async function pickSeasons(item, button) {
   addButton.disabled = true;
   addButton.textContent = "Add";
   seasons.inert = false;
+  askWhich(true);
   picker.showModal();
   try {
     const list = await ask(`/api/seasons?show=${item.number}`);
     if (show !== mine) return; // you closed this one and opened another
-    seasons.replaceChildren(...list.map(makeLine));
+    const isAll = list.every((season) => season.asked);
+    seasons.replaceChildren(...list.map((season) => makeLine(season, isAll)));
     if (!list.length) return say(problemLine, "No seasons are available yet. Try again later.");
     const first = seasons.querySelector("input:enabled");
-    if (!first) return say(problemLine, "All seasons are already added."); // so there's nothing to add
+    if (!first) return askWhich(false);
     addButton.disabled = false;
     first.focus(); // so you can go on with the keyboard
   } catch (problem) {
@@ -37,14 +40,21 @@ export async function pickSeasons(item, button) {
   }
 }
 
-function makeLine(season) {
+// Did you add them all? Then there's nothing to ask, and nothing to press.
+function askWhich(isOpen) {
+  question.textContent = isOpen ? "Which seasons do you want?" : "All seasons are already added.";
+  addButton.hidden = !isOpen;
+  cancel.textContent = isOpen ? "Cancel" : "Close";
+}
+
+function makeLine(season, isAll) {
   const label = document.createElement("label");
   const tick = document.createElement("input");
   tick.type = "checkbox";
   tick.value = season.number;
   tick.checked = season.asked;
   tick.disabled = season.asked; // it's on your list already
-  label.append(tick, `Season ${season.number}${season.asked ? ", already added" : ""}`);
+  label.append(tick, `Season ${season.number}${season.asked && !isAll ? ", already added" : ""}`); // all of them? Then the line at the top says it
   return label;
 }
 

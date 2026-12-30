@@ -10,9 +10,9 @@ export const sizes = ["radarr", "sonarr"].map((type) => ({
     if (!(await picksGiants(stack[type]))) return null;
     return {
       wrong: `${stack[type].name} may pick giant files.`,
-      why: "Some copies of a movie are 30 GB or more, and nothing tells it to skip those.",
+      why: "Some copies are 30 GB or more, and they can fill your drive.",
       button: "Set limits",
-      says: "1080p gets a limit of 42 MB a minute, about 5 GB for a two-hour movie. Copies of whole discs (Remux) are switched off.",
+      says: "An hour of 1080p video then takes 2.5 GB at most.",
     };
   },
 

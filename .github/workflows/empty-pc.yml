@@ -1,4 +1,4 @@
-# A Windows computer without any of the five apps, and somebody who presses "Set it all up for me".
+# A Windows computer without any of the five apps, and somebody who presses "Set it all up".
 # The steps are in ../empty-pc-test.mjs. New version of one of the five out? Click Run workflow under Actions > Empty PC.
 name: Empty PC
 

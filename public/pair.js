@@ -1,6 +1,8 @@
 // The phone's side of "Add a phone".
 import { ask } from "./ask.js";
 
+const title = document.querySelector("h2");
+const about = document.querySelector("main .soft");
 const button = document.querySelector("#pair");
 const message = document.querySelector("#message");
 
@@ -13,8 +15,7 @@ button.addEventListener("click", async () => {
     await ask("/api/pair", { code });
     wait();
   } catch (problem) {
-    message.textContent = problem.message;
-    button.disabled = false;
+    refuse(problem);
   }
 });
 
@@ -24,13 +25,25 @@ async function wait() {
   try {
     const { allowed } = await ask("/api/pair");
     if (allowed) return location.replace("/");
+    title.textContent = "Waiting for your PC";
+    about.hidden = button.hidden = true; // now it's up to the PC
     const words = "Now click Yes on your PC.";
     if (message.textContent !== words) message.textContent = words; // write it once, so it's read out loud once
     setTimeout(wait, 2000);
   } catch (problem) {
-    message.textContent = problem.message;
-    if (problem.cause === "lost") setTimeout(wait, 2000); // the phone fell asleep, or its Wi-Fi did
+    refuse(problem);
+    if (problem.cause === "lost") setTimeout(wait, 2000);
   }
+}
+
+// Did your PC say no? Then that code is over, and pressing again never helps. But when the phone fell asleep, or its Wi-Fi
+// did, it can still work.
+function refuse(problem) {
+  message.textContent = problem.message;
+  button.disabled = false;
+  if (problem.cause === "lost") return;
+  title.textContent = "This phone isn't paired";
+  about.hidden = button.hidden = true;
 }
 
 // Did this page load again after you tapped? Then go on waiting. A new phone gets a no here, and has to tap.

@@ -149,10 +149,10 @@ test("qBittorrent doesn't answer: is it closed, or is its web page off? Its file
   Object.assign(world.setup.qbittorrent, { keys: 0, isOff: true });
   world.moods.qbittorrent = "closed";
   const off = (await find(ask)).qbittorrent;
-  assert.match(off.words, /its web page is off/);
+  assert.match(off.words, /^Its web page is off/);
   assert.match(off.steps.join(" "), /check the box next to Web User Interface/);
   world.setup.qbittorrent.isOff = false;
-  assert.match((await find(ask)).qbittorrent.words, /^It doesn't answer\. Open it on your PC\..* After that, click Refresh at the bottom\./);
+  assert.match((await find(ask)).qbittorrent.words, /^It doesn't answer\. Open it on your PC and give it a minute\. Then click Refresh\.$/);
 });
 
 test("your qBittorrent lives in a VPN box: the file on your PC is about another one, so you type its key", async (t) => {
@@ -239,7 +239,7 @@ test("closed, taken by something else, or not there at all: each gets its own se
   world.moods.sonarr = "rubbish";
   world.moods.jellyfin = "closed";
   const found = await find(ask);
-  assert.match(found.radarr.words, /^It doesn't answer\. .*give it two minutes\..* After that, click Refresh at the bottom\. If its address changed, click Change/);
+  assert.match(found.radarr.words, /^It doesn't answer\. Give it two minutes\. .* Then click Refresh\.$/);
   assert.match(found.sonarr.words, new RegExp(`^Something answers at ${world.addresses.sonarr}, but it doesn't look like Sonarr`));
   assert.match(found.jellyfin.words, /^Not found on this PC/);
   assert.equal(found.prowlarr.state, "found");
@@ -274,9 +274,9 @@ test("behind the quiet button: another way for whoever has it on another PC, or 
   ]);
 
   // Each way has the words that go with its boxes. And one that works already doesn't sound like a job.
-  assert.match(found.radarr.ways[0].words, /^It works, so you can leave this\. .* After that, its key\.$/);
-  assert.equal(found.sonarr.ways[0].words, "Enter its address. After that, its key.");
-  assert.match(jellyfin.ways[0].words, /^First, its address\. .* Sign in here once with your Jellyfin name and password/);
+  assert.match(found.radarr.ways[0].words, /^If its address changed, enter the new one\. Then get its key like this\.$/);
+  assert.equal(found.sonarr.ways[0].words, "Enter its address. Then get its key like this.");
+  assert.match(jellyfin.ways[0].words, /^Open it in your browser on this PC, .* Sign in here once with your Jellyfin name and password/);
   assert.match(jellyfin.ways[1].words, /^Make a key in Jellyfin yourself, and paste it here\./);
 });
 

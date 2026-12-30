@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Set it all up for me</title>
+  <title>Set it all up</title>
   <link rel="icon" href="icon.svg">
   <script src="theme.js"></script>
   <link rel="stylesheet" href="style.css">
@@ -27,35 +27,35 @@
   </header>
 
   <main>
-    <h2 id="title" tabindex="-1" aria-live="polite">Scanning this PC...</h2>
+    <h2 id="title" class="busy" tabindex="-1" aria-live="polite">Scanning this PC...</h2>
     <p id="message"></p>
 
     <form id="fresh" autocomplete="off" spellcheck="false" hidden>
-      <p>Couchstack works with five free programs. This downloads them from their official sources, sets them up, and connects them to each other.</p>
+      <p>Couchstack works with five free apps. It downloads them from their official sources and sets them up for you.</p>
       <ul>
         <li><a href="https://radarr.video" target="_blank">Radarr</a> finds movies.</li>
         <li><a href="https://sonarr.tv" target="_blank">Sonarr</a> finds shows.</li>
         <li><a href="https://prowlarr.com" target="_blank">Prowlarr</a> searches the sites you add to it.</li>
-        <li><a href="https://www.qbittorrent.org" target="_blank">qBittorrent</a> downloads. That goes through a VPN, which hides your home's internet address.</li>
-        <li><a href="https://jellyfin.org" target="_blank">Jellyfin</a> plays it.</li>
+        <li><a href="https://www.qbittorrent.org" target="_blank">qBittorrent</a> downloads through a VPN, which hides your home's internet address.</li>
+        <li><a href="https://jellyfin.org" target="_blank">Jellyfin</a> plays your movies and shows.</li>
       </ul>
       <fieldset id="login" class="buttons">
-        <legend><h3>Create a name and password. All five apps will use them.</h3></legend>
+        <legend><h3>Create a name and password for the apps</h3></legend>
         <label>Name <input name="name" required pattern="[A-Za-z0-9]{3,20}" title="3 to 20 letters and numbers, without spaces or accents"></label>
         <label>Password <input name="password" required minlength="8" aria-describedby="keep"></label>
-        <p id="keep" class="soft">The password needs 8 letters or more. Write them both down, because nobody can look up the password for you later.</p>
+        <p id="keep" class="soft">The password needs 8 characters or more. Write both down, because nobody can look them up for you later.</p>
       </fieldset>
       <fieldset id="yours">
         <legend><h3>Your VPN</h3></legend>
         <label class="tick"><input type="checkbox" name="proton" checked> Install Proton VPN too (recommended)</label>
-        <p class="soft">You sign in to it yourself. You need a paid plan, because the free one doesn't allow these downloads. If you want to use another VPN, uncheck this.</p>
+        <p class="soft">You need a paid plan, because the free one doesn't allow these downloads. Uncheck this to use another VPN.</p>
       </fieldset>
-      <fieldset id="drives"><legend><h3>Where do your movies and shows go? Pick a drive that's always plugged in.</h3></legend></fieldset>
-      <label class="tick"><input type="checkbox" required> I know that qBittorrent also shares what it downloads with other people, and that what I share is my own responsibility. I accept the programs' own licenses too.</label>
+      <fieldset id="drives"><legend><h3>Pick a drive for your movies and shows. It has to stay plugged in.</h3></legend></fieldset>
+      <label class="tick"><input type="checkbox" required> I know that qBittorrent shares what it downloads with other people, and I'm responsible for what I share. I accept the apps' licenses.</label>
       <div class="buttons">
         <button aria-describedby="asks">Set it all up</button>
-        <p id="asks">Windows asks one time if Windows PowerShell may make changes. That's the part of Windows that installs the apps. Click Yes.</p>
-        <p class="soft">It takes a few minutes, and you can keep using your PC. Leave Couchstack open until it's done. After that, all five start with your PC.</p>
+        <p id="asks">Windows then asks if Windows PowerShell may make changes. Click Yes to install the apps.</p>
+        <p class="soft">It takes a few minutes. After that, all five start with your PC.</p>
       </div>
       <p class="problem" role="alert" hidden></p>
     </form>
@@ -66,12 +66,12 @@
     </div>
     <ul id="steps" class="lights"></ul>
     <ol id="left" hidden>
-      <li data-card="vpn">
-        <div><h3>Connect your VPN</h3><p>A new qBittorrent doesn't download anything until you do.</p></div>
+      <li data-card="vpn" data-done="VPN connected">
+        <div><h3>Connect your VPN</h3><p>Turn it on, then pick it on the VPN page.</p></div>
         <a class="button" href="vpn.html">Open VPN</a>
       </li>
-      <li data-card="sites">
-        <div><h3>Add the sites you want to search</h3><p>In Prowlarr, go to Indexers and click Add Indexer. Without one, nothing can be found.</p></div>
+      <li data-card="sites" data-done="Search sites added">
+        <div><h3>Add the sites you want to search</h3><p>In Prowlarr, <span id="signin">sign in with the name and password you created. Then </span>go to Indexers and click Add Indexer. Without one, nothing can be found.</p></div>
         <a class="button quiet" href="http://localhost:9696" target="_blank">Open Prowlarr</a>
       </li>
       <li id="check" class="later">
@@ -85,16 +85,18 @@
     </ol>
     <details id="old" hidden>
       <summary>An app doesn't accept your name and password</summary>
-      <p>If you had that app before today, it still uses the old name and password. If you don't remember them, uninstall the app and open this page again. If Jellyfin asks to keep its data folder, click No, or the old password stays. Jellyfin then forgets what you watched, but your movies stay.</p>
+      <p>If you had that app already, it still uses its old name and password. If you don't remember them, uninstall the app and open this page again. If Jellyfin asks to keep its data folder, click No, or the old password stays. Jellyfin then forgets what you watched, but your movies stay.</p>
     </details>
-    <p><button id="retry" hidden>Try again</button></p>
-    <p id="go" hidden><button id="start" class="quiet">Skip this for now</button></p>
-    <div id="mine" class="buttons" hidden>
-      <p class="soft">Do you use these apps already?</p>
-      <a class="button quiet" href="setup.html">Connect them yourself</a>
-      <a class="button quiet" href="checkup.html" hidden>Open Setup</a>
+    <div class="buttons">
+      <button id="retry" hidden>Try again</button>
+      <div id="mine" class="buttons" hidden>
+        <p class="soft">Do you use these apps already?</p>
+        <a class="button quiet" href="setup.html">Connect them yourself</a>
+        <a class="button quiet" href="checkup.html" hidden>Open Setup</a>
+      </div>
     </div>
-    <p id="ready" hidden><button id="halfway" class="quiet">It stopped halfway</button></p>
+    <p id="go" hidden><button id="start" class="quiet">Skip this for now</button></p>
+    <p id="ready" class="later" hidden><button id="halfway" class="quiet">Finish setup</button></p>
   </main>
 </body>
 </html>

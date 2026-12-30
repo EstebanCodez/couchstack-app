@@ -28,7 +28,7 @@
 
   <main>
     <h2>Phones</h2>
-    <p class="soft">Use your phone as a remote. It can search, add titles and show what's ready while this PC is awake and Couchstack is open. It can't change your settings or delete anything.</p>
+    <p class="soft">Use your phone as a remote to add movies and shows, and see what's ready. This PC has to be awake, with Couchstack open.</p>
     <ul id="phones"></ul>
     <div class="buttons">
       <button id="add">Add a phone</button>
@@ -40,8 +40,8 @@
       <h2 tabindex="-1">Point your phone's camera at this</h2>
       <div class="codes"></div>
       <ol>
-        <li>The first time, Windows asks if Couchstack may use your network. Click Show more, make sure only Private networks is checked, and click Allow. If you click Cancel, your phone can't connect.</li>
-        <li>Connect your phone to the same Wi-Fi as this PC. Point its camera at the code, and tap the link that appears.</li>
+        <li>If Windows asks about your network, click Show more. Make sure only Private networks is checked, and click Allow.</li>
+        <li>Connect your phone to the same Wi-Fi as this PC. Scan the code, and tap the link that appears.</li>
         <li>On your phone, tap Pair this phone. Then click Yes here.</li>
       </ol>
       <p class="soft">The code works once, for two minutes.</p>
@@ -50,43 +50,42 @@
     <section id="reopen" hidden>
       <h2 tabindex="-1">Scan this with your paired phone</h2>
       <div class="codes"></div>
-      <p class="soft">Couchstack opens right away. If there's more than one code, pick the network you paired with. If your phone says it isn't paired, this PC probably has a new address. Then click Add a phone.</p>
-      <p class="soft">To find it faster next time, add it to your home screen. The steps are below.</p>
+      <p class="soft">If there's more than one code, pick the network you paired with. If your phone says it isn't paired, click Add a phone.</p>
     </section>
 
     <details>
       <summary>If nothing opens on your phone</summary>
       <ol>
         <li>Make sure your phone is on the same Wi-Fi as this PC, not on mobile data.</li>
-        <li>If you use a VPN on this PC or your phone, it may block your home network. In its settings, turn on "Allow LAN connections" or "Local network sharing". LAN means your home network.</li>
-        <li>Android 17 and newer can block Chrome from your home network. On the phone, open Settings > Apps > Chrome > Permissions > Nearby devices, and tap Allow. Close Chrome all the way, and scan again.</li>
+        <li>A VPN on this PC or your phone can block your home network. In its settings, turn on "Allow LAN connections" or "Local network sharing".</li>
+        <li>On Android 17 or newer, open Settings > Apps > Chrome > Permissions > Nearby devices on your phone, and tap Allow. Then close Chrome all the way and scan again.</li>
         <li>On this PC, open Settings > Network &amp; internet > Properties, and pick Private network.</li>
       </ol>
       <p>If you clicked Cancel when Windows asked, do this to make it ask again:</p>
       <ol>
         <li>Open Windows Security, then Firewall &amp; network protection.</li>
         <li>Click Allow an app through firewall, then Change settings.</li>
-        <li>Click couchstack.exe, then Remove, Yes and OK. This only removes it from the list. The app stays on your PC.</li>
+        <li>Click couchstack.exe, then Remove, Yes and OK. The app stays on your PC.</li>
         <li>Right-click the Couchstack icon next to the clock, and click Quit. If you don't see it, click the small arrow there first.</li>
-        <li>Open Couchstack again, and click Phones, then Add a phone. When Windows asks, click Show more, make sure that only Private networks is checked, and click Allow.</li>
+        <li>Open Couchstack again, and click Phones, then Add a phone. When Windows asks, click Show more. Make sure only Private networks is checked, and click Allow.</li>
       </ol>
     </details>
 
     <details>
       <summary>Add it to your home screen</summary>
-      <p>Pair the phone first. On iPhone, an icon made before pairing won't work.</p>
-      <p><strong>iPhone:</strong> in Safari, tap Share, then Add to Home Screen.</p>
+      <p>Click Add a phone first.</p>
+      <p><strong>iPhone:</strong> in Safari, tap Share, then Add to Home Screen. If you don't see Share, tap the Page Menu button first.</p>
       <p><strong>Android:</strong> in Chrome, tap the three dots, then Install and create shortcut.</p>
-      <p>If the icon stops working, your router probably gave this PC a new address. Add the phone again and make a new icon. A Tailscale address (see below) never changes.</p>
+      <p>If the icon stops working, add the phone again and make a new icon.</p>
     </details>
 
     <details>
       <summary>Use it away from home</summary>
-      <p>Tailscale is a free private tunnel between your own devices. Never open a port on your router for this.</p>
+      <p>Tailscale is a free app that privately connects your phone to this PC, wherever you are. Never open a port on your router for this.</p>
       <ol>
         <li>Install Tailscale on this PC and on your phone. Sign in to the same account on both.</li>
-        <li>Open PowerShell and type <code>tailscale serve --bg 3001</code> in it. The first time, it may give you a link to switch on HTTPS. Open that one first.</li>
-        <li>It shows an address that ends in .ts.net. Enter it here, then add your phone again. Your phone is then on the list twice. If you lose your phone, remove both.</li>
+        <li>Open PowerShell, type <code>tailscale serve --bg 3001</code> and press Enter. If it shows a link first, open that and switch on HTTPS.</li>
+        <li>It shows an address that ends in .ts.net. Enter it below and click Save. Then add your phone again.</li>
       </ol>
       <form id="away" class="buttons">
         <input name="address" placeholder="mediabox.your-tailnet.ts.net" aria-label="Your Tailscale address" autocomplete="off" spellcheck="false">
@@ -98,7 +97,7 @@
 
   <dialog id="allow" aria-labelledby="allow-title">
     <h2 id="allow-title">Allow this phone?</h2>
-    <p>If it's your phone, it says "Now click Yes on your PC". If it says something else, click No.</p>
+    <p>Click Yes only if your phone says "Now click Yes on your PC".</p>
     <form method="dialog">
       <label>Name <input name="name" placeholder="Living room phone" maxlength="40" autocomplete="off"></label>
       <div class="buttons">

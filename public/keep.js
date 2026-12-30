@@ -9,8 +9,8 @@ const remember = () => (document.cookie = "keep=no; Max-Age=31536000; Path=/; Sa
 if (seen) remember(); // Safari forgets it after a week. So every visit starts that week again
 
 tip.querySelector("#how").textContent = isApple
-  ? "In Safari, tap Share (it can be inside the Page Menu button), then Add to Home Screen. After that, you can close this tab."
-  : "In Chrome, tap the three dots, then Install and create shortcut. After that, you can close this tab.";
+  ? "In Safari, tap Share, then Add to Home Screen. If you don't see Share, tap the Page Menu button first."
+  : "In Chrome, tap the three dots, then Install and create shortcut.";
 
 tip.querySelector("button").addEventListener("click", () => {
   remember();

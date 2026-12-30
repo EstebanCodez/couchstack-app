@@ -34,10 +34,10 @@ export async function readLibrary(stack, host) {
   if (pages.value) {
     for (const item of items) item.link = pages.value.get(`${item.kind} ${item.number}`) ?? pages.value.get(`${item.kind} ${item.folder}`) ?? null;
   }
-  const without = { movies: "your movies aren't listed here", shows: "your shows aren't listed here", pages: "there's no button to watch" };
+  const without = { movies: "Can't load your movies", shows: "Can't load your shows", pages: "Can't check Jellyfin" };
   const notes = Object.entries({ movies, shows, pages })
     .filter(([, answer]) => answer.reason)
-    .map(([what, answer]) => ({ title: `Right now, ${without[what]}`, words: answer.reason.message }));
+    .map(([what, answer]) => ({ title: without[what], words: answer.reason.message }));
   return { items, notes, knowsApps: Boolean(radarr || sonarr), size: inBytes(items.reduce((sum, item) => sum + item.bytes, 0)) };
 }
 
@@ -91,13 +91,13 @@ export async function remove(stack, kind, number) {
     // The last word means: do you have a list from the internet in there that adds movies by itself? Then it can't bring this one back.
     await ask(app, `/api/v3/${words.list}/${item.id}?deleteFiles=${isItsOwn}&${words.exclude}=true`, { method: "DELETE" });
   } catch (problem) {
-    throw new Problem(`Only part of it got deleted. Wait a minute, and press Delete again. What went wrong: ${problem.message}`);
+    throw new Problem(`Only part of it was deleted. Wait a minute, then click Delete again. ${problem.message}`);
   }
   unfinished.delete(key);
   if (isItsOwn) clearFolder(app, item.path).catch(() => {}); // nobody has to wait for that
   if (kind === "show") for (const id of ids) if (!staying.some((one) => one.hash === id)) thrownOut.add(id);
   if (jellyfin) await lookNow(jellyfin).catch(() => {}); // or it stays on your TV for a while. It finds out by itself later
-  return { words: `${item.title} is gone${howItWent()}` };
+  return { words: `${item.title} was deleted${howItWent()}` };
 
   function howItWent() {
     const size = inBytes(bytes);
@@ -106,7 +106,7 @@ export async function remove(stack, kind, number) {
     if (bins.qbittorrent && going.length) return `. Its download is in your PC's Recycle Bin now, so you get the ${size} back when you empty that.`;
     if (!qbittorrent) return ". qBittorrent isn't connected. If the download is still in qBittorrent, delete it there too, or you won't get the space back.";
     if (!ids.size) return `. ${app.name} doesn't know which download it came from. If it's still in qBittorrent, delete it there too, or you won't get the space back.`;
-    return bytes ? `, and you have ${size} back.` : "."; // nothing of it was here yet
+    return bytes ? `. That freed up ${size}.` : "."; // nothing of it was here yet
   }
 }
 
@@ -161,7 +161,7 @@ async function find(stack, kind, number) {
   if (!app) throw new Problem("That app isn't connected yet. Connect it under Apps first.", 400);
   const all = await ask(app, `/api/v3/${words.list}`);
   const item = all.find((one) => one[words.number] === number);
-  if (!item) throw new Problem(`It isn't in ${app.name} anymore. Reload this page.`, 400);
+  if (!item) throw new Problem(`It isn't in ${app.name} anymore. Close this and open Library again.`, 400);
   return { app, words, item };
 }
 

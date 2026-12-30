@@ -8,12 +8,11 @@ const missing = document.querySelector("#missing");
 const again = document.querySelector("#again");
 const next = document.querySelector("#next");
 const onward = document.querySelector("#onward");
+const back = document.querySelector("#back");
 const isFirst = document.querySelector("nav").matches(".first"); // your first time? Then there's no menu yet, see server/first.js
 
 async function look(event) {
-  const button = event?.target ?? again;
-  const place = [...list.children].indexOf(button.closest("li")); // which row it's in
-  button.textContent = "Refreshing..."; // the message is all the way at the top, so you can miss that one
+  again.textContent = "Refreshing...";
   again.disabled = true;
   list.inert = true; // most rows get made again, so don't type in them now
   loading(message, "Scanning this PC...");
@@ -26,17 +25,15 @@ async function look(event) {
   } catch (problem) {
     message.textContent = problem.message;
   }
-  button.textContent = "Refresh";
+  again.textContent = "Refresh";
   again.hidden = false;
   again.disabled = false;
   list.inert = false;
-  if (event && document.activeElement === document.body) (button === again ? again : nextOne(list.children[place])).focus(); // it was off, or it's gone
+  if (event && document.activeElement === document.body) again.focus(); // it was off, so it lost your keyboard
 }
 
-// Where your keyboard goes on: the first box or button that waits for you, in this row or else in the whole list.
-// None? Then the ones at the bottom.
-const waiting = "input:enabled, .look:not([hidden])";
-const nextOne = (row) => row?.querySelector(waiting) ?? list.querySelector(waiting) ?? [next, onward, again].find((one) => !one.hidden);
+// Where your keyboard goes on: the first box that waits for you. None? Then a button.
+const nextOne = () => list.querySelector("input:enabled") ?? [next, onward, again].find((one) => !one.hidden);
 
 // Did you type something in this row, and does its app still wait for that? Then the row stays.
 const isFilledIn = (row, app) =>
@@ -46,12 +43,12 @@ function makeRow(app) {
   const row = copy("app");
   const form = row.querySelector("form");
   row.className = app.state;
+  if (app.isHere) row.dataset.here = "yes"; // it's on this PC, or on another one of yours. So there's nothing to install
   row.querySelector("h3").textContent = app.name;
   const open = row.querySelector(".open"); // every app has a page of its own, and this opens it in your browser
   open.href = app.address;
   open.textContent = `Open ${app.name}`;
   open.hidden = app.state !== "found";
-  row.querySelector(".look").addEventListener("click", look);
   // Not found? Then its address was only a guess. So that's the example now, for one on another PC.
   if (app.state === "missing") form.address.placeholder = `like ${app.address.replace("127.0.0.1", "192.168.1.20")}`;
   else form.address.defaultValue = app.address;
@@ -92,7 +89,6 @@ function show(row, app, { words, steps, boxes }) {
   }
   row.querySelector("form").hidden = !boxes.length;
   say(row.querySelector(".problem"), ""); // that was about the other boxes
-  row.querySelector(".look").hidden = !steps.length || boxes.length > 0; // steps, and nothing to fill in
 }
 
 // Does it say "Open Radarr in your browser", and does Radarr answer? Then that's a link.
@@ -129,26 +125,29 @@ async function connect(app, form, row) {
 
 // Is one of them still trying? Then you can't look again. What that finds would be older than the answer you're waiting for.
 function pauseLooking() {
-  const isTrying = list.querySelector("form button:disabled") !== null;
-  for (const button of document.querySelectorAll(".look")) button.disabled = isTrying;
+  again.disabled = list.querySelector("form button:disabled") !== null;
 }
 
 // One app is enough to go on.
 function count() {
   const ready = list.querySelectorAll(".found").length;
-  next.hidden = ready === 0 || !(sessionStorage.halfway || sessionStorage.left); // did "Set it all up for me" stop halfway, or is something left for you? Then this brings you back to it
+  // Did "Set it all up" stop halfway, or is something left for you? Then this brings you back to it.
+  next.hidden = !ready || !(sessionStorage.halfway || (sessionStorage.left && !isFirst));
   onward.hidden = !isFirst || !ready;
   onward.textContent = ready === 5 ? "Continue" : `Continue with ${ready} of 5`;
   onward.classList.toggle("quiet", !next.hidden);
   next.textContent = sessionStorage.halfway ? "Finish setup" : "See what's left";
   document.querySelector("#open").hidden = !list.querySelector(".missing");
-  missing.hidden = isFirst || !next.hidden || !list.querySelector(".missing, .closed, .new"); // one you uninstalled counts as closed
+  // One you uninstalled counts as closed. The first time you came here to connect them yourself, so then it's only for who has none.
+  missing.hidden = (isFirst && ready > 0) || !next.hidden || !list.querySelector(".missing, .new, .closed:not([data-here])");
   missing.querySelector("a").classList.toggle("quiet", ready > 0); // with one app you can go on, so it doesn't have to shout
-  if (ready === 5) message.textContent = ""; // the green lights say it
-  else if (ready && sessionStorage.halfway) message.textContent = "Setup isn't finished yet. If the last page asked you to connect an app here, do that first. Then click Finish setup at the bottom.";
-  else if (ready) message.textContent = `${ready} of 5 are ready. You can skip any you don't use.`;
-  else if (list.querySelectorAll(".missing").length === 5) message.textContent = "None of the five apps are on this PC yet.";
-  else message.textContent = "None of them are ready yet. Each one shows what it needs.";
+  back.hidden = !isFirst || !next.hidden || !missing.hidden || ready === 5; // they all go to the same page
+  // One bright button is enough. Can you go on? Then that's the one, and not the ones in the list.
+  for (const button of list.querySelectorAll("form button")) button.classList.toggle("quiet", !next.hidden || !onward.hidden || (!missing.hidden && !ready));
+  if (ready === 5 || list.querySelectorAll(".missing").length === 5) message.textContent = ""; // the list says it
+  else if (ready && sessionStorage.halfway) message.textContent = "Setup isn't finished yet. Connect the apps that ask for it, then click Finish setup.";
+  else if (ready) message.textContent = `${ready} of 5 are connected.${isFirst ? " You can skip any you don't use." : ""}`;
+  else message.textContent = "None of these are connected yet.";
 }
 
 onward.addEventListener("click", async () => {

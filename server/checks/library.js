@@ -41,16 +41,22 @@ export const library = {
         steps: [
           "Every library needs a folder of its own, next to the others. Like C:\\data\\media\\movies for movies, and C:\\data\\media\\tv for shows.",
           `In Jellyfin, open Dashboard > Libraries and find the library that has ${outer}. If its own movies or shows are together in one folder in there, click the three dots on it and pick Manage library. Add that one folder, and take ${outer} off.`,
-          `If there's no folder like that, ${inner} has to move out of ${outer}. If Radarr or Sonarr uses it, don't drag it in File Explorer, because that app won't find it anymore. Make a new folder outside ${outer}, and add it in that app under Settings > Media Management.`,
-          `Let that app do the moving, one at a time: Edit, the last button behind the Path box, pick the new Root Folder, Update Path, Save, Yes, Move the Files. When ${inner} is empty, take it off the list in that app. In Jellyfin, find the library that has ${inner}. Add the new folder there, and take ${inner} off.`,
         ],
+        more: {
+          title: "If they aren't together in one folder",
+          steps: [
+            `Then ${inner} has to move out of ${outer}. If Radarr or Sonarr uses it, don't drag it in File Explorer, because that app won't find it anymore. Make a new folder outside ${outer}, and add it in that app under Settings > Media Management.`,
+            `Let that app do the moving, one at a time: Edit, the last button next to the Path box, pick the new Root Folder, Update Path, Save, Yes, Move the Files. When ${inner} is empty, take it off the list in that app.`,
+            `In Jellyfin, find the library that has ${inner}. Add the new folder there, and take ${inner} off.`,
+          ],
+        },
       };
     }
     return {
       wrong: `Jellyfin skips ${skipped.join(" and ")}.`,
-      why: "That folder was empty when Jellyfin first looked, and it didn't come back. So what lands there never shows up.",
+      why: "It was empty when Jellyfin looked, so new things in it don't show up.",
       button: "Scan again",
-      says: "Jellyfin goes through all its folders again. An empty one still gets skipped, so wait until there's something in it.",
+      says: "This only works once there's something in that folder.",
     };
   },
 

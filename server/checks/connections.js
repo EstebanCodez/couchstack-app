@@ -19,7 +19,7 @@ function twoOfThem(from, to, other) {
     why: `The VPN light only looks at the one at ${host}. Downloads in the other one can go around your VPN without a warning.`,
     open: from,
     steps: [
-      `If ${host} is the right one, open ${from.name}, Settings > Download Clients and click on "${other.name}". Uncheck Enable, and save. Then press Check again.`,
+      `If ${host} is the right one, open Settings > Download Clients in ${from.name} and click ${other.name}. Uncheck Enable, and save. Then click Check again.`,
       `If ${other.address} is the right one, enter that address and its key under Apps.`,
     ],
   };
@@ -44,7 +44,6 @@ export const connections = links.map((link) => {
         wrong,
         why: `${why} ${said}`,
         button: "Connect them",
-        says: `This gives ${from.name} the address and the key of ${to.name}.`,
       };
     },
 

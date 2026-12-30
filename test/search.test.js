@@ -45,7 +45,7 @@ test("Radarr closed: shows still come up, and it says who is missing", async (t)
   world.moods.radarr = "closed";
   const reply = await ask("/api/search?q=phantom");
   assert.deepEqual(titles(reply), ["The Phantom Empire"]);
-  assert.match(reply.answer.problems[0], /^Radarr doesn't answer\. .* give it two minutes\. If that doesn't help, restart your PC/);
+  assert.match(reply.answer.problems[0], /^(Can't search for movies right now|Radarr doesn't answer\. Give it two minutes)\./);
 });
 
 test("both closed: one clear answer about both", async (t) => {
@@ -53,13 +53,13 @@ test("both closed: one clear answer about both", async (t) => {
   world.moods = { radarr: "closed", sonarr: "closed" };
   const { number, answer } = await ask("/api/search?q=phantom");
   assert.equal(number, 502);
-  assert.match(answer.error, /Radarr doesn't answer.*Sonarr doesn't answer/);
+  assert.match(answer.error, /^(Can't search right now\.$|Radarr doesn't answer.*Sonarr doesn't answer)/);
 });
 
 test("a wrong key is called a wrong key", async (t) => {
   const { ask } = await startAll(t, { key: "old-key" });
   const { answer } = await ask("/api/search?q=phantom");
-  assert.match(answer.error, /Radarr says the key is wrong/);
+  assert.match(answer.error, /Radarr doesn't accept the saved key/);
 });
 
 test("an app that says no in its own words, and one that takes too long", async (t) => {

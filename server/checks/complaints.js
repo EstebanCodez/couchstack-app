@@ -29,17 +29,17 @@ const known = {
     "APP may be too late to pick them up.",
     "In qBittorrent, open Tools > Options > BitTorrent, and set Seeding Limits to Stop torrent.",
   ],
-  DownloadClientCheck: ["APP can't download anything.", "It has no program for that, or that one is closed.", "Look in APP, under Settings > Download Clients."],
+  DownloadClientCheck: ["APP can't download anything.", "Its download program is closed, or it doesn't have one.", "Look in APP, under Settings > Download Clients."],
   IndexerSearchCheck: ["APP has no sites to search.", "Without one, nothing you add can be found.", "Add one in Prowlarr, or in APP under Settings > Indexers. Which ones is up to you."],
   IndexerNoDefinitionCheck: [
-    "APP dropped a site that you use.",
-    "APP says: SAYS The site can be gone, or not safe anymore. You may still get files from it, so delete it.",
+    "APP dropped one of your search sites.",
+    "The site may be gone or unsafe, so delete it. APP says: SAYS",
     "In APP, open Indexers and click that site. Then click Delete.",
-    "If Radarr and Sonarr still have it, under Settings > Indexers, delete it there too.",
+    "In Radarr and Sonarr, open Settings > Indexers. If the site is still there, delete it too.",
   ],
-  allDown: ["None of your search sites answer APP.", "It can't find anything right now. If your internet works, the problem is probably on their side. It keeps trying by itself, so check again tomorrow."],
-  IndexerStatusCheck: ["Some search sites don't answer APP.", "It keeps trying by itself. Check again tomorrow."],
-  IndexerLongTermStatusCheck: ["Some search sites haven't answered APP for hours.", "The sites may be having problems. That often passes.", "Look at them in Prowlarr, under Indexers."],
+  allDown: ["None of your search sites answer APP.", "It can't find anything right now. If your internet works, the sites are probably down. Check again tomorrow."],
+  IndexerStatusCheck: ["Some search sites don't answer APP.", "The others still work. Check again tomorrow."],
+  IndexerLongTermStatusCheck: ["Some search sites haven't answered APP for hours.", "The others still work, and this often passes.", "Look at them in Prowlarr, under Indexers."],
 };
 // Some of your sites are down? Then it's a warning, and the others still work. When it's all of them, it's an error.
 const isDown = ({ source }) => ["IndexerStatusCheck", "IndexerLongTermStatusCheck"].includes(source);
@@ -71,7 +71,7 @@ export async function freshList(app) {
 export const complaints = ["radarr", "sonarr", "prowlarr"].map((type) => ({
   id: `complaints-${type}`,
   needs: [type],
-  name: (stack) => `${stack[type].name}'s own list`,
+  name: (stack) => `${stack[type].name}'s own checks`,
 
   async look(stack) {
     const app = stack[type];
@@ -81,8 +81,8 @@ export const complaints = ["radarr", "sonarr", "prowlarr"].map((type) => ({
     const urgent = list.filter((one) => !canWait(one));
     const pile = urgent.length ? urgent : list; // what can wait never hides what can't
     const one = pile.find(wordsFor) ?? pile[0];
-    const words = wordsFor(one) ?? ["APP reports a problem.", `It says: ${withoutKeys(one.message)}`];
-    const [wrong, why, ...steps] = [...words, "You can read more in APP, under System > Status."].map((text) => text.replaceAll("APP", app.name).replace("SAYS", () => withoutKeys(one.message)));
-    return { later: canWait(one), wrong, why, open: app, steps };
+    const words = wordsFor(one) ?? ["APP reports a problem.", "It says: SAYS", "In APP, open System > Status to read more."];
+    const [wrong, why, ...steps] = words.map((text) => text.replaceAll("APP", app.name).replace("SAYS", () => withoutKeys(one.message)));
+    return { later: canWait(one), wrong, why, open: steps.length ? app : undefined, steps }; // nothing to do in there? Then no button
   },
 }));

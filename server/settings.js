@@ -103,7 +103,7 @@ export async function writeWhole(folder, name, contents) {
     await swap(`${file}.new`, file);
   } catch (error) {
     if (error.code !== "ENOSPC") throw error; // that's Node's name for a full drive
-    throw new Problem("Couldn't save this, because the drive with Windows on it is full. In Windows, open Settings > System > Storage, and click Temporary files. Make sure Downloads is unchecked, because that's the folder with your own files. If you still want something from the Recycle Bin, uncheck that too. Click Remove files, then try again.");
+    throw new Problem("Couldn't save this, because your Windows drive is full. In Windows, open Settings > System > Storage and click Temporary files. Make sure Downloads is unchecked, or you lose the files in it. Uncheck Recycle Bin too if you still want something from it. Click Remove files, then try again.");
   }
 }
 

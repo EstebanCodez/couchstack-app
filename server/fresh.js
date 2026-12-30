@@ -63,7 +63,7 @@ export function makeFresh({ stack, save, pc, first }) {
       const missing = await findMissing();
       const doorOf = ({ type }) => pc.doorsOf(type)[0]; // the one it gets. qBittorrent's second door is only for a VPN box
       const taken = missing.find((app) => app.state === "strange" && app.address.endsWith(`:${doorOf(app)}`));
-      if (taken) throw new Problem(`Another program is in the way of ${taken.name}. It uses number ${doorOf(taken)} on this PC, and only one program can have that. Close programs you don't need, also next to the clock, and try again. If that doesn't help, restart your PC first.`, 400);
+      if (taken) throw new Problem(`Another program is in the way of ${taken.name}. It uses port ${doorOf(taken)}. Close programs you don't need, also the ones next to the clock, and try again. If that doesn't help, restart your PC.`, 400);
       const places = placesOn(drive);
       await pc.makeFolders(places).catch((error) => {
         console.error(error);
@@ -87,7 +87,8 @@ export function makeFresh({ stack, save, pc, first }) {
         await step.work(job, (words) => (line.words = words));
         list[i] = { name: step.name, state: "done" };
       } catch (error) {
-        Object.assign(line, { state: "problem", words: wordsFor(error) });
+        // Did it need something that went wrong above it? Then this one isn't wrong itself. It waits for the next time.
+        Object.assign(line, error.what === "later" ? { state: "waiting", words: "" } : { state: "problem", words: wordsFor(error) });
       }
     }
     if (list.every((step) => step.state === "done")) {
@@ -124,7 +125,7 @@ async function getPrograms({ stack, pc, missing, ours, noLogin, proton }, say) {
     noLogin.add(type);
   }
   const left = missing.filter((app) => !isHere(app)).map((app) => app.name);
-  if (left.length) throw new Problem(`Couldn't install ${inWords(left)}. A download can stop halfway, so try again first. If that doesn't help, check your internet and the free space on your C: drive, and update App Installer in the Microsoft Store. If you already have one of these in another folder, open it and try again. You can also install them yourself, from their own websites.`);
+  if (left.length) throw new Problem(`Couldn't install ${inWords(left)}. Try again first. If that doesn't help, check your internet and the free space on your C: drive, and update App Installer in the Microsoft Store. You can also install them yourself, from their own websites.`);
 }
 
 const inWords = (names) => new Intl.ListFormat("en").format(names); // Radarr, Sonarr, and Jellyfin
@@ -140,19 +141,19 @@ async function findOne({ stack, save, pc, noLogin }, type) {
 // Starts a program if it isn't running, and waits until it answers. Is another program at its door? Then we don't go in,
 // because that one would get your password.
 async function wake(job, type, prepare = async () => {}) {
-  const { pc } = job;
+  const { pc, missing } = job;
   let app;
   const isUp = async () => {
     app = await findOne(job, type);
     return ["found", "key", "new"].includes(app.state);
   };
   if (await isUp()) return app;
-  if (!pc.has(type)) throw new Problem("It isn't on this PC yet.");
+  if (!pc.has(type)) throw new Problem("It isn't on this PC yet.", 502, missing.some((one) => one.type === type) ? "later" : "no"); // we tried to get it, and the first step says why that didn't work
   await prepare();
   await pc.open(type);
   if (await until(isUp, 90)) return app;
   if (app.state === "slow") throw new Problem("It's still starting. Give it a minute, then try again.");
-  if (app.state === "strange") throw new Problem(`Another program uses its number, ${new URL(app.address).port}, and only one can have that. Close programs you don't need, also next to the clock, and try again. If you gave ${app.name} another number yourself, connect it under Apps.`);
+  if (app.state === "strange") throw new Problem(`Another program uses its port, ${new URL(app.address).port}. Close programs you don't need, also the ones next to the clock, and try again. If you changed ${app.name}'s port yourself, connect it under Apps.`);
   throw new Problem(noAnswer[type] ?? "It doesn't answer. Open it yourself, or restart your PC. Then try again.");
 }
 
@@ -295,7 +296,7 @@ async function pressTheButtons({ stack, ours }) {
     return stack.list.length < 5 || !left.length;
   };
   await until(goRound, 60);
-  if (stack.list.length < 5) throw new Problem("This needs all five apps first. Fix any problem above, then try again.");
+  if (stack.list.length < 5) throw new Problem("This needs all five apps first.", 502, "later");
   // Is an app too old, for example? Then that's in why, with what you can do about it. The first one will do.
   if (left.length) throw new Problem(`Not finished yet: ${inWords(left.map((one) => one.name))}. ${left[0].why} Open Setup for more.`);
 }

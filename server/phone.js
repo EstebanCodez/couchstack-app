@@ -42,7 +42,7 @@ export function makePhoneDoor({ jobs, phones, save, homes = homeAddresses, port 
     if (why) return why;
     const free = path === "/" || path === "/api/pair" || files.includes(path.slice(1));
     if (!free && !isOnList(req)) {
-      throw new Problem("This phone isn't paired anymore. On your PC, click Phones and add it again.", 401);
+      throw new Problem("This phone isn't paired anymore. On your PC, click Phones, then Add a phone.", 401);
     }
     return null;
   }
@@ -57,7 +57,7 @@ export function makePhoneDoor({ jobs, phones, save, homes = homeAddresses, port 
 
   // 1. On the PC, you click "Add a phone".
   async function offer() {
-    if (!homes().length && !phones.away) throw new Problem("This PC isn't on a network, so a phone can't find it.");
+    if (!homes().length && !phones.away) throw new Problem("This PC isn't connected to a network. Connect it, then try again.");
     await open();
     ticket = randomBytes(16).toString("base64url");
     waiting = null;
@@ -78,7 +78,7 @@ export function makePhoneDoor({ jobs, phones, save, homes = homeAddresses, port 
   // 2. On the phone, you tap "Pair this phone". It hands in the code and gets a pass of its own.
   function pair({ res, body }) {
     if (!ticket || body.code !== ticket) {
-      throw new Problem("This code doesn't work anymore. Make a new one on your PC.", 403);
+      throw new Problem("This code doesn't work anymore. On your PC, click Add a phone, and scan the new one.", 403);
     }
     ticket = null; // it works once
     const pass = randomBytes(32).toString("base64url");
@@ -91,7 +91,7 @@ export function makePhoneDoor({ jobs, phones, save, homes = homeAddresses, port 
   function amIIn({ req }) {
     if (isOnList(req)) return { allowed: true };
     if (waiting && printFrom(req) === waiting) return { allowed: false };
-    throw new Problem("Pairing was declined, or nobody clicked Yes in time. Make a new code on your PC and scan it.", 401);
+    throw new Problem("Nobody clicked Yes on your PC. Click Add a phone there, and scan the new code.", 401);
   }
 
   // 4. On the PC, you click Yes or No.
@@ -114,7 +114,7 @@ export function makePhoneDoor({ jobs, phones, save, homes = homeAddresses, port 
 
   async function setAway({ body }) {
     const name = String(body.address).trim().toLowerCase().replace(/^https:\/\//, "").replace(/\/.*$/, "");
-    if (name && !/^[a-z0-9.-]+\.ts\.net$/.test(name)) throw new Problem("That's not a Tailscale address. They end in .ts.net");
+    if (name && !/^[a-z0-9.-]+\.ts\.net$/.test(name)) throw new Problem("That's not a Tailscale address. It has to end in .ts.net");
     phones.away = name;
     await save();
   }
@@ -129,7 +129,7 @@ export function makePhoneDoor({ jobs, phones, save, homes = homeAddresses, port 
     door.listen(port, "0.0.0.0"); // not 127.0.0.1, because your home network has to reach this one
     await once(door, "listening").catch((error) => {
       if (!["EADDRINUSE", "EACCES"].includes(error.code)) throw error;
-      throw new Problem(`Port ${port} is taken. Couchstack may be open twice, or another program uses it. Close that one, or restart your PC.`);
+      throw new Problem(`Phones can't connect, because port ${port} is in use. Restart your PC, then try again.`);
     });
   }
 

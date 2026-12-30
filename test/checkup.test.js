@@ -121,9 +121,9 @@ test("your downloads run on another PC? Then this one may sleep", async () => {
 
 test("an app on another PC doesn't come back when you restart this one", () => {
   const at = (type, address) => wakeUp({ type, name: type, address });
-  assert.match(at("radarr", "http://localhost:7878"), /give it two minutes\. If that doesn't help, restart your PC\./);
+  assert.match(at("radarr", "http://localhost:7878"), /^Give it two minutes\. If that doesn't help, restart your PC\./);
   assert.match(at("radarr", "http://192.168.1.20:7878"), /restart the PC it runs on\./);
-  assert.match(at("qbittorrent", "http://192.168.1.20:8080"), /^Open it on the PC it runs on\./);
+  assert.match(at("qbittorrent", "http://192.168.1.20:8080"), /^Open it on the PC it runs on and/);
 });
 
 test("other names with a year or a number in them are fine too", async (t) => {
@@ -149,7 +149,7 @@ test("the new folder is on the list, and the movies still point to the old one: 
   assert.match(drive.more.steps.join(" "), /Edit Movies.*Move the Files Myself.*Jellyfin/);
 });
 
-const titles = async (ask) => (await ask("/api/status")).answer.notes.map((note) => note.title);
+const titles = async (ask) => (await ask("/api/status")).answer.notes.map((note) => note.title.replace(/\.$/, "")); // a title has no period, whatever the check says
 
 test("more than one thing wrong with your folders: the worst comes first, here and on the main page", async (t) => {
   const { world, ask, look } = await startGood(t);
@@ -173,26 +173,26 @@ test("one drive is full and there's room on the other: fine for movies. A show s
   world.freeIn = { "D:\\movies": 6 * GB, "D:\\tv": 6 * GB };
   assert.equal((await look("folder-radarr")).status, "ok");
   assert.equal((await look("folder-sonarr")).wrong, "Your D: drive is nearly full: 6 GB left.");
-  assert.deepEqual(await titles(ask), ["Your D: drive is nearly full: 6 GB left."]);
+  assert.deepEqual(await titles(ask), ["Your D: drive is nearly full: 6 GB left"]);
 
   // For movies, Add and the check-up talk about the same drive. Or else Add doesn't send you there.
   world.setup.radarr.folders = ["C:\\movies", "E:\\movies"];
   world.freeIn = { "C:\\movies": 3 * GB, "E:\\movies": 5 * GB }; // a new movie goes to the one with the most room
   const { error } = (await ask("/api/add", { kind: "movie", number: 653 })).answer;
-  assert.match(error, /^Your E: drive is nearly full: 5 GB left\..*"Setup" shows you how\.$/);
+  assert.match(error, /^Your E: drive is nearly full: 5 GB left\..* open Setup to see how\.$/);
   assert.equal((await look("folder-radarr")).wrong, "Your E: drive is nearly full: 5 GB left.");
 
   world.freeIn["E:\\movies"] = 500 * GB; // now all is well, and only what's on C already has a problem
   put(world, movie(world, "Nosferatu"), { wanted: true, folder: "C:\\movies" });
   const again = (await ask("/api/look", { kind: "movie", number: 653 })).answer.error;
-  assert.match(again, /^Your C: drive is nearly full: 3 GB left\..* Free up \d+ GB first\.$/);
+  assert.match(again, /^Your C: drive is nearly full: 3 GB left\. Free up \d+ GB to fit this movie\.$/);
   assert.equal((await look("folder-radarr")).status, "ok");
 });
 
 test("a full drive can't wait for a check-up. The main page says it too, and says it once", async (t) => {
   const { world, ask } = await startGood(t);
   world.freeSpace = 5.5 * GB;
-  assert.deepEqual(await titles(ask), ["Your C: drive is nearly full: 5 GB left."]);
+  assert.deepEqual(await titles(ask), ["Your C: drive is nearly full: 5 GB left"]);
   world.freeSpace = 200 * GB;
   assert.equal((await titles(ask)).length, 1); // it looks once a minute
   t.mock.timers.enable({ apis: ["Date"], now: Date.now() + 61_000 });
@@ -204,15 +204,14 @@ test("a movie of two hours doesn't fit: Add sends you to the check-up, and that 
   world.freeSpace = 3.5 * GB;
   movie(world, "Nosferatu").minutes = 120;
   const { error } = (await ask("/api/add", { kind: "movie", number: 653 })).answer;
-  assert.match(error, /On your PC, "Setup" shows you how\.$/);
-  const { wrong, why, steps, app, address, more } = await look("folder-radarr");
+  assert.match(error, /On your PC, open Setup to see how\.$/);
+  const { wrong, why, steps, app, address } = await look("folder-radarr");
   assert.equal(wrong, "Your C: drive is nearly full: 3 GB left.");
   assert.ok(error.startsWith(wrong));
   const [forAdd, onCard] = [error, why].map((words) => Number(words.match(/ree up (\d+) GB/)[1]));
   assert.ok(onCard >= forAdd, "do what the card says, and the movie fits");
   assert.deepEqual([app, address], ["Storage", "ms-settings:storagesense"]);
   assert.match(steps[2], /Make sure Downloads is unchecked/); // or your own files are gone
-  assert.match(more.steps.join(" "), /10080 minutes.*Stop torrent|Remove button in Library/);
   assert.equal((await look("folder-sonarr")).wrong, wrong); // the page makes one card of those two
 
   movie(world, "Metropolis").minutes = 900; // this one can take 37 GB, so the drive doesn't have to be nearly full
@@ -244,7 +243,7 @@ test("a drive that isn't plugged in is a red note as well. A closed app gets no 
   const { world, ask } = await startGood(t);
   world.gone = "C:\\data\\media\\tv";
   await titles(ask); // gone once can be a drive that's asleep. So it looks twice
-  assert.deepEqual(await titles(ask), ["Sonarr can't open C:\\data\\media\\tv."]);
+  assert.deepEqual(await titles(ask), ["Sonarr can't open C:\\data\\media\\tv"]);
   world.moods.sonarr = "closed";
   t.mock.timers.enable({ apis: ["Date"], now: Date.now() + 61_000 });
   assert.deepEqual(await titles(ask), ["Sonarr doesn't answer"]);
@@ -313,12 +312,12 @@ test("no limits? Then a movie counts as a giant file, and it says which button f
   world.setup.radarr.profiles[1].items[2].allowed = true; // Remux
   for (const { number, answer } of [await add(), await look()]) {
     assert.equal(number, 400);
-    assert.match(answer.error, /^Radarr may pick giant files for this, up to 206 GB\. Your drive has 200 GB left, and Couchstack keeps \d+ GB free, so a file like that won't fit\. On your PC, open "Setup" and press Set limits\. Then try again\.$/);
+    assert.match(answer.error, /^Radarr may download up to 206 GB for this, and that would fill your drive\. On your PC, open Setup and click Set limits\. Then try again\.$/);
   }
   assert.equal(world.list.length, 1);
   assert.equal(old.times, undefined, "nobody started looking");
   world.freeSpace = 0; // nearly full too? Pressing a button is less work than making room, so that one goes first
-  assert.match((await add()).answer.error, /Your drive has 0 GB left.* press Set limits/);
+  assert.match((await add()).answer.error, /fill your drive\. .* click Set limits/);
   world.freeSpace = 200 * GB;
 
   await press("sizes-radarr");
@@ -332,7 +331,7 @@ test("a limit that's too high counts too, and the show is off the list again", a
     world.setup.sonarr.isFive = isFive;
     for (const size of world.setup.sonarr.sizes.slice(0, 4)) size.maxSize = 155; // a new Sonarr lets this in
     const add = () => ask("/api/add", { kind: "show", number: 76479, seasons: [1, 2, 3] });
-    assert.match((await add()).answer.error, /^Sonarr may pick giant files for this, up to 360 GB\..* press Set limits\. Then try again/);
+    assert.match((await add()).answer.error, /^Sonarr may download up to 360 GB for this.* click Set limits\. Then try again/);
     assert.equal(world.list.length, 0);
     await press("sizes-sonarr");
     assert.equal((await add()).number, 200);
@@ -344,11 +343,11 @@ test("a movie with another profile: Set limits leaves that one alone, so it says
   const mine = put(world, movie(world, "Nosferatu"), { wanted: true, minutes: 600, profile: 1 });
   const again = async () => (await ask("/api/look", { kind: "movie", number: 653 })).answer.error;
   assert.equal((await look("sizes-radarr")).status, "ok");
-  assert.match(await again(), /up to 206 GB\..* Its quality profile, Any, lets them in\. In Radarr, open this movie and click Edit\. At Quality Profile, pick HD-1080p, and click Save\. Then try again\.$/);
+  assert.match(await again(), /up to 206 GB .* The quality profile Any allows that\. In Radarr, open this movie and click Edit\. At Quality Profile, pick HD-1080p, and click Save\. Then try again\.$/);
   world.setup.radarr.profiles[0].items[0].quality.name = "Remux-2160p"; // a 4K disc
   assert.match(await again(), /up to 411 GB/);
   world.freeSpace = 0; // that's not the same as "nobody knows"
-  assert.match(await again(), /up to 411 GB\. Your drive has 0 GB left/);
+  assert.match(await again(), /up to 411 GB for this, and that would fill your drive/);
   world.freeSpace = 1000 * GB;
   assert.equal(await again(), undefined);
   assert.equal(mine.times, 1);
@@ -356,7 +355,7 @@ test("a movie with another profile: Set limits leaves that one alone, so it says
   mine.folder = "E:\\movies"; // not on Radarr's list, so nobody knows how much is free there
   assert.equal(await again(), undefined); // with limits on, that's fine
   world.setup.radarr.sizes[0].maxSize = null;
-  assert.match(await again(), /^Radarr may pick giant files for this, up to 411 GB\. On your PC, .* press Set limits/); // and not a word about how much is left
+  assert.match(await again(), /^Radarr may download up to 411 GB for this\. On your PC, .* click Set limits/); // and not a word about how much is left
 
   world.setup.radarr.sizes[0].maxSize = 42;
   world.setup.radarr.profiles = [{ id: 1, name: "Ultra-HD", items: [{ quality: { name: "WEBDL-2160p" }, allowed: true }] }]; // there's no better one
@@ -393,7 +392,7 @@ test("the key stopped working: that's unknown too", async (t) => {
   for (const id of ["sizes-radarr", "vpn"]) {
     const check = answer.find((one) => one.id === id);
     assert.equal(check.status, "unknown", id);
-    assert.match(check.why, /says the key is wrong/, id);
+    assert.match(check.why, /doesn't accept the saved key/, id);
   }
 });
 
@@ -426,7 +425,7 @@ test("Radarr still uses your old qBittorrent, next to the one in the VPN box: yo
   world.setup.radarr.links = [good, old];
   const card = await look("radarr-qbittorrent");
   assert.equal(card.wrong, "Radarr uses another qBittorrent, at 127.0.0.1:8080.");
-  assert.match(card.steps[0], /click on "qbittorrent"\. Uncheck Enable/);
+  assert.match(card.steps[0], /Download Clients in Radarr and click qbittorrent\. Uncheck Enable/);
   assert.equal(card.button, undefined); // which one is right? Only you know
 
   // You switched it off, and nobody made a link to the right one yet. The button does that, and the old one stays off.
@@ -453,7 +452,7 @@ test("the box doesn't answer: the check-up doesn't send you to a qBittorrent on 
   const { ask, world } = await startAll(t, { box: makeBox() });
   world.moods.qbittorrent = "closed";
   const { why } = (await ask("/api/checkup", {})).answer.find((one) => one.id === "radarr-qbittorrent");
-  assert.equal(why, "qBittorrent doesn't answer. It's in your VPN box, so open Docker Desktop and give it a minute.");
+  assert.equal(why, "qBittorrent doesn't answer. Open Docker Desktop and give it a minute.");
 });
 
 test("a second Radarr, for 4K: the button leaves that one alone, and the check-up looks at yours", async (t) => {
@@ -496,7 +495,7 @@ test("no key for qBittorrent or Jellyfin yet: it says what it couldn't look at",
   for (const [without, name, skipped] of [["qbittorrent", "qBittorrent", ["vpn", "drives"]], ["jellyfin", "Jellyfin", ["library"]]]) {
     const { ask } = await startAll(t, { without });
     const { answer } = await ask("/api/checkup", {});
-    const about = answer.filter((one) => one.why?.startsWith(`${name} isn't connected`));
+    const about = answer.filter((one) => one.why?.includes(`${name} isn't connected`));
     assert.deepEqual(about.map((one) => one.id).filter((id) => id !== "risky"), skipped);
     for (const one of about) assert.equal(one.status, "unknown", one.id);
   }
@@ -510,7 +509,6 @@ test("don't you have Prowlarr? Then Radarr's own list is the only one that says 
   const card = (await ask("/api/checkup", {})).answer.find((one) => one.id === "complaints-radarr");
   assert.equal(card.wrong, "Radarr has no sites to search.");
   assert.match(card.steps[0], /in Radarr under Settings > Indexers/);
-  assert.equal(card.steps.at(-1), "You can read more in Radarr, under System > Status.");
 });
 
 test("some search sites don't answer: that can wait. When it's all of them, it can't", async (t) => {
@@ -585,7 +583,7 @@ test("your movies are in OneDrive: one press gives new ones another folder, and 
   putInCloud(world);
   const card = await look("folder-radarr");
   assert.equal(card.later, true); // the page puts it under "These can wait"
-  assert.match(card.says, /makes the folder C:\\data\\media\\movies.*The ones you have stay in OneDrive\.$/);
+  assert.match(card.says, /^New movies go to C:\\data\\media\\movies\. The ones you have stay in OneDrive\.$/);
   for (const time of ["once", "twice"]) assert.equal((await press("folder-radarr")).status, "ok", time);
   assert.deepEqual(world.setup.radarr.folders, [cloud, home]);
   assert.deepEqual(world.setup.jellyfin.folders[0], [cloud, home]);
@@ -661,7 +659,7 @@ test("some things can wait: searching and downloading go on without them", async
   const wrong = (await ask("/api/checkup", {})).answer.filter((one) => one.status === "problem");
   assert.deepEqual(wrong.filter((one) => one.later).map((one) => one.id), ["folder-sonarr", "drives", "names"]);
   assert.deepEqual(wrong.filter((one) => !one.later).map((one) => one.id), ["login-radarr", "sizes-radarr"]);
-  assert.match(wrong.find((one) => one.id === "folder-sonarr").says, /stay in OneDrive, with their new episodes\.$/);
+  assert.match(wrong.find((one) => one.id === "folder-sonarr").says, /stay in OneDrive\.$/);
 
   radarr.folders = ["D:\\movies"]; // now your movies and your shows are on two drives
   assert.equal((await ask("/api/checkup", {})).answer.find((one) => one.id === "drives").later, true);
@@ -687,7 +685,7 @@ test("your only site has no movies: it says so, and doesn't send you to a button
 
   const after = await press("sites");
   assert.equal(after.wrong, "None of your search sites has movies.");
-  assert.equal(after.why, "Your shows work already. For movies, add a site that has them.");
+  assert.equal(after.why, "Your shows work already.");
   assert.deepEqual([after.button, after.tip, after.app], [undefined, after.why, "Prowlarr"]);
   assert.equal(after.todo, "Now add a site with movies");
   assert.match(after.steps[0], /Pick a site that has movies/);

@@ -118,7 +118,7 @@ test("No means no", async (t) => {
   const phone = await addPhone(ask, false);
   const { number, answer } = await phone.ask("/api/pair");
   assert.equal(number, 401);
-  assert.match(answer.error, /Pairing was declined/);
+  assert.match(answer.error, /Nobody clicked Yes on your PC/);
   assert.equal((await phone.ask("/api/status")).number, 401);
 });
 
@@ -330,10 +330,10 @@ test("no network, or another program behind the same door", async (t) => {
   const said = t.mock.method(console, "error", () => {});
   const phones = { list: [{ name: "Couch", since: new Date().toISOString(), print: "none" }] };
   const { ask, world } = await startAll(t, { phones, phoneDoor: { port: taken.address().port } });
-  assert.match((await ask("/api/phones/add", {})).answer.error, /Port \d+ is taken/);
+  assert.match((await ask("/api/phones/add", {})).answer.error, /port \d+ is in use/);
   world.homes = [];
-  assert.match((await ask("/api/phones/add", {})).answer.error, /isn't on a network/);
-  assert.match(said.mock.calls[0]?.arguments[0], /Port \d+ is taken/, "with a phone on the list, it tried by itself at the start");
+  assert.match((await ask("/api/phones/add", {})).answer.error, /isn't connected to a network/);
+  assert.match(said.mock.calls[0]?.arguments[0], /port \d+ is in use/, "with a phone on the list, it tried by itself at the start");
 });
 
 test("the other program lets go of the door: opening the Phones page is enough", async (t) => {
@@ -344,7 +344,7 @@ test("the other program lets go of the door: opening the Phones page is enough",
   t.mock.method(console, "error", () => {});
   const phones = { list: [{ name: "Couch", since: new Date().toISOString(), print: "none" }] };
   const { ask } = await startAll(t, { phones, phoneDoor: { port } });
-  assert.match((await ask("/api/phones")).answer.error, /Port \d+ is taken/);
+  assert.match((await ask("/api/phones")).answer.error, /port \d+ is in use/);
   taken.close();
   await once(taken, "close");
   assert.equal((await ask("/api/phones")).answer.list.length, 1);

@@ -1,4 +1,4 @@
-// "Set it all up for me", on a Windows computer that has none of the five apps. It presses the button in the window
+// "Set it all up", on a Windows computer that has none of the five apps. It presses the button in the window
 // of the finished app, and looks at what's there afterwards. It downloads no movies.
 // GitHub runs this, see workflows/empty-pc.yml.
 import assert from "node:assert/strict";
@@ -53,7 +53,7 @@ const tabs = () => app.inPage('[...document.querySelectorAll("nav a")].filter((o
 await step("the first screen is setup, and nothing else", async () => {
   app = await openApp({ file: program });
   await app.sees("Welcome to Couchstack");
-  await app.sees("Create a name and password.");
+  await app.sees("Create a name and password for the apps");
   assert.equal(await tabs(), 0, "no menu until setup is over");
   await app.picture("empty-1-the-form");
   return app.inPage('[...document.querySelectorAll("#drives label")].map((one) => one.textContent).join(", ")');
@@ -238,10 +238,10 @@ await step("the next day Radarr has stopped, and so has Jellyfin. A press starts
   app = await openApp({ file: program, door: 9444 }); // a program that our app started can hold on to the first door for tools
   await app.goTo("/fresh.html");
   await app.sees("You have all five already");
-  await pressAgain("It stopped halfway");
+  await pressAgain("Finish setup");
   const [first, ...others] = (await lines()).filter((one) => /: problem/.test(one));
   assert.match(first, /^Set up Jellyfin: problem\. It isn't running\. Open it, or restart the PC it's on\./);
-  assert.equal(others.length, 1, [...others, diary()].join("\n")); // its links
+  assert.deepEqual(others, [], diary()); // its links wait for it, and that's no problem of their own
   return first;
 });
 await step("Jellyfin has only just started again. One more press, and nothing is there twice", async () => {

@@ -25,7 +25,7 @@ export class Problem extends Error {
 const written = process.versions.electron
   ? "in its log. On your PC, right-click the Couchstack icon next to the clock, and click Open log folder. If you don't see it, click the small arrow there first."
   : "in the PowerShell window where you started it.";
-export const ourFault = `Something went wrong in Couchstack. Try again. If it keeps happening, the details are ${written}`;
+export const ourFault = `Something went wrong in Couchstack. Try again. If it keeps happening, look ${written}`;
 
 // Ask an app something. Gives back its answer, or throws a Problem that says what's wrong.
 // send is for JSON. form is for the few questions where qBittorrent wants a form instead.
@@ -39,13 +39,13 @@ export async function ask(app, path, { method = "GET", send, form, seconds = 30,
   });
 
   if (status === 401 || status === 403) {
-    throw new Problem(`${app.name} says the key is wrong. On your PC, open Apps, and do what it says there.`, 502, "key");
+    throw new Problem(`${app.name} doesn't accept the saved key. On your PC, open Apps to fix it.`, 502, "key");
   }
   // 503 means "not now". Jellyfin says it to everybody while it's starting.
   if (status === 503 && !reasons(text)) throw new Problem(`${app.name} is still starting. Give it a minute.`, 502, "slow");
   // Radarr and Sonarr say it when they can't look up a title on the internet. Their own reason is full of names that nobody knows.
   if (status === 503) throw new Problem(`${app.name} can't look up titles right now. Check your internet connection, or try again later.`, 502, "broken");
-  const sentence = withoutKeys(reasons(text)) || `${app.name} answered with number ${status}.`;
+  const sentence = withoutKeys(reasons(text)) || `${app.name} ran into a problem (error ${status}). Try again in a minute.`;
   if (status >= 500) throw new Problem(sentence, 502, "broken"); // something went wrong inside that app
   if (status >= 400) throw new Problem(sentence, 400, isTip(text) ? "tip" : "no");
   if (!text && status < 300) return null; // 300 and up means "go and ask over there"
@@ -72,10 +72,10 @@ export const isOnThisPC = ({ address }) => ["127.0.0.1", "localhost"].includes(n
 
 // qBittorrent has a window that you open. The others start with your PC, and most people never see them.
 export function wakeUp(app) {
-  if (app.inBox) return "It's in your VPN box, so open Docker Desktop and give it a minute.";
+  if (app.inBox) return "Open Docker Desktop and give it a minute.";
   const pc = isOnThisPC(app) ? "your PC" : "the PC it runs on";
-  if (app.type === "qbittorrent") return `Open it on ${pc}. If it's already open, it's busy, so give it two minutes.`;
-  return `It may be busy or still starting, so give it two minutes. If that doesn't help, restart ${pc}. ${app.name} usually starts by itself then.`;
+  if (app.type === "qbittorrent") return `Open it on ${pc} and give it a minute.`;
+  return `Give it two minutes. If that doesn't help, restart ${pc}.`;
 }
 
 export const noAnswerFrom = (app) => new Problem(`${app.name} doesn't answer. ${wakeUp(app)}`, 502, "closed");

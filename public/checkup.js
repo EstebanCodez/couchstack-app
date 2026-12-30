@@ -6,19 +6,19 @@ const title = document.querySelector("#title");
 const problems = document.querySelector("#problems");
 const skipped = document.querySelector("#skipped");
 const later = document.querySelector("#later");
-const calm = document.querySelector("#calm");
 const fine = document.querySelector("#fine");
 const again = document.querySelector("#again");
+const back = document.querySelector("#back");
+const isFirst = document.querySelector("nav").matches(".first"); // your first time? Then this page is one of the last things
 let results = [];
 
 // While it looks or fixes something, the cards you see are from the last time. So they're off.
 const setBusy = (isBusy) => (again.disabled = problems.inert = later.inert = isBusy);
 
-async function check() {
+async function check(event) {
   setBusy(true);
   title.textContent = "Checking your setup...";
   title.className = "busy";
-  calm.hidden = true; // that was about last time
   try {
     results = await ask("/api/checkup", {});
     draw();
@@ -28,6 +28,7 @@ async function check() {
   title.className = "";
   again.hidden = false;
   setBusy(false);
+  if (event && document.activeElement === document.body) again.focus(); // it was off, so it lost your keyboard
 }
 
 function draw() {
@@ -43,30 +44,38 @@ function draw() {
   problems.replaceChildren(...now.map(makeCard));
 
   skipped.hidden = unknown.length === 0;
-  skipped.querySelector("div").replaceChildren(...groupByWhy(unknown).map(makeSkipped));
+  // One closed app stops a few checks at once. So say it one time.
+  skipped.querySelector("div").replaceChildren(...[...new Set(unknown.map((one) => one.why))].map(makeSkipped));
 
   later.hidden = canWait.length === 0;
   later.querySelector("div").replaceChildren(...canWait.map(makeCard));
 
-  // Everything good? Then one line says so. The whole list is behind a click, for who wants to see it.
-  calm.hidden = good.length === 0 || good.length < results.length;
+  // What's good is behind a click, for who wants to see it.
   fine.hidden = good.length === 0;
   fine.querySelector("summary").textContent = `See what's good (${good.length})`;
   fine.querySelector("ul").replaceChildren(...good.map(makeLight));
+
+  // One bright button: the first one that fixes something. Is it your first time, and is there nothing left to fix now? Then
+  // it's the one that brings you back.
+  const isDone = now.length === 0;
+  back.textContent = isDone ? "Continue" : "Back";
+  back.classList.toggle("quiet", !isDone);
+  const first = isFirst && isDone ? null : document.querySelector(".card .buttons :is(button, a):not([hidden])");
+  for (const button of document.querySelectorAll(".card .buttons :is(button, a)")) button.classList.toggle("quiet", button !== first);
 }
 
 function headline(now, canWait, unknown) {
-  if (!results.length) return "Nothing to check yet. Add your apps first.";
+  if (!results.length) return "Nothing to check yet. Connect your apps first, under Apps.";
   if (now) return `${now === 1 ? "One thing" : `${now} things`} to fix${canWait ? " first" : ""}`;
   if (unknown) return "Couldn't check everything";
-  if (canWait) return "Nothing you need to fix now";
+  if (canWait) return `${canWait === 1 ? "One thing" : `${canWait} things`} that can wait`;
   return "Everything is set up right";
 }
 
 function makeCard(result) {
   const card = copy("problem");
-  card.querySelector("h3").textContent = result.wrong;
-  card.querySelector(".why").textContent = result.why;
+  card.querySelector("h3").textContent = result.wrong.replace(/\.$/, ""); // it's a title here
+  say(card.querySelector(".why"), result.why);
 
   showSteps(card.querySelector("ol"), result.steps);
   const more = card.querySelector("details"); // what only a few people need stays shut
@@ -77,7 +86,7 @@ function makeCard(result) {
     const link = card.querySelector("a");
     link.href = result.address;
     if (result.address.endsWith(".html")) link.target = ""; // a page of our own, so stay in this window
-    say(link, `${result.address.endsWith(".html") ? "Go to" : "Open"} ${result.app}`);
+    say(link, `Open ${result.app}`);
   }
   say(card.querySelector(".says"), result.says);
   say(card.querySelector(".problem"), result.failed);
@@ -101,10 +110,10 @@ async function fix(result, button) {
   setBusy(true); // one at a time
   try {
     const now = await ask("/api/fix", { id: result.id });
-    if (now.status === "problem" && now.wrong === result.wrong) now.failed = "That didn't help."; // another problem? Then that's what to look at
+    if (now.status === "problem" && now.wrong === result.wrong) now.failed = "This isn't fixed yet. Wait a minute, then click Check again."; // another problem? Then that's what to look at
     results = results.map((one) => (one.id === now.id ? now : one));
   } catch (problem) {
-    result.failed = `That didn't work. ${problem.message}`;
+    result.failed = `This isn't fixed yet. ${problem.message}`;
   }
   title.className = "";
   setBusy(false);
@@ -112,17 +121,11 @@ async function fix(result, button) {
   if (results.find((one) => one.id === result.id).status === "ok") title.textContent = `That worked. ${title.textContent}`;
 }
 
-// One closed app stops a few checks at once. Say it one time, with all of them behind it.
-function groupByWhy(unknown) {
-  const groups = new Map();
-  for (const { why, name } of unknown) groups.set(why, [...(groups.get(why) ?? []), name]);
-  return [...groups];
-}
-
-// Does it send you to Apps? Then the card gets a button that goes there.
-function makeSkipped([why, names]) {
-  const there = why.includes("under Apps") && { app: "Apps", address: "setup.html" };
-  return makeCard({ wrong: why, why: `Skipped: ${names.join(", ")}.`, ...there });
+// "Radarr doesn't answer. Give it two minutes." The first sentence is the title. Does it send you to Apps? Then the card gets
+// a button that goes there.
+function makeSkipped(words) {
+  const [wrong, ...rest] = words.split(/(?<=\.) /);
+  return makeCard({ wrong, why: rest.join(" "), ...(words.includes("Apps") && { app: "Apps", address: "setup.html" }) });
 }
 
 function makeLight(result) {

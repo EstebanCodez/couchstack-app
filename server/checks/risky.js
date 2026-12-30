@@ -18,7 +18,7 @@ async function read(qbittorrent) {
 export const risky = {
   id: "risky",
   needs: ["qbittorrent"],
-  name: () => "Risky files in qBittorrent",
+  name: () => "Blocking risky files",
 
   // Did you make your own list? Then what's on it is up to you, as long as it stops programs.
   async look({ qbittorrent }) {
@@ -27,9 +27,9 @@ export const risky = {
     return {
       later: true,
       wrong: "qBittorrent doesn't block risky files.",
-      why: "A fake movie can be a program, or a .zip with a virus in it.",
+      why: "A fake movie can be a virus.",
       button: "Block them",
-      says: "New downloads skip programs, scripts, and packed files like .zip and .rar. Normal videos, subtitles and music still come in. You can change the list in qBittorrent, under Tools > Options > Downloads.",
+      says: "New downloads skip programs and packed files like .zip. Videos and subtitles still come in.",
     };
   },
 

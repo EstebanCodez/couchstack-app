@@ -4,9 +4,9 @@ import { isOnThisPC, wakeUp } from "./apps.js";
 // APP turns into its name, HERE into its address, and THAT PC into the one it's on.
 const sentences = {
   found: "Connected.",
-  slow: "It's taking too long to answer. Give it a minute, then click Refresh at the bottom.",
+  slow: "It's taking too long to answer. Give it a minute, then click Refresh.",
   strange: "Something answers at HERE, but it doesn't look like APP. Restart THAT PC first. If that doesn't help, click Change and fix its address.",
-  new: "It's installed, but not set up yet. Open APP in your browser and answer its questions. Then click Refresh at the bottom.",
+  new: "It's installed, but not set up yet. Open APP in your browser and answer its questions. Then click Refresh.",
   missing: "Not found on this PC.",
 };
 
@@ -14,23 +14,23 @@ const sentences = {
 const without = {
   radarr: "Without it, you can't add movies here.",
   sonarr: "Without it, you can't add shows here.",
-  prowlarr: "This can wait. Without it, your search sites can't be checked.",
-  qbittorrent: "This can wait. Without it, you don't see download progress here, or if downloads go through your VPN.",
-  jellyfin: "This can wait. Without it, you don't get a link here when a movie is ready.",
+  prowlarr: "This can wait, but until then Couchstack can't check your search sites.",
+  qbittorrent: "This can wait, but until then Couchstack can't show your download progress or check your VPN.",
+  jellyfin: "This can wait, but until then there's no Watch in Jellyfin button in your Library.",
 };
-const aKey = "A key is a long password that lets one program connect to another.";
-const signIn = "Sign in here once with your Jellyfin name and password. Couchstack uses that to make its own key, a long password for programs, and doesn't keep your password.";
+const aKey = "A key is a long password for programs.";
+const signIn = "Sign in here once with your Jellyfin name and password. Couchstack doesn't keep your password.";
 
 // Looking up a key yourself, step by step. That's for when we can't get it for you, like on another PC.
 const paste = ["Come back here, click in the box for its key, and press Ctrl+V.", "Click Connect."];
 const copyKey = (name) => [
   `Open ${name} in your browser.`,
   "On the left, click Settings, then General.",
-  "Scroll down to API Key, and click the first button behind it. That copies your key. Don't click the red one, because that makes a new key and stops the old one.",
+  "Scroll down to API Key, and click the first button next to it to copy your key. Don't click the red one, because that replaces your key.",
   ...paste,
 ];
 const toOptions = "In qBittorrent, click Tools at the top, then Options.";
-const toKey = "Click WebUI, and look for API Key. If it's not there, update qBittorrent first, because it's older than 5.2.";
+const toKey = "Click WebUI, and look for API Key. If it's not there, update qBittorrent first.";
 const byHand = {
   radarr: copyKey("Radarr"),
   sonarr: copyKey("Sonarr"),
@@ -38,7 +38,7 @@ const byHand = {
   qbittorrent: [
     toOptions,
     toKey,
-    "If there are dots in its box, you already have a key, and a new one would stop it. If not, click the round arrow, then Yes.",
+    "If there are dots in its box, you have a key already, so skip this step. If not, click the round arrow, then Yes.",
     "Click the button left of the round arrow. That copies your key. Copying the dots yourself doesn't work.",
     ...paste,
   ],
@@ -53,11 +53,11 @@ const byHand = {
 };
 
 // qBittorrent on this PC. Its key ends up in its settings file, so there's nothing to copy.
-const makeKey = [toOptions, toKey, "Click the round arrow behind it, then Yes.", "Come back here and click Refresh. Couchstack reads the key itself."];
+const makeKey = [toOptions, toKey, "Click the round arrow next to it, then Yes.", "Come back here and click Refresh. Couchstack reads the key itself."];
 const switchOn = [
   toOptions,
   "Click WebUI, and check the box next to Web User Interface (Remote control) at the top.",
-  "If there are no dots in the box behind API Key, click the round arrow, then Yes.",
+  "If there are no dots in the box next to API Key, click the round arrow, then Yes.",
   "Click OK. If it says the password must be at least 6 characters long, make one up and click OK again.",
   "Come back here and click Refresh.",
 ];
@@ -74,10 +74,10 @@ function firstWay(app, state, file) {
   if (type === "qbittorrent") {
     if (state === "key" && file?.key === "") return { words: `Found it, but it has no key yet. ${aKey} ${without[type]}`, steps: makeKey };
     if (state === "closed" && file?.isOn === false) {
-      return { words: "Can't reach it. If it's closed, open it, then click Refresh. If it's open, its web page is off, and other programs need that to connect to it.", steps: switchOn };
+      return { words: "Its web page is off, and Couchstack needs it to connect. Open qBittorrent and follow these steps.", steps: switchOn };
     }
   }
-  if (state === "closed") return { words: `It doesn't answer. ${wakeUp(app)} After that, click Refresh at the bottom. If its address changed, click Change and enter the new one.` };
+  if (state === "closed") return { words: `It doesn't answer. ${wakeUp(app)} Then click Refresh.${isOnThisPC(app) ? "" : " If its address changed, click Change."}` };
   if (state !== "key") {
     const pc = isOnThisPC(app) ? "your PC" : "the PC it's on";
     return { words: sentences[state].replaceAll("APP", name).replace("HERE", address).replace("THAT PC", pc) };
@@ -99,10 +99,10 @@ function otherWays(type, state, boxes) {
   if (state === "key" && !boxes.includes("key")) return [paste];
   const label = state === "missing" ? "It's on another PC" : "Change";
   const words = {
-    found: "It works, so you can leave this. If its address changed, enter the new one.",
-    missing: "First, its address. Open it in your browser on this PC, and copy what's at the top. It looks like the example in the box.",
+    found: "If its address changed, enter the new one.",
+    missing: "Open it in your browser on this PC, and copy the address at the top. It looks like the example in the box.",
   }[state] ?? "Enter its address.";
-  if (type !== "jellyfin") return [{ ...paste, label, words: `${words} After that, its key.`, boxes: ["address", "key"] }];
+  if (type !== "jellyfin") return [{ ...paste, label, words: `${words} Then get its key like this.`, boxes: ["address", "key"] }];
   return [{ label, words: `${words} ${signIn}`, steps: [], boxes: ["address", "user", "password"] }, paste];
 }
 

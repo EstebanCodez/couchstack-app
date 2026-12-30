@@ -35,7 +35,7 @@ export const sites = {
     const reasons = await Promise.all(empty.map((app) => whyNot(prowlarr, app, mine)));
     if (reasons.every((reason) => reason === "nothing there")) {
       const other = empty.length === 1 && [radarr, sonarr].find((app) => app && app !== empty[0]);
-      const why = `${other ? `Your ${kinds[other.type].things} work already. ` : ""}For ${things}, add a site that has them.`;
+      const why = other ? `Your ${kinds[other.type].things} work already.` : `For ${things}, add a site that has them.`;
       return {
         wrong: `None of your search sites has ${things}.`,
         why,
@@ -44,7 +44,7 @@ export const sites = {
         open: prowlarr,
         steps: [
           `In Prowlarr, open Indexers and click Add Indexer. Pick a site that has ${things}.`,
-          `If one of yours does have ${things}, click Sync App Indexers there. That tries it again.`,
+          `If one of your sites already has ${things}, click Sync App Indexers there instead.`,
         ],
       };
     }
@@ -56,15 +56,15 @@ export const sites = {
         open: prowlarr,
         steps: [
           "In Prowlarr, open Indexers and click Test All Indexers. The ones with a problem turn red.",
-          "Is it down? Try again later, or add another site. If they all turn red, pick another server in your VPN's program.",
+          "If one is red, try again later or add another site. If they're all red, pick another server in your VPN's program.",
         ],
       };
     }
     return {
       wrong: `${names.join(" and ")} can't search anywhere.`,
-      why: `Your search sites are in Prowlarr, and it sends them to Radarr and Sonarr. That didn't happen yet, so no ${things} are found.`,
+      why: `Prowlarr hasn't sent your search sites to ${names.join(" or ")} yet, so no ${things} are found.`,
       button: "Sync sites",
-      says: `This can take a minute. If another card says that Prowlarr can't get into ${names.join(" or ")}, fix that one first.`,
+      says: "This can take a minute.",
     };
   },
 

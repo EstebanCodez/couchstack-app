@@ -110,7 +110,7 @@ function makeRow(item) {
     words.textContent = item.words;
     try {
       await ask(address, { kind: item.kind, number: item.number });
-      if (item.state === "unseen") tell(words, "Jellyfin is looking now. With a lot of movies, that takes a few minutes.");
+      if (item.state === "unseen") tell(words, "Jellyfin is looking now. This can take a few minutes.");
       await refresh();
     } catch (problem) {
       const here = document.getElementById(row.id) ?? row; // maybe this row got made again while you waited

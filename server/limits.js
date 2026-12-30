@@ -29,7 +29,7 @@ export async function limitSizes(app) {
 
   // For a few seconds it still shows the old numbers. Wait for the new ones, so we know it worked.
   const done = await until(async () => (await tooBig(app)).length === 0, 20);
-  if (!done) throw new Problem(`${app.name} didn't keep the new sizes.`);
+  if (!done) throw new Problem(`${app.name} didn't keep the new limits. Try again in a minute.`);
   return "changed";
 }
 

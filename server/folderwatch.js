@@ -17,7 +17,7 @@ export function watchFolders() {
     // A drive that's asleep needs a moment to wake up. So when it's gone, look once more before you say it.
     const isGone = found.some((one) => one.missing.some(Boolean));
     if (isGone && !wasGone) lookedAt = 0;
-    else notes = worst ? [{ title: worst.wrong, words: `${worst.why} On your PC, open Setup to fix it.` }] : [];
+    else notes = worst ? [{ title: worst.wrong.replace(/\.$/, ""), words: `${worst.why} On your PC, open Setup for the steps.` }] : [];
     wasGone = isGone;
     return notes;
   };

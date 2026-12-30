@@ -64,7 +64,7 @@ export const windows = {
     ].join("; ");
     await powershell(`$null = Get-Command winget -ErrorAction Stop; $it = Start-Process powershell '-NoProfile -Command ${words.replaceAll("'", "''")}' -Verb RunAs -WindowStyle Hidden -PassThru -ErrorAction Stop; $it.WaitForExit(); if ($it.ExitCode -eq 9) { throw 'no winget' }`).catch((error) => {
       console.error(error.message);
-      throw new Problem("Nothing was installed, and nothing is broken. Try again, and click Yes when Windows asks. If it asked for somebody else's password, that person has to sign in to this PC once first. If it didn't ask anything, get App Installer from the Microsoft Store first. That's the part of Windows that installs programs.");
+      throw new Problem("Nothing was installed. Try again, and click Yes when Windows asks. If it didn't ask anything, get App Installer from the Microsoft Store first. If it asked for somebody else's password, that person has to sign in to this PC once first.");
     });
     // Sonarr starts with the PC for whoever said Yes. Was that somebody else, with their password? Then put it on your own list too.
     const isOnList = existsSync(`${APPDATA}\\Microsoft\\Windows\\Start Menu\\Programs\\Startup\\Sonarr.lnk`);

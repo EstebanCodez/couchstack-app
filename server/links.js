@@ -73,7 +73,7 @@ export async function whatsWrong(stack, link) {
   const from = stack[link.from];
   const saved = await findLink(stack, link);
   if (!saved) return "They aren't connected yet.";
-  if (isOff(saved)) return "The link is switched off, or a part of it is."; // the test would pass, and still nothing happens
+  if (isOff(saved)) return `The link isn't fully switched on in ${from.name}.`; // the test would pass, and still nothing happens
   try {
     await tryIt(from, link, saved);
     return null;

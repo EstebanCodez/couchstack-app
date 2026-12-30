@@ -1,4 +1,4 @@
-// "Set it all up for me", for a PC without the five apps. You fill in a form, and then you see how far it is.
+// "Set it all up", for a PC without the five apps. You fill in a form, and then you see how far it is.
 import { ask, say } from "./ask.js";
 import "./newer.js";
 
@@ -11,6 +11,7 @@ const bar = document.querySelector("#bar");
 const list = document.querySelector("#steps");
 const left = document.querySelector("#left");
 const old = document.querySelector("#old");
+const signIn = document.querySelector("#signin"); // did you create a name and password here? Then Prowlarr asks for it
 const retry = document.querySelector("#retry");
 const ready = document.querySelector("#ready");
 const halfway = document.querySelector("#halfway");
@@ -19,6 +20,7 @@ const start = document.querySelector("#start");
 const check = document.querySelector("#check");
 const mine = document.querySelector("#mine"); // and for who doesn't need the big button
 const five = [...form.querySelectorAll("li a")].map((link) => link.textContent);
+let said = []; // the title and the line below it, for when "Couchstack is ready" isn't true anymore
 
 // Asks how far it is, and again every second while it's busy. With what you filled in, it starts first.
 async function look(answers) {
@@ -49,6 +51,8 @@ function change(element, words) {
 
 function draw(now) {
   const [headline, words, ...parts] = describe(now);
+  said = [headline, words];
+  title.classList.remove("busy"); // it knows what's there
   change(title, headline); // only when it's new, so it's read out loud once
   change(message, words);
   show(...parts);
@@ -74,7 +78,7 @@ function drawMine({ busy, steps }, parts) {
   const isTried = steps.length > 0;
   mine.hidden = busy;
   mine.querySelector("p").hidden = isTried || !parts.includes(form);
-  toApps.textContent = isTried ? "Open Apps" : "Connect them yourself";
+  toApps.textContent = isTried ? "Open Apps" : parts.includes(ready) ? "Connect them" : "Connect them yourself";
   toApps.classList.toggle("quiet", !parts.includes(ready));
   toSetup.hidden = !steps.some(({ words }) => words?.includes("Open Setup"));
 }
@@ -95,8 +99,12 @@ function sayStep(name, state) {
   return name;
 }
 
-// The first step that isn't over yet. Right after you press the button there's none, and then it says -1.
-const findNow = (steps) => steps.findIndex((step) => ["busy", "waiting"].includes(step.state));
+// Where it is now. Between two steps nothing is busy, so then it's the first one that waits. Right after you press the
+// button there are none at all, and then it says -1.
+function findNow(steps) {
+  const at = steps.findIndex((step) => step.state === "busy");
+  return at < 0 ? steps.findIndex((step) => step.state === "waiting") : at;
+}
 
 // The line at the top, what it says below that, and which parts of the page you see.
 function describe({ can, missing, known, busy, steps, first, halfway }) {
@@ -108,26 +116,26 @@ function describe({ can, missing, known, busy, steps, first, halfway }) {
     const more = halfway || (can && missing.length) ? [retry] : []; // you can still let it do the others
     const words = "Finish these last things, and Couchstack is ready.";
     if (!isWhole) return ["Your apps are connected", words, left, ...(steps.length ? [old] : []), ...more];
-    return ["All five apps are installed and connected", `${words} Prowlarr and Jellyfin ask for the name and password you created.`, left, old];
+    return ["All five apps are installed and connected", words, left, old, signIn];
   }
-  if (steps.length > done) return ["Setup isn't finished yet", `${done} of ${steps.length} steps are done, and those are kept. Fix the first problem, then try again with the same name, password and drive.`, list, retry];
+  if (steps.length > done) return ["Setup isn't finished yet", `${done} of ${steps.length} steps are done. Fix the first problem, then click Try again.`, list, retry];
   if ((steps.length || sessionStorage.left) && !missing.length) return ["All five apps are installed and connected", "These last things are up to you. Prowlarr and Jellyfin ask for the name and password you created.", left, old];
-  if (halfway) return ["Setup isn't finished yet", "It stopped halfway. Finished steps are kept, so click Try again and use the same name, password and drive.", retry];
+  if (halfway) return ["Setup isn't finished yet", "It stopped halfway. Click Try again, and it goes on from there.", retry];
   if (!can && first === "apps") return ["Welcome to Couchstack", "Couchstack can only install the apps for you on Windows."];
   if (!can) return ["This only works on Windows", ""];
-  if (!missing.length && first === "apps") return ["Welcome to Couchstack", "All five apps are on this PC already, so you only have to connect them. If setup stopped halfway last time, click It stopped halfway and use the same name, password and drive.", ready];
-  if (!missing.length) return ["You have all five already", "Apps shows what each one needs. If setup stopped halfway last time, click It stopped halfway and use the same name, password and drive.", ready];
+  if (!missing.length && first === "apps") return ["Welcome to Couchstack", "All five apps are on this PC already, so you only have to connect them.", ready];
+  if (!missing.length) return ["You have all five already", "Apps shows what each one needs. If setup stopped halfway last time, click Finish setup.", ready];
   const here = five.filter((name) => !missing.includes(name));
   const inWords = (names) => new Intl.ListFormat("en").format(names); // Radarr, Sonarr, and Jellyfin
   const words = [
     here.length && `You have ${inWords(here)} already, so this only installs the others. Existing passwords stay the same.`,
-    known.length && `Can't reach ${inWords(known)} anymore. If ${known.length === 1 ? "it's" : "they're"} uninstalled, continue. If not, open ${known.length === 1 ? "it" : "them"} first, for example in Docker, or you'll get a second one.`,
+    known.length && `Can't reach ${inWords(known)} anymore. If ${known.length === 1 ? "it's" : "they're"} uninstalled, continue. If not, open ${known.length === 1 ? "it" : "them"} first, or you'll get a second one.`,
   ];
-  return [first === "apps" ? "Welcome to Couchstack" : "Set it all up for me", words.filter(Boolean).join(" "), form];
+  return [first === "apps" ? "Welcome to Couchstack" : "Set it all up", words.filter(Boolean).join(" "), form];
 }
 
 function show(...parts) {
-  for (const part of [form, bar, list, left, old, retry, ready]) part.hidden = !parts.includes(part);
+  for (const part of [form, bar, list, left, old, signIn, retry, ready]) part.hidden = !parts.includes(part);
 }
 
 // How far it is. The first step says "3 of 5 installed", so the bar moves during that one too. It always goes on to just
@@ -159,28 +167,44 @@ async function checkLeft() {
   for (const { id, status, why, wrong, button, tip, address, todo } of cards) {
     const card = left.querySelector(`[data-card="${id}"]`);
     if (!card) continue;
-    card.classList.toggle("done", status === "ok");
-    if (id === "sites") change(card.querySelector("h3"), todo ?? "Add the sites you want to search"); // one site is in, and it isn't enough yet
-    const isLost = why?.includes("under Apps"); // it needs an app that isn't connected. Maybe you don't use that one
-    card.classList.toggle("extra", Boolean(isLost));
-    if (isLost) send(card, why, "setup.html", "Open Apps");
+    const [name, words, link] = card.querySelectorAll("h3, p, a");
+    card.first ??= [name.textContent, [...words.childNodes], link.getAttribute("href"), link.textContent]; // what the page says at first
+    const [plan, ...rest] = card.first;
+    const isDone = status === "ok";
+    const isLost = Boolean(why?.includes("If you use it")); // it needs qBittorrent, and that isn't connected
+    const noIdea = status === "unknown" && !isLost && `Can't check your ${id === "vpn" ? "VPN" : "search sites"}`; // an app is closed
+    change(name, isDone ? card.dataset.done : isLost ? "Connect qBittorrent" : noIdea || (todo ?? plan)); // todo: one site is in, and it isn't enough yet
+    card.classList.toggle("done", isDone);
+    card.classList.toggle("extra", isLost);
+    if (isLost) send(card, "Without it, Couchstack can't show your download progress or check your VPN.", "setup.html", "Open Apps");
     else if (button) send(card, wrong, "checkup.html", "Open Setup"); // Setup has a button that fixes this
     else if (tip) send(card, tip, address, "Open Prowlarr");
+    else if (noIdea) send(card, why, "setup.html", "Open Apps");
+    else send(card, ...rest);
   }
   if (!left.querySelector("[data-card]:not(.done)")) sessionStorage.left = ""; // both done? Then no page has to send you back here
-  const next = left.querySelector("li:not(.done)");
-  for (const button of left.querySelectorAll("a")) button.classList.toggle("quiet", button.parentElement !== next); // the bright one is what you do next
-  if (go.hidden) return;
-  check.classList.toggle("later", !cards.some(({ id, status, button }) => status === "problem" && (button || !["vpn", "sites"].includes(id))));
-  // Is it your first time? Then there can be a card for an app you don't use. And without a card left, you're ready.
-  for (const card of left.querySelectorAll("[data-card]")) card.hidden = cards.length > 0 && !cards.some(({ id }) => id === card.dataset.card);
-  const isReady = cards.length > 0 && !left.querySelector("[data-card]:not(.done, .extra, [hidden])");
+  const isFirst = !go.hidden;
+  if (isFirst) {
+    // The first time, there can be a card for an app you don't use. And the third card is only there when something is wrong.
+    for (const card of left.querySelectorAll("[data-card]")) card.hidden = cards.length > 0 && !cards.some(({ id }) => id === card.dataset.card);
+    const wrong = cards.filter(({ id, status, later }) => status === "problem" && !later && !["vpn", "sites"].includes(id)).map((one) => one.wrong);
+    check.classList.toggle("later", !wrong.length);
+    change(check.querySelector("h3"), "Fix this in Setup");
+    change(check.querySelector("p"), [...new Set(wrong)].join(" "));
+  }
+  // The bright button is what you do next. Is there nothing left to do? Then that's the big one at the bottom.
+  const next = left.querySelector(isFirst ? "li:not(.done, .extra, .later, [hidden])" : "li:not(.done, .extra)");
+  for (const button of left.querySelectorAll("a")) button.classList.toggle("quiet", button.parentElement !== next);
+  if (!isFirst) return;
+  const isReady = cards.length > 0 && !next;
+  change(title, isReady ? "Couchstack is ready" : said[0]);
+  change(message, isReady ? "" : said[1]);
   start.textContent = isReady ? "Start using Couchstack" : "Skip this for now";
   start.classList.toggle("quiet", !isReady);
 }
 
 function send(card, words, href, textContent) {
-  card.querySelector("p").textContent = words;
+  card.querySelector("p").replaceChildren(...[words].flat());
   Object.assign(card.querySelector("a"), { href, textContent, target: href.endsWith(".html") ? "" : "_blank" }); // our own pages stay in this window
 }
 
@@ -243,8 +267,8 @@ form.addEventListener("submit", async (event) => {
 for (const button of [retry, halfway]) {
   button.addEventListener("click", () => {
     const isNew = button.textContent === "Install what's missing"; // then nothing ran before, or it got to the end
-    title.textContent = isNew ? "Install what's missing" : "Run setup again";
-    say(message, isNew ? "Apps you have already keep their own passwords." : "Use the same name, password and drive as last time. Finished steps are kept.");
+    title.textContent = isNew ? "Install what's missing" : "Finish setup";
+    say(message, isNew ? "Apps you have already keep their own passwords." : "It goes on where it stopped. Use the same drive as last time.");
     if (!isNew) form.querySelector("#login h3").textContent = "Enter the name and password you created here last time.";
     title.classList.remove("done");
     show(form);
@@ -256,12 +280,14 @@ for (const button of [retry, halfway]) {
 // From here on it's the whole app, with the menu.
 start.addEventListener("click", async () => {
   await ask("/api/first", { step: "over" });
+  if (old.hidden) sessionStorage.left = ""; // you connected them yourself, so there's no list to come back to
   location.href = "index.html";
 });
 
 // Something went wrong, and nothing up there caught it? Then say what. Was it busy? Then ask again, because a PC that
 // falls asleep halfway loses one question.
 addEventListener("unhandledrejection", ({ reason }) => {
+  title.classList.remove("busy", "done");
   if (title.textContent !== reason.message) title.textContent = reason.message;
   if (!list.children.length) return;
   say(message, "");

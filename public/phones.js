@@ -48,6 +48,7 @@ async function look() {
   const names = JSON.stringify(now.list); // the same as last time? Then leave the list alone. Somebody may be pressing a button in it
   if (names !== last) list.replaceChildren(...now.list.map(makeRow));
   last = names;
+  add.classList.toggle("quiet", !scan.hidden); // there's a code already, so now it's your phone's turn
   open.hidden = !now.list.length;
   if (open.hidden) reopen.hidden = true; // the last phone is gone
   away.address.defaultValue = now.away; // it's there until you type in the box yourself
@@ -59,7 +60,8 @@ async function look() {
   if (!now.waiting && allow.open) allow.close("late");
   if (!now.code && !scan.hidden) {
     scan.hidden = true;
-    if (!now.waiting) message.textContent = "That code expired. Make a new one.";
+    add.classList.remove("quiet");
+    if (!now.waiting) message.textContent = "That code expired. Click Add a phone for a new one.";
   }
   if (now.code || now.waiting) timer = setTimeout(look, 2000);
 }
@@ -81,7 +83,7 @@ away.addEventListener("submit", async (event) => {
     await ask("/api/phones/away", { address: away.address.value });
     reopen.hidden = true; // those codes still have the old address in them
     line.textContent = away.address.value.trim()
-      ? "Saved. Now add your phone again, with the Tailscale code."
+      ? "Saved. Now click Add a phone, and scan the Tailscale code."
       : "No address saved. Your phone only connects at home.";
   } catch (problem) {
     line.textContent = problem.message;
@@ -97,7 +99,7 @@ function makeRow(phone) {
     await ask("/api/phones/remove", { id: phone.id });
     await look();
     const twice = "If you added that phone twice, remove the other one too.";
-    message.textContent = list.children.length ? `${phone.name} was removed. ${twice}` : `${phone.name} can't connect anymore.`;
+    message.textContent = list.children.length ? `${phone.name} was removed. ${twice}` : `${phone.name} was removed.`;
     message.focus(); // the button you pressed is gone. So the keyboard goes to the line that says how it went
   });
   return row;

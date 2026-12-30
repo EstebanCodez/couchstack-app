@@ -27,8 +27,10 @@
   </header>
 
   <main>
-    <h2>Setup</h2>
-    <p class="early"><a class="button quiet" href="fresh.html">Back</a></p>
+    <div class="top">
+      <h2>Setup</h2>
+      <button id="again" class="quiet" hidden>Check again</button>
+    </div>
     <h3 id="title" class="busy" tabindex="-1" aria-live="polite">Checking your setup...</h3>
     <div id="problems"></div>
 
@@ -39,20 +41,16 @@
 
     <section id="later" hidden>
       <h2>These can wait</h2>
-      <p class="soft">These don't stop your searches or your downloads.</p>
       <div></div>
     </section>
 
-    <p id="calm" hidden>What you connected works, and there's nothing for you to do here.</p>
-
-    <div class="buttons">
-      <button id="again" class="quiet" hidden>Check again</button>
-    </div>
     <details id="fine" hidden>
       <summary></summary>
       <ul class="lights"></ul>
-      <p class="soft">This page changes nothing by itself. It can see if qBittorrent is tied to your VPN, but it can't promise that the VPN works.</p>
+      <p class="soft">Setup can check if qBittorrent is tied to your VPN, but not if the VPN itself works.</p>
     </details>
+
+    <p class="early"><a id="back" class="button quiet" href="fresh.html">Back</a></p>
   </main>
 
   <template id="problem">

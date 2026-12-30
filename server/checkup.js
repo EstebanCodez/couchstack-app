@@ -29,14 +29,17 @@ export async function runCheckup(stack) {
 }
 
 // These two want a key from you first, so they're easy to forget. Then nobody looked at your VPN, and the page has to say so.
-const easyToForget = { qbittorrent: "qBittorrent", jellyfin: "Jellyfin" };
+const easyToForget = {
+  qbittorrent: "Your VPN wasn't checked, because qBittorrent isn't connected.",
+  jellyfin: "Jellyfin isn't connected.",
+};
 function notConnected(stack) {
   const skipped = checks.filter(({ needs: [type, second] }) => !second && easyToForget[type] && !stack[type]);
   return skipped.map((check) => ({
     id: check.id,
     name: check.name(stack),
     status: "unknown",
-    why: `${easyToForget[check.needs[0]]} isn't connected. If you use it, connect it under Apps.`,
+    why: `${easyToForget[check.needs[0]]} If you use it, connect it under Apps.`,
   }));
 }
 

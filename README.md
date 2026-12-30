@@ -9,7 +9,7 @@ Find a movie, press one button, watch it in Jellyfin. Couchstack is one page on 
 - **Setup** looks at the five apps and says what's wrong in plain words, often with a button that fixes it.
 - **VPN** shows if the downloads go through it.
 - **Phones** makes your phone the remote.
-- **Set it all up for me** gets the five apps for you when you don't have them yet.
+- **Set it all up** gets the five apps for you when you don't have them yet.
 
 Couchstack doesn't include any media or search sources. It connects to your own apps and whatever sources you add in Prowlarr. Only download what you're allowed to.
 

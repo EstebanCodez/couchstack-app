@@ -16,7 +16,7 @@ export async function ask(address, send, seconds = 35) {
   try {
     reply = await fetch(address, options);
   } catch {
-    if (onPhone) throw new Error("Can't reach your PC. Make sure it's awake, Couchstack is open on it, and this phone is still paired.", { cause: "lost" });
+    if (onPhone) throw new Error("Can't reach your PC. Make sure it's awake, with Couchstack open. If that doesn't help, check your Wi-Fi, then add this phone again on your PC.", { cause: "lost" });
     throw new Error("Couchstack isn't running. Open it, then try again.");
   }
   const answer = await reply.json().catch(() => null); // Tailscale answers for a PC that doesn't, but with nothing in it

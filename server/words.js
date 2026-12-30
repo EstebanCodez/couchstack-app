@@ -3,30 +3,30 @@
 // What qBittorrent calls it, and what it means. "downloading" isn't here, because that one gets a number.
 const downloadWords = {
   metaDL: "Getting the details. That can take a few minutes.",
-  stalledDL: "Stalled: nobody is sharing it right now. It'll keep trying.",
+  stalledDL: "Nobody is sharing it right now. qBittorrent keeps trying.",
   queuedDL: "Waiting for its turn.",
-  stoppedDL: "Paused in qBittorrent. Resume it there to continue.",
+  stoppedDL: "Paused in qBittorrent. Resume it there.",
   checkingDL: "Checking the files that are already here.",
 };
 
 // When a copy is no good, this is how you swap it.
-const swapIt = "click Pick another copy next to it, on your PC.";
+const swapIt = "On your PC, click Pick another copy.";
 const pickIt = "In APP, open Activity > Queue and click the Manual Import button in its row (the person icon). Make sure the box in front of your file is checked. If something in that row is red, click it and fill it in. Then click Import.";
 
 // A piece of what Radarr or Sonarr says when a finished file won't go into your library.
 // Met a new one? Add a line.
 const translations = [
   ["Not enough free space", "Your drive is full. Free up space and it'll continue."],
-  ["already imported at", `The rest wasn't in this download, or can't be used. To look for it, ${swapIt}`],
-  ["No files found are eligible for import", `Downloaded, but APP found no video in it that it can use. To get another one, ${swapIt}`],
-  ["qBittorrent is reporting an error", "qBittorrent gave up on it. Usually that means the drive is full. Free up space, then resume it there."],
+  ["already imported at", `The rest wasn't in this download, or can't be used. ${swapIt}`],
+  ["No files found are eligible for import", `Downloaded, but APP can't use it. ${swapIt}`],
+  ["qBittorrent is reporting an error", "qBittorrent stopped it, probably because the drive is full. Free up space, then resume it in qBittorrent."],
   ["Manual Import required", `Downloaded, but APP isn't sure what it is. ${pickIt}`],
   ["Automatic import is not possible", `Downloaded, but APP isn't sure what it is. ${pickIt}`],
   ["Single episode file contains all episodes", `Downloaded, but APP can't tell which episode is which. ${pickIt}`],
-  ["Caution: Found", `That's not a video. It can be a virus, so don't open it. To get another copy, ${swapIt}`],
-  ["Sample", `That was only a short clip. To get another copy, ${swapIt}`],
-  ["movies expected in this release", `Downloaded, but APP found no video in it that it can use. To get another one, ${swapIt}`],
-  ["episodes expected in this release", `Episodes are missing in this copy, or can't be used. To get another one, ${swapIt}`],
+  ["Caution: Found", `That's not a video. It can be a virus, so don't open it. ${swapIt}`],
+  ["Sample", `That was only a short clip. ${swapIt}`],
+  ["movies expected in this release", `Downloaded, but APP can't use it. ${swapIt}`],
+  ["episodes expected in this release", `Episodes are missing in this copy, or can't be used. ${swapIt}`],
 ];
 
 // Radarr asks qBittorrent once a minute. So when a download is in, it can still be saying what it saw before that.
@@ -34,8 +34,8 @@ const oldNews = /stalled with no connections|downloading metadata|magnet link/;
 
 // Something wrong with the app itself. Then nothing can start, whatever you ask for.
 export const troubles = {
-  DownloadClientCheck: "APP can't reach qBittorrent, so nothing can start. Make sure it's open, then click Setup on your PC.",
-  IndexerSearchCheck: "APP can't search, because none of its search sites work right now. On your PC, click Setup.",
+  DownloadClientCheck: "APP can't reach qBittorrent, so this can't start. On your PC, open Setup.",
+  IndexerSearchCheck: "None of APP's search sites work right now. On your PC, open Setup.",
 };
 
 // One movie or show. The first question that gets a yes decides.
@@ -47,6 +47,7 @@ export function describe({ app, here, lines, health, wanted, out, searching, jus
   if (!out) return { words: "Not out yet. The search starts when it is.", state: "waiting" };
 
   const trouble = health.map((one) => troubles[one.source]).find(Boolean);
+  if (trouble === troubles.DownloadClientCheck && downloads === null) return { words: "Waiting for qBittorrent to answer.", state: "stuck" }; // the note at the top says what to do
   if (trouble) return { words: trouble.replace("APP", app), state: "stuck" };
   if (lines.length) return { words: "Found a copy. Starting soon.", state: "waiting" };
 
@@ -74,7 +75,7 @@ function describeSecond({ app, lines, downloads, paused }) {
   if (isQuiet) return { words: "Ready.", state: "ready" };
   return secondWords(describeDownload({ app, lines, downloads, paused }));
 }
-export const secondWords = ({ words, percent }) => ({ words: `Ready to watch. Other copy: ${words}`, state: "ready", percent, second: true });
+export const secondWords = ({ words, percent }) => ({ words: `Ready. Other copy: ${words}`, state: "ready", percent, second: true });
 
 // lines are its lines in the queue. A whole season is one download with a line for each episode.
 export function describeDownload({ app, lines, downloads, paused }) {
@@ -82,7 +83,7 @@ export function describeDownload({ app, lines, downloads, paused }) {
     if (lines.some((line) => messagesOf(line).length)) return describeMove(app, lines); // the app knows what's wrong
     return { words: "Sent to qBittorrent. To see the download progress, connect qBittorrent on your PC, under Apps.", state: "waiting" };
   }
-  if (!downloads) return { words: "Sent to qBittorrent, but its progress can't be read right now. If qBittorrent is closed, open it and the download continues.", state: "stuck" };
+  if (!downloads) return { words: "Waiting for qBittorrent to answer.", state: "stuck" };
 
   const ids = new Set(lines.map((line) => line.downloadId)); // a Set keeps each one once
   const going = [...ids].map((id) => downloads.get(id)).filter(Boolean);
@@ -93,7 +94,7 @@ export function describeDownload({ app, lines, downloads, paused }) {
   const busy = going.find((one) => one.state === "downloading") ?? going[0];
   const quiet = (Date.now() / 1000 - busy.last_activity) / 60; // minutes since the last piece came in
   if (["metaDL", "stalledDL"].includes(busy.state) && quiet > 1440) {
-    const advice = `If your PC or VPN was off, give it an hour first. To get another copy, ${swapIt.replace("APP", app)}`;
+    const advice = "If your PC and VPN were on, nobody is sharing this copy. On your PC, click Pick another copy.";
     return { words: `Nothing has downloaded for ${amount(quiet)}. ${advice}`, state: "stuck", percent };
   }
   if (busy.state === "metaDL" && busy.time_active > 600) { // ten minutes is a lot for this

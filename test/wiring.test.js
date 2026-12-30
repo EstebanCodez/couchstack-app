@@ -134,11 +134,11 @@ test("a link that's missing or switched off isn't called fine", async (t) => {
   assert.equal(await whatsWrong(stack, links[4]), "They aren't connected yet.");
   await connect(stack, links[4]);
   world.setup.radarr.links[0].onDownload = false;
-  assert.equal(await whatsWrong(stack, links[4]), "The link is switched off, or a part of it is.");
+  assert.equal(await whatsWrong(stack, links[4]), "The link isn't fully switched on in Radarr.");
 
   await connect(stack, links[2]);
   world.setup.prowlarr.links[0].syncLevel = "disabled"; // that's how Prowlarr says it
-  assert.equal(await whatsWrong(stack, links[2]), "The link is switched off, or a part of it is.");
+  assert.equal(await whatsWrong(stack, links[2]), "The link isn't fully switched on in Prowlarr.");
   assert.equal(await connect(stack, links[2]), "changed");
   assert.equal(world.setup.prowlarr.links[0].syncLevel, "fullSync");
 
@@ -146,7 +146,7 @@ test("a link that's missing or switched off isn't called fine", async (t) => {
   assert.equal(await connect(stack, links[4]), "changed");
   const updateLibrary = () => world.setup.radarr.links[0].fields.find((box) => box.name === "updateLibrary");
   updateLibrary().value = false;
-  assert.equal(await whatsWrong(stack, links[4]), "The link is switched off, or a part of it is.");
+  assert.equal(await whatsWrong(stack, links[4]), "The link isn't fully switched on in Radarr.");
   assert.equal(await connect(stack, links[4]), "changed");
   assert.equal(updateLibrary().value, true);
 });

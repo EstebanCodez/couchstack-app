@@ -6,7 +6,7 @@ import { homedir, networkInterfaces } from "node:os";
 import path from "node:path";
 import { promisify } from "node:util";
 import { getKey } from "../setup/jellyfin.js";
-import { ask, Problem } from "./apps.js";
+import { ask, isOnThisPC, Problem } from "./apps.js";
 import { helpFor, refusals } from "./keyhelp.js";
 
 const run = (program, words) => promisify(execFile)(program, words, { windowsHide: true }); // no black window
@@ -90,7 +90,8 @@ export async function findApps(stack, save, pc) {
   for (const { app, state, isNew } of best) {
     if (state === "found" && isNew) await save(app);
   }
-  return best.map(describe);
+  // Is it on this PC, or on another one? Then the page doesn't offer to install it.
+  return best.map((one) => ({ ...describe(one), isHere: !isOnThisPC(one.app) || Boolean(pc.has?.(one.app.type)) }));
 }
 
 // We can know three things about an app: what you told us before, what its own file says, and where it usually is.

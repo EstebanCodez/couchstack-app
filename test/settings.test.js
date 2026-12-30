@@ -47,7 +47,7 @@ test("a drive that's full: it says so, and the old settings stay whole", async (
     throw Object.assign(new Error("ENOSPC: no space left on device, write"), { code: "ENOSPC" });
   });
   syncBuiltinESMExports(); // so settings.js gets this one too
-  await assert.rejects(save({ ...radarr, address: "http://127.0.0.1:9999", key: "a-new-key" }), /drive with Windows on it is full/);
+  await assert.rejects(save({ ...radarr, address: "http://127.0.0.1:9999", key: "a-new-key" }), /your Windows drive is full/);
   t.mock.restoreAll();
   syncBuiltinESMExports();
   assert.equal((await openSettings(folder)).apps[0].address, radarr.address);
