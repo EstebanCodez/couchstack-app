@@ -750,7 +750,7 @@ test("you have all five, and only want Proton VPN: it gets that one, and changes
   assert.equal(world.programs.proton, "new");
 });
 
-test("Proton VPN takes its time: the five go on, and until it's there the page says that it's coming", { skip: noProton }, async (t) => {
+test("Proton VPN takes its time: the five go on, and until it's there the page says that it's coming", async (t) => {
   const { press, world, ask, look } = await startEmpty(t);
   world.isInstalling = true;
   assert.deepEqual(await press({ proton: "on" }), []);
