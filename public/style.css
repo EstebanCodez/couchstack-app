@@ -263,18 +263,21 @@ dialog:has(> .close) h2 { padding-right: 36px; } /* a long title stops before th
 /* VPN: why you need one, how it is now, and a button for each one you can pick */
 #vpn { max-width: 760px; }
 #cards:empty { display: none; }
-.good { display: grid; grid-template-columns: 34px 1fr; align-items: center; gap: 4px 18px; padding: 22px; border: 1px solid var(--lamp); background: var(--panel); }
-.good::before { content: ""; grid-row: span 2; width: 13px; height: 25px; margin: 0 0 8px 8px; border: solid var(--lamp); border-width: 0 4px 4px 0; rotate: 45deg; } /* two sides of a box that's turned around: a checkmark */
-.looking { padding: 22px; border: 1px solid var(--line); background: var(--panel); }
-.good h3, .looking h3 { font-size: 24px; font-weight: 400; }
-.looking p { margin-top: 6px; }
-.good p { color: var(--soft); }
+/* The page VPN: one box, with a row for each thing. A checkmark is two sides of a box that's turned around. A ring is still to do. */
+#now, #more li { padding: 20px 22px; border: 1px solid var(--line); background: var(--panel); }
+#now.note { border: 1px dashed var(--off); }
+#now p, #more p { margin-top: 4px; color: var(--soft); }
+#now.good, #more li { position: relative; padding-left: 68px; }
+#now.good::before, #more li::before { content: ""; position: absolute; left: 26px; top: 24px; width: 16px; height: 16px; border: 2px solid var(--soft); border-radius: 50%; }
+#now.good::before, #more .done::before { content: "\200b" / "Done:"; left: 29px; top: 20px; width: 9px; height: 17px; border: solid var(--lamp); border-width: 0 3px 3px 0; border-radius: 0; rotate: 45deg; forced-color-adjust: none; }
+#more { padding: 0; list-style: none; }
+#more li { border-top: 0; }
 #others button { border-color: var(--edge); background: none; color: var(--text); }
 #others button:hover { border-color: var(--lamp); color: var(--lamp); }
 
 /* Set it all up: a form, then a list of how far it is, and then what's left for you */
 main a:not(.button) { color: var(--lamp); }
-#fresh, #left, #more { display: grid; gap: 22px; }
+#fresh, #left { display: grid; gap: 22px; }
 #missing { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 fieldset, legend { padding: 0 0 8px; border: 0; }
 #login label { display: grid; gap: 4px; color: var(--soft); font-size: 16px; }
@@ -294,16 +297,15 @@ fieldset, legend { padding: 0 0 8px; border: 0; }
    \200b is a letter that you can't see. A screen reader skips the word behind the / when there's no letter at all */
 #steps .waiting::before { content: "\200b" / "Waiting:"; }
 #steps .busy::before { content: ""; content: "\200b" / "Busy:"; width: 20px; height: 20px; border: 3px solid var(--line); border-top-color: var(--lamp); border-radius: 50%; background: none; }
-#steps .on::before, #left .done::before, #more .done::before, h2.done::before { content: ""; content: "\200b" / "Done:"; width: 9px; height: 17px; margin: 0; border: solid var(--lamp); border-width: 0 3px 3px 0; background: none; box-shadow: none; rotate: 45deg; translate: 0 -2px; forced-color-adjust: none; }
+#steps .on::before, #left .done::before, h2.done::before { content: ""; content: "\200b" / "Done:"; width: 9px; height: 17px; margin: 0; border: solid var(--lamp); border-width: 0 3px 3px 0; background: none; box-shadow: none; rotate: 45deg; translate: 0 -2px; forced-color-adjust: none; }
 #steps .off { grid-template-columns: 22px 1fr; padding: 10px 0; }
 #steps .off small { grid-column: 2; margin-top: -10px; text-align: left; }
 h2.done::before { display: inline-block; width: 13px; height: 25px; margin: 0 20px 0 8px; border-width: 0 4px 4px 0; }
-#left, #more { counter-reset: left; gap: 10px; padding: 0; list-style: none; }
-#left li, #more li { display: grid; grid-template-columns: 30px 1fr auto; align-items: center; gap: 10px 14px; padding: 18px; border: 1px solid var(--line); background: var(--panel); counter-increment: left; }
-#left li::before, #more li::before { content: counter(left); justify-self: center; color: var(--soft); font-size: 22px; font-weight: 300; }
-#left p, #left .done h3, #more p, #more .done h3 { color: var(--soft); }
-#left .done p, #more .done p { display: none; }
-#more p { grid-column: 2; }
+#left { counter-reset: left; gap: 10px; padding: 0; list-style: none; }
+#left li { display: grid; grid-template-columns: 30px 1fr auto; align-items: center; gap: 10px 14px; padding: 18px; border: 1px solid var(--line); background: var(--panel); counter-increment: left; }
+#left li::before { content: counter(left); justify-self: center; color: var(--soft); font-size: 22px; font-weight: 300; }
+#left p, #left .done h3 { color: var(--soft); }
+#left .done p { display: none; }
 #back { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; }
 @media (max-width: 700px) {
   #left .button { grid-column: 2; justify-self: start; }
@@ -311,7 +313,7 @@ h2.done::before { display: inline-block; width: 13px; height: 25px; margin: 0 20
   #steps small { grid-column: 2; text-align: left; }
   #steps small:empty { display: none; }
 }
-@media (forced-colors: active) { #steps .on::before, #left .done::before, #more .done::before, h2.done::before { border-color: CanvasText; } }
+@media (forced-colors: active) { #steps .on::before, #left .done::before, #now.good::before, #more .done::before, h2.done::before { border-color: CanvasText; } }
 #bar progress::-webkit-progress-value { transition: inline-size 20s cubic-bezier(0.1, 0.7, 0.2, 1); } /* fast at first, and then slower and slower */
 #bar.full progress::-webkit-progress-value { transition-duration: 0.8s; } /* the last bit goes quickly */
 #steps li { transition: color 0.5s; }

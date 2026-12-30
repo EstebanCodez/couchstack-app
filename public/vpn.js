@@ -29,6 +29,10 @@ const protonWaits = { title: "Turn on Proton VPN", words: "Sign in, open Countri
 const protonComes = { title: "Installing Proton VPN", words: "This can take a few minutes. After that, you sign in to it here." };
 const itsOff = { title: "Your VPN is off", words: "Turn it back on, and your downloads continue. Did you switch to another VPN? Turn that one on, and it shows up here." };
 const anotherOne = { title: "The VPN you picked is off", words: "Your downloads are waiting, but another VPN is on. If it's yours, click it." };
+const speedOn = (port) => ({ title: "Port forwarding is on", words: `qBittorrent uses port ${port}. If it changes, Couchstack updates it.` });
+const speedOff = { title: "Turn on port forwarding for more speed", words: "In Proton VPN, open Countries, then P2P, and connect to one of those. Then click Port forwarding on the right, switch it on, and click Apply." };
+const killOn = { title: "The kill switch is on", words: "If the VPN drops, it cuts your internet." };
+const killOff = { title: "Turn on the kill switch (recommended)", words: "In Proton VPN, click Kill switch on the right and pick Standard. If the VPN drops, it cuts your internet." };
 
 // Asks which ones there are. With one that you click, it ties qBittorrent to that one first.
 // A quiet look happens by itself every five seconds. So there's no button for it, and you only notice when something changed.
@@ -93,18 +97,18 @@ function showNow(isOn, name, light, isNone) {
 // With Proton VPN we can see two more things. You're safe without them. The port is for speed, and the kill switch is a second lock.
 function showMore(found) {
   more.hidden = !found;
-  if (!found) {
-    for (const line of more.children) line.className = "done"; // nothing to do in there
-    return;
-  }
-  const { port, killSwitch } = found;
+  const { port, killSwitch } = found ?? { port: 1, killSwitch: true }; // nothing to do in there
   const [first, second] = more.children;
-  first.classList.toggle("done", Boolean(port));
-  say(first.querySelector("h3"), port ? `Port ${port} is in qBittorrent, and updates by itself` : "Get the best speed");
-  second.classList.toggle("done", killSwitch === true);
+  fill(first, port, port ? speedOn(port) : speedOff);
+  fill(second, killSwitch, killSwitch ? killOn : killOff);
   second.hidden = killSwitch === null; // we can't tell. Then the line at the bottom says it
-  extra.hidden = !second.hidden;
-  say(second.querySelector("h3"), killSwitch ? "The kill switch is on" : "Turn on the kill switch (recommended)");
+  if (found) extra.hidden = !second.hidden;
+}
+
+function fill(line, isDone, { title, words }) {
+  line.classList.toggle("done", Boolean(isDone));
+  say(line.querySelector("h3"), title);
+  say(line.querySelector("p"), words);
 }
 
 function makeButton({ name, value }) {
