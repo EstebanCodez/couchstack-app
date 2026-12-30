@@ -43,9 +43,15 @@ const meanwhile = ([first]) =>
     ? "This takes a few minutes. Leave Couchstack open. You can keep using your PC."
     : "Windows asks for your permission once. Click Yes. If you don't see the question, click the flashing shield in the taskbar.";
 
-// "Install the apps" is on the list. While it's busy with that, the big line says "Installing the apps".
-const busyWith = { Install: "Installing", Create: "Creating", Set: "Setting", Connect: "Connecting" };
-const sayBusy = ({ name }) => name.replace(/^\w+/, (word) => busyWith[word] ?? word);
+// First it says "Install the apps", then "Installing the apps", and then "Apps installed".
+const tenses = { Install: ["Installing", "installed"], Create: ["Creating", "created"], "Set up": ["Setting up", "set up"], Connect: ["Connecting", "connected"] };
+function sayStep(name, state) {
+  const [, verb, what] = name.match(/^(Set up|\w+) (.+)/);
+  const [busy, done] = tenses[verb];
+  if (state === "busy") return `${busy} ${what}`;
+  if (state === "done") return `${what.replace(/^the (.)/, (_, letter) => letter.toUpperCase())} ${done}`;
+  return name;
+}
 
 // The first step that isn't over yet. Right after you press the button there's none, and then it says -1.
 const findNow = (steps) => steps.findIndex((step) => ["busy", "waiting"].includes(step.state));
@@ -54,7 +60,7 @@ const findNow = (steps) => steps.findIndex((step) => ["busy", "waiting"].include
 function describe({ can, missing, known, busy, steps }) {
   const done = steps.filter((step) => step.state === "done").length;
   if (busy && findNow(steps) < 0) return ["Getting ready", ""];
-  if (busy) return [sayBusy(steps[findNow(steps)]), meanwhile(steps), bar, list];
+  if (busy) return [sayStep(steps[findNow(steps)].name, "busy"), meanwhile(steps), bar, list];
   if (steps.length > done) return ["Setup isn't finished yet", `${done} of ${steps.length} steps are done, and those are kept. Fix the first problem, then try again with the same name, password and drive.`, list, retry];
   if ((steps.length || sessionStorage.left) && !missing.length) return ["All five apps are installed and connected", "These last things are up to you. Prowlarr and Jellyfin ask for the name and password you created.", left, old];
   if (!can) return ["This only works on Windows", ""];
@@ -89,7 +95,7 @@ function drawSteps(steps) {
     const line = list.children[i] ?? list.appendChild(document.createElement("li"));
     if (!line.children.length) line.append(document.createElement("span"), document.createElement("small"));
     line.className = { done: "on", problem: "off" }[state] ?? state;
-    say(line.children[0], name);
+    say(line.children[0], sayStep(name, state));
     say(line.children[1], words);
   }
 }

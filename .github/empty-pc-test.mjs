@@ -72,7 +72,7 @@ await step("one press, and a few minutes", async () => {
   await until("the end", async () => {
     const now = (await lines()).filter((one) => /: (busy|problem)/.test(one)).join(" ") || (await title());
     if (!said.at(-1)?.endsWith(now)) said.push(`${Math.round((Date.now() - began) / 1000)} s: ${now}`);
-    if (/Install the apps: busy. 2 /.test(now)) await app.picture("empty-2-busy");
+    if (/Installing the apps: busy. 2 /.test(now)) await app.picture("empty-2-busy");
     return isOver();
   }, 900);
   await app.picture("empty-3-the-end");
