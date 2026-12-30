@@ -1,5 +1,5 @@
 // What only qBittorrent can tell: is the VPN on, and how far is each download right now?
-import { ask, Problem } from "./apps.js";
+import { ask, isOnThisPC, Problem } from "./apps.js";
 
 // qBittorrent has no idea what a VPN is. It does know which network card it's tied to, and which cards there are right now.
 // VPN off means that one is gone. Some VPNs leave it there, and then it has no real address.
@@ -94,7 +94,7 @@ function isUnplugged(card, cards, pc) {
 // These are never a VPN: your own cable, Wi-Fi and SIM card, and what Windows and other programs make. value starts with the
 // kind of card, and that's the same word in every language. Some VPNs are the same kind as your own line. Then the name tells.
 const isHome = ({ name, value } = {}) =>
-  /^(eth|en|wl|wireless|iftype24|ppp|lo|tunnel)/.test(value) ? !/vpn|tap/i.test(name) : /^tailscale/i.test(name);
+  /^(eth|en|wl|wireless|iftype24|ppp|lo|tunnel)/.test(value) ? !/vpn|tap|protun/i.test(name) : /^tailscale/i.test(name);
 
 // The cards that can be your VPN. One that's switched off isn't on the list.
 async function findVpns(qbittorrent, pc) {
@@ -104,11 +104,48 @@ async function findVpns(qbittorrent, pc) {
   return cards.filter((card, i) => !addresses[i].every(isMadeUp));
 }
 
-export async function readVpn({ qbittorrent, box, pc }) {
+export async function readVpn(stack) {
+  const { qbittorrent, box, pc } = stack;
   if (!qbittorrent) throw new Problem("qBittorrent isn't connected yet. Do that first, under Apps.", 400);
   if (box) throw new Problem("Your VPN box already does this.", 400);
   const [cards, light, settings] = await Promise.all([findVpns(qbittorrent, pc), checkVpn(qbittorrent, pc), ask(qbittorrent, "/api/v2/app/preferences")]);
-  return { cards, light, picked: settings.current_network_interface, proton: pc.has("proton") };
+  const picked = settings.current_network_interface;
+  const isComing = await isProtonComing(stack);
+  const answer = { cards, light, picked, isComing, proton: !isComing && pc.has("proton") };
+  if (!answer.proton || !isOnThisPC(qbittorrent)) return answer;
+  const card = cards.find((one) => one.value === picked);
+  if (card && isProton(card) && light.state === "on") {
+    const { port, killSwitch } = await pc.readProton();
+    return { ...answer, more: { port, killSwitch, isSame: port === settings.listen_port } };
+  }
+  // Is qBittorrent still waiting for its first VPN? Or did Proton go on with another protocol, and does its card have another
+  // name now? Then it's clear which one you want.
+  const isWaiting = picked === noCard || (!card && isProton({ name: settings.current_interface_name }));
+  return { ...answer, next: isWaiting ? cards.find(isProton)?.value : undefined };
+}
+
+// The names of its cards, one for each kind of protocol.
+const isProton = ({ name }) => /^(ProtonVPN( TUN)?|ProTUN)$/i.test(name ?? "");
+
+// Its installer goes on by itself after the five are there. Until that's over, you can't open it.
+export async function isProtonComing(stack) {
+  if (stack.isProtonComing) stack.isProtonComing = await stack.pc.isInstalling();
+  return Boolean(stack.isProtonComing);
+}
+
+// With Proton VPN you don't have to do anything in qBittorrent. It gets the right card, and the same port that Proton has.
+// That one changes nearly every time you connect. upnp is the other way to get a port, and the two get in each other's way.
+export async function syncProton(stack) {
+  if (!stack.qbittorrent || stack.box || !stack.pc.has("proton")) return;
+  const now = await readVpn(stack);
+  await givePort(stack, now.next ? await pickVpn(stack, now.next) : now);
+}
+
+export async function givePort(stack, now) {
+  if (!now.more?.port || now.more.isSame) return now;
+  const wanted = JSON.stringify({ listen_port: now.more.port, random_port: false, upnp: false });
+  await ask(stack.qbittorrent, "/api/v2/app/setPreferences", { method: "POST", form: { json: wanted } });
+  return now;
 }
 
 // Proton VPN is on this PC, and it's closed or behind another window.

@@ -47,14 +47,17 @@ export function startQbittorrent({ port, world }) {
       },
       "GET /api/v2/app/version": () => [200, "v5.3.1"],
       "GET /api/v2/app/buildInfo": () => [200, { libtorrent: "2.1.3.0" }],
-      "GET /api/v2/app/preferences": () => [200, { ...world.network, web_ui_api_key: mine().keys ? "pretend-key" : "" }],
+      "GET /api/v2/app/preferences": () => [200, { ...world.network, current_interface_name: world.tiedName ?? "", web_ui_api_key: mine().keys ? "pretend-key" : "" }],
       "POST /api/v2/app/setPreferences": ({ body }) => {
         const { web_ui_username: name, web_ui_password: password, ...rest } = JSON.parse(body.json);
         if (name) mine().who = { name, password };
         // Another card? Then it looks for that one. With the one it has already, it does nothing.
         const { current_network_interface: old } = world.network;
         Object.assign(world.network, rest);
-        if (world.network.current_network_interface !== old) world.isDeaf = false;
+        if (world.network.current_network_interface !== old) {
+          world.isDeaf = false;
+          world.tiedName = cardsOf(world).find((card) => card.value === world.network.current_network_interface)?.name ?? "";
+        }
         return [200];
       },
       "GET /api/v2/transfer/info": () => [200, { connection_status: world.isDeaf ? "disconnected" : "connected", dl_info_speed: 0 }],

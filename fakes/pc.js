@@ -43,10 +43,12 @@ export function pretendPC(world) {
       for (const type of types) {
         await wait(world.secondsEach * 1000);
         world.programs[type] = "new";
-        if (type === "proton") world.vpn = false; // you still have to sign in
+        if (type === "proton") Object.assign(world, { vpn: false, proton: { port: null, killSwitch: false } }); // you still have to sign in
         if (byThemselves.includes(type)) start(type);
       }
     },
+    isInstalling: async () => Boolean(world.isInstalling),
+    readProton: async () => ({ ...world.proton }),
     otherVpn: async () => world.otherVpn ?? null,
     async open(type) {
       if (type === "proton") return soon(world, () => (world.vpn = true));

@@ -118,6 +118,8 @@ console.log(`Open http://localhost:3000
 
 Now make things go wrong. Type one of these and press Enter:
   vpn off          vpn on
+  port off         port on           port forwarding in Proton VPN. Each time you get another one
+  kill off         kill on           its kill switch
   radarr closed    radarr slow    radarr rubbish    radarr ok
   The other names work too: sonarr, prowlarr, qbittorrent, jellyfin.
   stuck            the last thing you asked for won't go into your library
@@ -137,6 +139,8 @@ Stop with Ctrl+C.`);
 
 const commands = {
   vpn: (state) => (world.vpn = state !== "off"),
+  port: (state) => (world.proton.port = state === "off" ? null : 30_000 + Math.floor(Math.random() * 30_000)),
+  kill: (state) => (world.proton.killSwitch = state !== "off"),
   stuck: () => Object.assign(world.list.at(-1) ?? {}, {
     stage: "moving",
     percent: 100,
@@ -174,6 +178,8 @@ const commands = {
 const behind = {
   ...Object.fromEntries(apps.map(({ type }) => [type, ["closed", "slow", "rubbish", "starting", "newkey", "ok"]])),
   vpn: ["off", "on"],
+  port: ["off", "on"],
+  kill: ["off", "on"],
   break: [...Object.keys(breaks), "all"],
   new: ["version"],
 };

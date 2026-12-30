@@ -12,7 +12,7 @@ import { bringBack, isHalfGone, lookInside, readLibrary, remove } from "./librar
 import { watchReleases } from "./newer.js";
 import { makePhoneDoor } from "./phone.js";
 import { makePicked } from "./picked.js";
-import { lookAgain, openProton, pickVpn, readVpn } from "./qbittorrent.js";
+import { givePort, lookAgain, openProton, pickVpn, readVpn, syncProton } from "./qbittorrent.js";
 import { addMovie, lookForMovie } from "./radarr.js";
 import { search } from "./search.js";
 import { stopSeeding } from "./seeding.js";
@@ -52,7 +52,7 @@ export function start({
   stack.pc = pc;
   if (stack.gluetun) stack.box = watchBox(stack, engine);
   // Once a minute, also when nobody has the page open. No qBittorrent, or one in a box? Then this does nothing.
-  setInterval(() => lookAgain(stack).catch(() => {}), 60_000).unref();
+  setInterval(() => syncProton(stack).then(() => lookAgain(stack)).catch(() => {}), 60_000).unref();
   setInterval(() => bringBack(stack).catch(() => {}), 60_000).unref();
   setInterval(() => stopSeeding({ stack, seeding, save: saveSeeding }).catch(() => {}), 60_000).unref();
   const copies = makeCopies(stack);
@@ -124,7 +124,7 @@ export function start({
     ...update,
     ...fresh,
     "POST /api/first": firstTime.job,
-    "GET /api/vpn": () => readVpn(stack),
+    "GET /api/vpn": async () => givePort(stack, await readVpn(stack)), // you're looking, so don't wait for that minute
     "POST /api/vpn": ({ body }) => pickVpn(stack, body.card),
     "POST /api/proton": () => openProton(stack),
   };

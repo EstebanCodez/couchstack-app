@@ -1,5 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import { startAll } from "../fakes/all.js";
 import { makeBox } from "../fakes/box.js";
 import { movie, put } from "../fakes/world.js";
@@ -128,4 +131,70 @@ test("Proton VPN is here, but not on: one click opens it. Isn't it here? Then it
   const { number, answer } = await open();
   assert.notEqual(number, 200);
   assert.match(answer.error ?? answer.problem ?? JSON.stringify(answer), /Couldn't open Proton VPN/);
+});
+
+test("Proton VPN comes on: qBittorrent gets its card and its port, and you did nothing", async (t) => {
+  t.mock.timers.enable({ apis: ["setInterval"] });
+  const { world } = await startAll(t);
+  Object.assign(world.network, { current_network_interface: "not-picked-yet", listen_port: 6881, upnp: true });
+  world.proton.port = 36652;
+  t.mock.timers.tick(60_000);
+  assert.ok(await until(async () => world.network.listen_port === 36652, 5));
+  assert.deepEqual([world.network.current_network_interface, world.network.upnp], ["vpn-card", false]);
+  world.proton.port = 41999; // you connected again
+  t.mock.timers.tick(60_000);
+  assert.ok(await until(async () => world.network.listen_port === 41999, 5));
+});
+
+test("no port in Proton VPN: that's fine, and qBittorrent keeps the one it has", async (t) => {
+  const { ask, world } = await startAll(t);
+  world.proton = { port: null, killSwitch: false };
+  const { answer } = await ask("/api/vpn");
+  assert.deepEqual([answer.light.state, answer.more], ["on", { port: null, killSwitch: false, isSame: false }]);
+  assert.equal(world.network.listen_port, 41202);
+});
+
+test("Proton goes on with another protocol, so its card has another name: qBittorrent follows. With another VPN it never does", async (t) => {
+  const { ask, world } = await startAll(t);
+  world.network.current_network_interface = "not-picked-yet";
+  await ask("/api/vpn", { card: "vpn-card" });
+  world.vpn = false;
+  world.cards.push({ name: "ProTUN", value: "other-card", addresses: ["10.2.0.9"] });
+  assert.equal((await ask("/api/vpn")).answer.next, "other-card");
+  Object.assign(world, { tiedName: "Another VPN" });
+  assert.equal((await ask("/api/vpn")).answer.next, undefined);
+});
+
+test("another VPN than Proton, or a qBittorrent that isn't tied to one: its port stays yours", async (t) => {
+  const { ask, world } = await startAll(t);
+  world.proton.port = 36652;
+  world.cards.push({ name: "Another VPN", value: "another", addresses: ["10.9.0.2"] });
+  for (const card of ["another", ""]) {
+    world.network.current_network_interface = card;
+    assert.equal((await ask("/api/vpn")).answer.more, undefined);
+    assert.equal(world.network.listen_port, 41202);
+  }
+});
+
+test("what Proton VPN writes down: only a port that's still good counts", async (t) => {
+  const { findKillSwitch, findPort, readProton } = await import("../server/proton.js");
+  const now = Date.parse("2026-12-30T10:00:00.000Z");
+  const line = (status, pair, ago = 5) => `${new Date(now - ago * 1000).toISOString()} | INFO  | PROCESS.COMM | Received PortForwarding Status '${status}' triggered at '12/30/2026 9:00:00 AM', Port pair ${pair}, expiring in 02:00:00 at 12/30/2026 11:00:00 AM | {"Caller":"x"}`;
+  const good = line("SleepingUntilRefresh", "36652->36652");
+  const wanted = [
+    [good, 36652], [`${good}\r\nsomething else\r\n`, 36652], [`\uFEFF${good}`, 36652],
+    [`${line("SleepingUntilRefresh", "50000->50000", 30)}\n${good}`, 36652], // the last one counts
+    [line("SleepingUntilRefresh", "36652->36652", 120), null], // you switched it off, or Proton is closed
+    [line("DestroyPortMappingCommunication", "36652->36652"), null], // it gives it back
+    [line("SleepingUntilRefresh", "36652->40000"), null], [line("SleepingUntilRefresh", "0->0"), null], [line("SleepingUntilRefresh", "99999->99999"), null], ["", null],
+  ];
+  for (const [log, port] of wanted) assert.equal(findPort(log, now), port, log);
+  for (const [text, answer] of [['{"IsKillSwitchEnabled":"true"}', true], ['{ "IsKillSwitchEnabled": false }', false], ["{}", null], ["", null]]) assert.equal(findKillSwitch(text), answer);
+
+  const folder = await mkdtemp(path.join(tmpdir(), "proton-"));
+  t.after(() => rm(folder, { recursive: true }));
+  assert.deepEqual(await readProton(folder), { port: null, killSwitch: null }); // never used it
+  await mkdir(path.join(folder, "Logs"));
+  await writeFile(path.join(folder, "Logs", "client-logs.1.txt"), good.replace(/^\S+/, new Date().toISOString())); // the new log is still empty
+  assert.equal((await readProton(folder)).port, 36652);
 });

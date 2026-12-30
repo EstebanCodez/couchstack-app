@@ -181,12 +181,15 @@ await step("windows and questions on the screen", async () => {
 
 await step("Proton VPN came along, and it says so when it's the only thing you're waiting for", async () => {
   const file = `${process.env.ProgramFiles}\\Proton\\VPN\\ProtonVPN.Launcher.exe`;
+  const began = Date.now(); // the five didn't wait for it, so it can still be busy
+  await until("its installer", async () => existsSync(file) && !(await app.inPage('fetch("/api/vpn").then((reply) => reply.json())')).isComing, 600);
+  const took = `${Math.round((Date.now() - began) / 1000)} s more.`;
   assert.ok(existsSync(file), powershell('Get-ChildItem "$env:ProgramFiles\\Proton" -Recurse -Depth 2 | Select-Object -First 20 -ExpandProperty FullName'));
   const { vpn } = await app.inPage('fetch("/api/fresh").then((reply) => reply.json())');
   assert.equal(vpn, "Proton VPN");
   const itself = isRunning("protonvpn.client.exe") ? "It opened by itself." : "It didn't open by itself.";
   const names = powershell('(Get-ItemProperty HKLM:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\* -ErrorAction SilentlyContinue | Where-Object DisplayName -match VPN).DisplayName -join ", "');
-  return `${itself} In Settings > Apps: ${names}`;
+  return `${took} ${itself} In Settings > Apps: ${names}`;
 });
 
 const post = (question, send = {}) => app.inPage(`fetch("${question}", {
@@ -256,7 +259,12 @@ await step("the button opens Proton VPN, and until you sign in, no VPN is on the
   wholeScreen("empty-9-proton");
   const { cards } = await app.inPage('fetch("/api/vpn").then((reply) => reply.json())');
   assert.deepEqual(cards, []);
-  return windows();
+  // We read its port and its kill switch from its own files. So are they still where we think, and called that? Only names here.
+  const files = powershell('$home2 = "$env:LocalAppData\\Proton\\Proton VPN"; (Get-ChildItem $home2 -Recurse -File -ErrorAction SilentlyContinue | Where-Object FullName -match "Logs|Storage" | ForEach-Object { $_.FullName.Substring($home2.Length + 1) }) -join ", "');
+  assert.match(files, /Logs\\client-logs\.txt/, files);
+  const keys = powershell('$file = "$env:LocalAppData\\Proton\\Proton VPN\\Storage\\GlobalSettings.json"; if (Test-Path $file) { ((Get-Content -Raw $file | ConvertFrom-Json).PSObject.Properties | Where-Object Name -match "kill|port|protocol" | ForEach-Object { "$($_.Name)=$($_.Value)" }) -join ", " }');
+  const line = powershell('(Get-Content "$env:LocalAppData\\Proton\\Proton VPN\\Logs\\client-logs.txt" -TotalCount 1) -replace "^(.{60}).*", "$1"');
+  return `${windows()} | ${files} | ${keys} | ${line}`;
 });
 
 async function pressAgain(button) {

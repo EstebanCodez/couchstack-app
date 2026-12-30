@@ -6,7 +6,7 @@ import { setUpQbittorrent } from "../setup/qbittorrent.js";
 import { ask, isOnThisPC, ourFault, Problem } from "./apps.js";
 import { fix, runCheckup } from "./checkup.js";
 import { connectApp, findApps } from "./finder.js";
-import { noCard } from "./qbittorrent.js";
+import { isProtonComing, noCard } from "./qbittorrent.js";
 import { until } from "./wait.js";
 
 // It goes wrong in one of them? The ones after it still get their turn.
@@ -38,9 +38,10 @@ export function makeFresh({ stack, save, pc, first }) {
     if (busy) return { can: true, drives: [], missing: [], busy, steps: list, ...first.now() };
     const drives = await pc.drives();
     const missing = drives ? await findMissing() : [];
-    const vpn = !drives ? undefined : pc.has("proton") ? "Proton VPN" : await pc.otherVpn();
+    const isComing = (await isProtonComing(stack)) || undefined;
+    const vpn = !drives ? undefined : isComing || pc.has("proton") ? "Proton VPN" : await pc.otherVpn();
     const known = missing.filter((app) => stack[app.type]).map((app) => app.name); // these worked before. Did you uninstall them, or are they only closed?
-    return { can: Boolean(drives), drives: drives ?? [], known, missing: missing.map((app) => app.name), busy, steps: list, vpn, prowlarr: stack.prowlarr?.address, ...first.now() };
+    return { can: Boolean(drives), drives: drives ?? [], known, missing: missing.map((app) => app.name), busy, steps: list, vpn, isComing, prowlarr: stack.prowlarr?.address, ...first.now() };
   }
 
   // It's not on this PC, and nobody is at its door, or somebody else is. Did you uninstall it once? Then its settings are
@@ -106,17 +107,18 @@ function wordsFor(error) {
   return error instanceof Problem ? error.message : ourFault;
 }
 
-// Proton VPN comes along if you left it checked, so Windows still asks once. It's last on the list. Didn't it work? Then the five
-// go on without it, and the VPN page has a link to get it.
-async function getPrograms({ pc, missing, ours, noLogin, proton }, say) {
+// Proton VPN comes along if you left it checked, so Windows still asks once. It's last on the list, and nobody waits for it.
+// Didn't it work? Then the five go on without it, and the VPN page has a link to get it.
+async function getPrograms({ stack, pc, missing, ours, noLogin, proton }, say) {
   const wanted = [...missing.map((app) => app.type), ...(proton ? ["proton"] : [])];
   if (!wanted.length) return;
   for (const { type, name } of missing) {
     if (["radarr", "sonarr", "prowlarr"].includes(type)) await pc.keepInside(name, pc.doorsOf(type)[0]);
   }
   const isHere = (app) => pc.has(app.type);
-  const count = setInterval(() => say(`${wanted.filter(pc.has).length} of ${wanted.length} installed`), 1000);
+  const count = setInterval(() => say(`${missing.filter(isHere).length} of ${missing.length} installed`), 1000);
   await pc.install(wanted).finally(() => clearInterval(count));
+  stack.isProtonComing = proton;
   for (const { type } of missing.filter(isHere)) {
     ours.add(type);
     noLogin.add(type);

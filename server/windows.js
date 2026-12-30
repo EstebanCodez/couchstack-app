@@ -7,6 +7,7 @@ import { mkdir, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { promisify } from "node:util";
 import { Problem } from "./apps.js";
+import { readProton } from "./proton.js";
 
 const { ProgramData, ProgramFiles, APPDATA } = process.env;
 
@@ -26,6 +27,7 @@ const powershell = async (words) => (await run("powershell", ["-NoProfile", "-Co
 
 export const windows = {
   has: (type) => existsSync(programs[type].file),
+  readProton,
 
   // The drives that can hold your movies, and how much room they have. NTFS is what lets one movie have two names.
   async drives() {
@@ -45,11 +47,21 @@ export const windows = {
     return found || null;
   },
 
-  // All of them in one go, because then Windows only asks you once. RunAs is what makes it ask.
+  // Windows only asks you once, because there's one program that needs your Yes: a PowerShell that starts all the others.
+  // winget gets one thing at a time. So each app has its own winget: they download together, and wait for each other to
+  // install. Proton VPN starts when the five are there, and this doesn't wait for it: its installer can take minutes.
   async install(types) {
-    const ids = types.map((type) => programs[type].id).join(" ");
-    const words = `install ${ids} --exact --source winget --silent --no-upgrade --accept-package-agreements --accept-source-agreements --disable-interactivity`;
-    await powershell(`Start-Process winget "${words}" -Verb RunAs -WindowStyle Hidden -Wait -ErrorAction Stop`).catch((error) => {
+    const five = types.filter((type) => type !== "proton");
+    const flags = "--exact --source winget --silent --no-upgrade --accept-package-agreements --accept-source-agreements --disable-interactivity";
+    const get = (type) => `Start-Process winget 'install ${programs[type].id} ${flags}' -WindowStyle Hidden -PassThru`;
+    const words = [
+      "winget source update --name winget", // the first time winget runs, it gets its list. Five at once would get in each other's way
+      `$all = @(${five.map(get).join("; ")})`,
+      "$all | ForEach-Object { $_.WaitForExit() }",
+      ...five.map((type) => `if (!(Test-Path '${programs[type].file}')) { (${get(type)}).WaitForExit() }`), // a download can stop halfway, so once more
+      ...(types.includes("proton") ? [get("proton")] : []),
+    ].join("; ");
+    await powershell(`$null = Get-Command winget -ErrorAction Stop; $it = Start-Process powershell '-NoProfile -Command ${words.replaceAll("'", "''")}' -Verb RunAs -WindowStyle Hidden -PassThru -ErrorAction Stop; $it.WaitForExit()`).catch((error) => {
       console.error(error.message);
       throw new Problem("Nothing was installed, and nothing is broken. Try again, and click Yes when Windows asks. If it asked for somebody else's password, that person has to sign in to this PC once first. If it didn't ask anything, get App Installer from the Microsoft Store first. That's the part of Windows that installs programs.");
     });
@@ -57,6 +69,9 @@ export const windows = {
     const isOnList = existsSync(`${APPDATA}\\Microsoft\\Windows\\Start Menu\\Programs\\Startup\\Sonarr.lnk`);
     if (types.includes("sonarr") && windows.has("sonarr") && !isOnList) await startWithPC("Sonarr", `"${programs.sonarr.file}" /nobrowser`);
   },
+
+  // Is winget still getting something?
+  isInstalling: async () => (await run("tasklist", ["/fi", "imagename eq winget.exe"]).catch(() => ({ stdout: "" }))).stdout.includes("winget.exe"),
 
   // Starts it like a double-click does, so it stays open when our own app closes. Did a service stop? Then only Windows can
   // start it again. Is it still busy stopping? Then this waits for that first. Jellyfin's wants admin rights, and we don't have those.

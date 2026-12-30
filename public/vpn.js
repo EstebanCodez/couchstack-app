@@ -1,4 +1,4 @@
-// Pick your VPN. Until you do, a new qBittorrent waits.
+// Pick your VPN. Until you do, a new qBittorrent waits. With Proton VPN that happens by itself, and then this says what's left.
 import { ask, loading, say } from "./ask.js";
 import "./newer.js";
 
@@ -10,6 +10,7 @@ const others = document.querySelector("#others");
 const help = document.querySelector("#help");
 const signUp = document.querySelector("#signup"); // for who doesn't have one yet
 const open = document.querySelector("#open"); // and for who has Proton VPN, when it isn't on
+const more = document.querySelector("#more"); // what Proton VPN still needs
 const extra = document.querySelector("#extra"); // about the kill switch. You only need that once your VPN is on
 const back = document.querySelector("#back");
 const isFirst = document.querySelector("nav").matches(".first"); // your first time? Then this is the only way on
@@ -24,7 +25,8 @@ let last = ""; // what it said the last time
 const pickOne = "Click yours. If you're not sure, turn your VPN off. The one that disappears is yours.";
 const noneHere = { title: "No VPN found", words: "Turn yours on, and it shows up here. Downloads work without one, but then other people can see your home's internet address." };
 const waitsForOne = { title: "No VPN found", words: "You need one to download with qBittorrent. It keeps your home's internet address private. Turn yours on, and it shows up here." };
-const protonWaits = { title: "Turn on Proton VPN", words: "Sign in and click Connect. Then it shows up here. The free plan doesn't allow these downloads, so you need a paid one." };
+const protonWaits = { title: "Turn on Proton VPN", words: "Sign in, open Countries, then P2P, and connect to one of those. You need a paid plan, because the free one doesn't allow these downloads." };
+const protonComes = { title: "Installing Proton VPN", words: "This can take a few minutes. After that, you sign in to it here." };
 const itsOff = { title: "Your VPN is off", words: "Turn it back on, and your downloads continue. Did you switch to another VPN? Turn that one on, and it shows up here." };
 const anotherOne = { title: "The VPN you picked is off", words: "Your downloads are waiting, but another VPN is on. If it's yours, click it." };
 
@@ -42,7 +44,11 @@ async function look(card, isQuiet) {
     const isSame = last === JSON.stringify(answer);
     if (isQuiet && (isSame || list.inert)) return; // nothing new, or you clicked something in the meantime
     last = JSON.stringify(answer);
-    const { cards, light, picked, proton } = answer;
+    const { cards, light, picked, proton, isComing, next } = answer;
+    if (next && !card) {
+      list.inert = others.inert = false;
+      return look(next); // it's clear which one is yours, so you don't have to click
+    }
     const isOn = light.state === "on";
     if (isFirst) back.querySelector("a").textContent = isOn ? "Continue" : "Back"; // the other times it says "See what's left"
     back.querySelector("a").classList.toggle("quiet", !(isFirst && isOn));
@@ -54,17 +60,19 @@ async function look(card, isQuiet) {
     others.hidden = !isOn || !rest.length;
     others.open = false;
     if (isAway) light.note = rest.length ? anotherOne : itsOff;
-    else if (!cards.length && !isOn) light.note = proton ? protonWaits : light.paused ? waitsForOne : noneHere;
+    else if (!cards.length && !isOn) light.note = isComing ? protonComes : proton ? protonWaits : light.paused ? waitsForOne : noneHere;
     else if (!mine) delete light.note; // the line below says what to do, so don't say it twice
     const isNone = !isOn && !cards.length;
     showNow(isOn, mine?.name ?? "Your VPN", light, isNone);
-    open.hidden = !(isNone && proton);
-    if (isNone) loading(message, "Looking for your VPN...");
+    showMore(answer.more);
+    open.querySelector("button").classList.toggle("quiet", isOn);
+    open.hidden = !(proton && (isNone || more.querySelector("li:not(.done, [hidden])")));
+    if (isNone) loading(message, isComing ? "Installing..." : "Looking for your VPN...");
     else say(message, isOn || isAway ? "" : pickOne);
   } catch (problem) {
     say(message, problem.message);
     showNow(false); // now we can't tell. So don't leave "is on" there
-    help.hidden = open.hidden = true; // that's about another problem
+    help.hidden = open.hidden = more.hidden = true; // that's about another problem
     if (!card) last = "";
   }
   if (!isQuiet) list.inert = others.inert = false;
@@ -80,6 +88,23 @@ function showNow(isOn, name, light, isNone) {
   help.hidden = isOn;
   signUp.hidden = note !== waitsForOne && note !== noneHere;
   extra.hidden = !isOn;
+}
+
+// With Proton VPN we can see two more things. You're safe without them. The port is for speed, and the kill switch is a second lock.
+function showMore(found) {
+  more.hidden = !found;
+  if (!found) {
+    for (const line of more.children) line.className = "done"; // nothing to do in there
+    return;
+  }
+  const { port, killSwitch } = found;
+  const [first, second] = more.children;
+  first.classList.toggle("done", Boolean(port));
+  say(first.querySelector("h3"), port ? `Port ${port} is in qBittorrent, and updates by itself` : "Get the best speed");
+  second.classList.toggle("done", killSwitch === true);
+  second.hidden = killSwitch === null; // we can't tell. Then the line at the bottom says it
+  extra.hidden = !second.hidden;
+  say(second.querySelector("h3"), killSwitch ? "The kill switch is on" : "Turn on the kill switch (recommended)");
 }
 
 function makeButton({ name, value }) {

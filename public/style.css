@@ -274,7 +274,7 @@ dialog:has(> .close) h2 { padding-right: 36px; } /* a long title stops before th
 
 /* Set it all up: a form, then a list of how far it is, and then what's left for you */
 main a:not(.button) { color: var(--lamp); }
-#fresh, #left { display: grid; gap: 22px; }
+#fresh, #left, #more { display: grid; gap: 22px; }
 #missing { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
 fieldset, legend { padding: 0 0 8px; border: 0; }
 #login label { display: grid; gap: 4px; color: var(--soft); font-size: 16px; }
@@ -294,15 +294,16 @@ fieldset, legend { padding: 0 0 8px; border: 0; }
    \200b is a letter that you can't see. A screen reader skips the word behind the / when there's no letter at all */
 #steps .waiting::before { content: "\200b" / "Waiting:"; }
 #steps .busy::before { content: ""; content: "\200b" / "Busy:"; width: 20px; height: 20px; border: 3px solid var(--line); border-top-color: var(--lamp); border-radius: 50%; background: none; }
-#steps .on::before, #left .done::before, h2.done::before { content: ""; content: "\200b" / "Done:"; width: 9px; height: 17px; margin: 0; border: solid var(--lamp); border-width: 0 3px 3px 0; background: none; box-shadow: none; rotate: 45deg; translate: 0 -2px; forced-color-adjust: none; }
+#steps .on::before, #left .done::before, #more .done::before, h2.done::before { content: ""; content: "\200b" / "Done:"; width: 9px; height: 17px; margin: 0; border: solid var(--lamp); border-width: 0 3px 3px 0; background: none; box-shadow: none; rotate: 45deg; translate: 0 -2px; forced-color-adjust: none; }
 #steps .off { grid-template-columns: 22px 1fr; padding: 10px 0; }
 #steps .off small { grid-column: 2; margin-top: -10px; text-align: left; }
 h2.done::before { display: inline-block; width: 13px; height: 25px; margin: 0 20px 0 8px; border-width: 0 4px 4px 0; }
-#left { counter-reset: left; gap: 10px; padding: 0; list-style: none; }
-#left li { display: grid; grid-template-columns: 30px 1fr auto; align-items: center; gap: 10px 14px; padding: 18px; border: 1px solid var(--line); background: var(--panel); counter-increment: left; }
-#left li::before { content: counter(left); justify-self: center; color: var(--soft); font-size: 22px; font-weight: 300; }
-#left p, #left .done h3 { color: var(--soft); }
-#left .done p { display: none; }
+#left, #more { counter-reset: left; gap: 10px; padding: 0; list-style: none; }
+#left li, #more li { display: grid; grid-template-columns: 30px 1fr auto; align-items: center; gap: 10px 14px; padding: 18px; border: 1px solid var(--line); background: var(--panel); counter-increment: left; }
+#left li::before, #more li::before { content: counter(left); justify-self: center; color: var(--soft); font-size: 22px; font-weight: 300; }
+#left p, #left .done h3, #more p, #more .done h3 { color: var(--soft); }
+#left .done p, #more .done p { display: none; }
+#more p { grid-column: 2; }
 #back { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; }
 @media (max-width: 700px) {
   #left .button { grid-column: 2; justify-self: start; }
@@ -310,7 +311,7 @@ h2.done::before { display: inline-block; width: 13px; height: 25px; margin: 0 20
   #steps small { grid-column: 2; text-align: left; }
   #steps small:empty { display: none; }
 }
-@media (forced-colors: active) { #steps .on::before, #left .done::before, h2.done::before { border-color: CanvasText; } }
+@media (forced-colors: active) { #steps .on::before, #left .done::before, #more .done::before, h2.done::before { border-color: CanvasText; } }
 #bar progress::-webkit-progress-value { transition: inline-size 20s cubic-bezier(0.1, 0.7, 0.2, 1); } /* fast at first, and then slower and slower */
 #bar.full progress::-webkit-progress-value { transition-duration: 0.8s; } /* the last bit goes quickly */
 #steps li { transition: color 0.5s; }
