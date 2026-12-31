@@ -119,7 +119,7 @@ export async function openApp({ file = path.join(program, "couchstack.exe"), arg
   await until("closing the app", () => !isRunning(name));
   await double(file, [...args, `--remote-debugging-port=${door}`]);
   const page = await until("a window with our page", async () => {
-    const all = await (await fetch(`http://127.0.0.1:${door}/json`)).json();
+    const all = await (await fetch(`http://127.0.0.1:${door}/json`, { signal: AbortSignal.timeout(5000) })).json();
     return all.find((one) => one.type === "page" && one.url.startsWith("http://127.0.0.1"));
   });
   const line = new WebSocket(page.webSocketDebuggerUrl);
@@ -130,7 +130,8 @@ export async function openApp({ file = path.join(program, "couchstack.exe"), arg
     const { id, result } = JSON.parse(data);
     waiting.get(id)?.(result);
   };
-  const send = (method, params) => new Promise((done) => {
+  const send = (method, params) => new Promise((done, stop) => {
+    if (line.readyState !== WebSocket.OPEN) return stop(new Error("The app isn't open anymore."));
     waiting.set(++number, done);
     line.send(JSON.stringify({ id: number, method, params }));
   });

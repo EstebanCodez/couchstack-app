@@ -116,12 +116,18 @@ await step("one press, and a few minutes", async () => {
 await step("you close Couchstack before your own steps are done: it opens on the same list", async () => {
   const checkup = 'fetch("/api/checkup", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" })';
   const took = await app.inPage(`(async () => { const began = performance.now(); await (await ${checkup}).json(); return Math.round(performance.now() - began); })()`);
-  app = await openApp({ file: program });
+  // Another door for the tools: a program that the old one started can still hold the first one.
+  app = await openApp({ file: program, door: 9334 }).catch((error) => {
+    const log = powershell('Get-Content "$env:APPDATA\\couchstack\\logs\\couchstack.log" -Tail 12');
+    const doors = powershell('Get-NetTCPConnection -LocalPort 9333, 9334 -ErrorAction SilentlyContinue | ForEach-Object { "$($_.LocalPort) $($_.State) $($_.OwningProcess)" }');
+    throw new Error([error.message, windows(), doors, log].join("\n"));
+  });
   const began = Date.now();
   await until("the same list", async () => (await title()) === yourTurn);
   assert.equal(await app.inPage('document.querySelector("#five").className'), "done");
   await app.picture("empty-3a-open-again");
-  return `it's back in ${Date.now() - began} ms. The check-up takes ${took} ms. ${await app.inPage('document.querySelector("#bar p").textContent')}`;
+  const old = powershell('(Get-NetTCPConnection -LocalPort 9333 -State Listen -ErrorAction SilentlyContinue | Measure-Object).Count');
+  return `it's back in ${Date.now() - began} ms (${old} at the old door). The check-up takes ${took} ms. ${await app.inPage('document.querySelector("#bar p").textContent')}`;
 });
 await step("what's left has a card each, and after those it's the whole app", async () => {
   await app.inPage('document.querySelector("[data-card=vpn] a").click()'); // no button while it's still installing
