@@ -124,11 +124,11 @@ await step("you close Couchstack before your own steps are done: it opens on the
   });
   const began = Date.now();
   await until("the same list", async () => (await title()) === yourTurn);
+  const wait = Date.now() - began;
   assert.equal(await app.inPage('document.querySelector("#five").className'), "done");
   await app.picture("empty-3a-open-again");
   const asked = await app.inPage('performance.getEntriesByType("resource").filter((one) => one.name.includes("/api/")).map((one) => `${new URL(one.name).pathname} ${Math.round(one.startTime)} to ${Math.round(one.responseEnd)}`).join(", ")');
-  const old = powershell('(Get-NetTCPConnection -LocalPort 9333 -State Listen -ErrorAction SilentlyContinue | Measure-Object).Count');
-  return `it's back in ${Date.now() - began} ms (${old} at the old door). The check-up takes ${took} ms. ${asked}. ${await app.inPage('document.querySelector("#bar p").textContent')}`;
+  return `it's back in ${wait} ms. The check-up takes ${took} ms. ${asked}. ${await app.inPage('document.querySelector("#bar p").textContent')}`;
 });
 await step("what's left has a card each, and after those it's the whole app", async () => {
   await app.inPage('document.querySelector("[data-card=vpn] a").click()'); // no button while it's still installing
