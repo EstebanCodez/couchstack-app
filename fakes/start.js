@@ -120,6 +120,7 @@ Now make things go wrong. Type one of these and press Enter:
   vpn off          vpn on
   port off         port on           port forwarding in Proton VPN. Each time you get another one
   kill off         kill on           its kill switch
+  p2p off          p2p on            a server that isn't for downloads, and one that is
   radarr closed    radarr slow    radarr rubbish    radarr ok
   The other names work too: sonarr, prowlarr, qbittorrent, jellyfin.
   stuck            the last thing you asked for won't go into your library
@@ -142,6 +143,7 @@ const commands = {
   vpn: (state) => (world.vpn = state !== "off"),
   port: (state) => (world.proton.port = state === "off" ? null : 30_000 + Math.floor(Math.random() * 30_000)),
   kill: (state) => (world.proton.killSwitch = state !== "off"),
+  p2p: (state) => (world.proton.p2p = state !== "off"),
   stuck: () => Object.assign(world.list.at(-1) ?? {}, {
     stage: "moving",
     percent: 100,
@@ -186,6 +188,7 @@ const behind = {
   vpn: ["off", "on"],
   port: ["off", "on"],
   kill: ["off", "on"],
+  p2p: ["off", "on"],
   break: [...Object.keys(breaks), "all"],
   new: ["version"],
 };

@@ -72,8 +72,16 @@ export async function checkVpn(qbittorrent, pc) {
       },
     };
   }
-  return { name: "VPN on", state: "on" };
+  // With Proton VPN we can also see if your server is one for these downloads. On another one it's on, and still nothing comes in.
+  const { p2p } = isProton(card) && pc.has("proton") && isOnThisPC(qbittorrent) ? await pc.readProton() : {};
+  return { name: "VPN on", state: "on", note: p2p === false ? wrongServer : undefined };
 }
+
+const wrongServer = {
+  title: "Your VPN server can block downloads",
+  words: "On your PC, open Proton VPN, go to Countries, then P2P, and connect to one of those. You need a paid plan for that.",
+  todo: "Switch to a P2P server",
+};
 
 // A qBittorrent that we set up is tied to a card that doesn't exist. So it can't download anything until you pick your VPN.
 export const noCard = "not-picked-yet";
@@ -118,8 +126,8 @@ export async function readVpn(stack) {
   const answer = { cards, light, picked, isWaiting, isComing, proton: !isComing && pc.has("proton"), hasFailed: Boolean(stack.protonFailed) };
   if (!answer.proton || !isOnThisPC(qbittorrent)) return answer;
   if (card && isProton(card) && light.state === "on") {
-    const { port, killSwitch } = await pc.readProton();
-    return { ...answer, more: { port, killSwitch, isSame: port === settings.listen_port } };
+    const { port, killSwitch, p2p } = await pc.readProton();
+    return { ...answer, more: { port, killSwitch, p2p, isSame: port === settings.listen_port } };
   }
   return { ...answer, next: isWaiting ? cards.find(isProton)?.value : undefined };
 }

@@ -45,7 +45,7 @@ export function pretendPC(world) {
       count(1);
       for (const type of types) {
         if (type === "proton") {
-          Object.assign(world, { vpn: false, proton: { port: null, killSwitch: false } }); // you still have to sign in
+          Object.assign(world, { vpn: false, proton: { port: null, killSwitch: false, p2p: true } }); // you still have to sign in
           // It takes a lot longer than the others, and nobody waits for it.
           soon({ secondsEach: world.secondsEach * 20 }, () => {
             world.programs.proton = "new";
@@ -60,7 +60,7 @@ export function pretendPC(world) {
       if (!types.includes("proton")) count(-1);
     },
     isInstalling: async () => Number(world.isInstalling ?? 0), // how many are busy
-    readProton: async () => ({ ...world.proton }),
+    readProton: async () => ({ ...world.proton, port: world.proton.p2p === false ? null : world.proton.port }), // there's no port on the wrong server
     otherVpn: async () => world.otherVpn ?? null,
     async open(type) {
       if (type === "proton") return soon(world, () => (world.vpn = true));

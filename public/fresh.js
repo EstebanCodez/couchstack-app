@@ -255,6 +255,7 @@ function checkLeft(cards) {
     else if (isLost) send(card, "Without it, Couchstack can't show your download progress or check your VPN.", "setup.html", "Open Apps");
     else if (button) send(card, wrong, "checkup.html", "Open Setup"); // Setup has a button that fixes this
     else if (tip) send(card, tip, address, "Open Prowlarr");
+    else if (todo) send(card, `${wrong} ${why}`, "vpn.html", "Open VPN"); // it's on, and that server isn't for downloads
     else if (noIdea) send(card, why, "setup.html", "Open Apps");
     else send(card, ...rest);
   }

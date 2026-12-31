@@ -61,7 +61,7 @@ export function makeWorld() {
     stopped: [], // and the ones that you stopped, or threw out
     thrownOut: [],
     vpn: true,
-    proton: { port: 41202, killSwitch: true }, // what Proton VPN writes down
+    proton: { port: 41202, killSwitch: true, p2p: true }, // what Proton VPN writes down
     vpnAddresses: ["10.2.0.2"],
     cards: [card("Wi-Fi", "wireless_32768", "192.168.1.20"), card("Ethernet", "ethernet_32769", "192.168.1.21"), card("Loopback Pseudo-Interface 1", "loopback_0", "127.0.0.1")],
     asleep: [], // the names of the ones that are there, but not connected

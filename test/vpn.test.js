@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, utimes, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { startAll } from "../fakes/all.js";
@@ -217,8 +217,122 @@ test("what Proton VPN writes down: only a port that's still good counts", async 
 
   const folder = await mkdtemp(path.join(tmpdir(), "proton-"));
   t.after(() => rm(folder, { recursive: true }));
-  assert.deepEqual(await readProton(folder), { port: null, killSwitch: null }); // never used it
+  const { port, killSwitch } = await readProton(folder);
+  assert.deepEqual([port, killSwitch], [null, null]); // never used it
   await mkdir(path.join(folder, "Logs"));
   await writeFile(path.join(folder, "Logs", "client-logs.1.txt"), good.replace(/^\S+/, new Date().toISOString())); // the new log is still empty
   assert.equal((await readProton(folder)).port, 36652);
+});
+
+test("a Proton server that isn't for P2P: your VPN is on, nothing gets paused, and three pages say what to do", async (t) => {
+  const { ask, world } = await startAll(t);
+  put(world, movie(world, "Nosferatu"), { wanted: true, stage: "downloading", percent: 40 });
+  const look = async () => {
+    const [{ lights, notes, asked }, { light, more }, cards] = await Promise.all(["/api/status", "/api/vpn", "/api/checkup"].map(async (address) => (await ask(address, address === "/api/checkup" ? {} : undefined)).answer));
+    const { status, wrong, todo } = cards.find((one) => one.id === "vpn");
+    assert.deepEqual([lights.at(-1), light.state, light.paused], [{ name: "VPN on", state: "on" }, "on", undefined]);
+    assert.match(asked[0].words, /^Downloading, 40%/);
+    return { p2p: more.p2p, notes: notes.map((one) => one.title), status, wrong, todo };
+  };
+  const good = { p2p: true, notes: [], status: "ok", wrong: undefined, todo: undefined };
+  assert.deepEqual(await look(), good);
+  Object.assign(world.proton, { p2p: false, port: null });
+  assert.deepEqual(await look(), {
+    p2p: false, notes: ["Your VPN server can block downloads"], status: "problem", wrong: "Your VPN server can block downloads.", todo: "Switch to a P2P server",
+  });
+  world.proton.p2p = null; // we can't tell. Then nobody says anything
+  assert.deepEqual(await look(), { ...good, p2p: null });
+});
+
+test("another VPN than Proton: its servers are none of our business", async (t) => {
+  const { ask, world } = await startAll(t);
+  Object.assign(world.proton, { p2p: false, port: null });
+  world.cards.push({ name: "Another VPN", value: "another", addresses: ["10.9.0.2"] });
+  await ask("/api/vpn", { card: "another" });
+  assert.deepEqual((await ask("/api/status")).answer.notes, []);
+  assert.equal((await ask("/api/checkup", {})).answer.find((one) => one.id === "vpn").status, "ok");
+});
+
+const logLine = (words) => `2026-12-31T10:00:00.000Z | INFO  | CONN.CONNECT:TRIGGER | [CONNECTION_PROCESS] ${words} | {"Caller":"x"}`;
+const connectedTo = (name) => logLine(`Status updated to Connected. Connected to server ${name}`);
+
+test("which server you're on: only the last line in Proton's log counts", async () => {
+  const { findServer } = await import("../server/p2p.js");
+  const wanted = [
+    [connectedTo("US-NY#12"), "US-NY#12"],
+    [`${connectedTo("US-NY#12")}\r\nsomething else\r\n${connectedTo("CH-US#1-TOR")}\r\nmore\r\n`, "CH-US#1-TOR"],
+    [`${connectedTo("US-NY#12")}\n${logLine("Connection attempt to: NL [P2P]. Triggered by Map.")}`, "US-NY#12"], // that's what you want, and not what you have
+    [`${connectedTo("US-NY#12")}\n${logLine("Status updated to Connecting.")}`, ""],
+    [`${connectedTo("US-NY#12")}\n${logLine("Status updated to Disconnected.")}`, ""],
+    [logLine("Status updated to Connected (Guest hole). Connected to server "), ""],
+    ["", undefined], ["something else", undefined], // the log starts over when it's full
+  ];
+  for (const [log, name] of wanted) assert.equal(findServer(log), name, log);
+});
+
+// Three made-up servers, written down by the same library as Proton VPN's: US-NY#1 does P2P and streaming, NL#2 only streaming, and
+// US-FREE#3 nothing at all.
+const madeUp = Buffer.from("CgJYWBACGu8BCg43eDRBQUFBQUFBQT09PRIHVVMtTlkjMRoJU29tZXdoZXJlIgAqAlVTMgJVUzoAQhJub2RlLTEuZXhhbXBsZS5uZXRJzczMzMwMREBRzczMzMyMUsBgAWgCcAx4AYUBAADAP4oBOwoCcDESCTE5Mi4wLjIuNxoAIg14LmV4YW1wbGUubmV0KgExMAE6BWEga2V5QgthIHNpZ25hdHVyZUgAkAEAmAEBoAEBqgEAsgEUCAERmpmZmZmZuT8ZAAAAAAAA8D+6ARIJAAAAAAAAREARAAAAAACAUsDCARIJAAAAAAAAREARAAAAAACAUsAa7AEKDjNqMEFBQUFBQUFBPT09EgROTCMyGglTb21ld2hlcmUiACoCVVMyAlVTOgBCEm5vZGUtMi5leGFtcGxlLm5ldEnNzMzMzAxEQFHNzMzMzIxSwGABaAJwCHgChQEAAMA/igE7CgJwMhIJMTkyLjAuMi43GgAiDXguZXhhbXBsZS5uZXQqATEwAToFYSBrZXlCC2Egc2lnbmF0dXJlSACQAQCYAQGgAQGqAQCyARQIAhGamZmZmZm5PxkAAAAAAADwP7oBEgkAAAAAAABEQBEAAAAAAIBSwMIBEgkAAAAAAABEQBEAAAAAAIBSwBrxAQoOelZ3QUFBQUFBQUE9PT0SCVVTLUZSRUUjMxoJU29tZXdoZXJlIgAqAlVTMgJVUzoAQhJub2RlLTMuZXhhbXBsZS5uZXRJzczMzMwMREBRzczMzMyMUsBgAWgAcAB4A4UBAADAP4oBOwoCcDMSCTE5Mi4wLjIuNxoAIg14LmV4YW1wbGUubmV0KgExMAE6BWEga2V5QgthIHNpZ25hdHVyZUgAkAEAmAEBoAEBqgEAsgEUCAMRmpmZmZmZuT8ZAAAAAAAA8D+6ARIJAAAAAAAAREARAAAAAACAUsDCARIJAAAAAAAAREARAAAAAACAUsAiCTE5Mi4wLjIuMQ==", "base64");
+
+test("Proton's list of servers: it says which ones are for P2P, and never guesses", async () => {
+  const { findInList } = await import("../server/p2p.js");
+  for (const [name, answer] of Object.entries({ "US-NY#1": true, "NL#2": false, "US-FREE#3": false, "US-NY#4": null, "US-NY": null, "": null, undefined: null })) {
+    assert.equal(findInList(madeUp, name), answer, name);
+  }
+  assert.equal(findInList(Buffer.alloc(0), "NL#2"), null);
+  // Not one server for P2P? Then the numbers mean something else now.
+  assert.equal(findInList(madeUp.subarray(248), "NL#2"), null); // the last two of the three
+  // Half a list, or rubbish: an error or an answer that's true. Never a wrong one, and it always stops.
+  for (let i = 0; i < madeUp.length; i++) {
+    const half = madeUp.subarray(0, i);
+    let answer = null;
+    try {
+      answer = findInList(half, "US-NY#1");
+    } catch {}
+    assert.notEqual(answer, false, `cut off after ${i}`);
+  }
+});
+
+test("nobody looked for a while, and the log started over: it forgets your server, because you could be on another one", async (t) => {
+  const { isP2p } = await import("../server/p2p.js");
+  const folder = await mkdtemp(path.join(tmpdir(), "proton-"));
+  t.after(() => rm(folder, { recursive: true }));
+  await writeFile(path.join(folder, "Servers.you.bin"), madeUp);
+  const minutes = 60_000;
+  assert.equal(await isP2p(connectedTo("NL#2"), folder, null, 1 * minutes), false);
+  assert.equal(await isP2p("a new log", folder, null, 2 * minutes), false);
+  assert.equal(await isP2p("a new log", folder, null, 200 * minutes), null); // qBittorrent was closed, so nobody read the log
+  assert.equal(await isP2p(connectedTo("US-NY#1"), folder, null, 201 * minutes), true);
+});
+
+test("from Proton's own folder to an answer. It remembers your server, because the log only goes back a few hours", async (t) => {
+  const { readProton } = await import("../server/proton.js");
+  const folder = await mkdtemp(path.join(tmpdir(), "proton-"));
+  t.after(() => rm(folder, { recursive: true }));
+  for (const name of ["Logs", "Storage"]) await mkdir(path.join(folder, name));
+  const write = (words) => writeFile(path.join(folder, "Logs", "client-logs.txt"), words);
+  const look = async () => (await readProton(folder)).p2p;
+  await write(logLine("Status updated to Disconnected."));
+  assert.equal(await look(), null);
+  await writeFile(path.join(folder, "Storage", "Servers.somebody.bin"), "rubbish");
+  await utimes(path.join(folder, "Storage", "Servers.somebody.bin"), 1, 1); // somebody else's, from long ago
+  await writeFile(path.join(folder, "Storage", "Servers.you.bin"), madeUp);
+  await write(connectedTo("US-NY#1"));
+  assert.equal(await look(), true);
+  await write(connectedTo("NL#2"));
+  assert.equal(await look(), false);
+  await write("a new log, with nothing in it yet");
+  assert.equal(await look(), false);
+  const soon = new Date().toISOString();
+  await write(`${connectedTo("US-NY#1")}\n${soon} | INFO  | PROCESS.COMM | Received PortForwarding Status 'SleepingUntilRefresh' triggered at 'x', Port pair 36652->36652, expiring`);
+  assert.equal(await look(), true); // with a port you don't need the list
+  await write("a new log again");
+  assert.equal(await look(), true); // it saw the other server too, while you had a port
+  await write(`${soon} | INFO  | PROCESS.COMM | Received PortForwarding Status 'SleepingUntilRefresh' triggered at 'x', Port pair 36652->36652, expiring\n${connectedTo("NL#2")}`);
+  const { p2p, port } = await readProton(folder);
+  assert.deepEqual([p2p, port], [false, null]); // you switched a few seconds ago, and that port was from the other server
+  await write(connectedTo("SE#9")); // one that isn't on the list
+  assert.equal(await look(), null);
+  await write(logLine("Status updated to Disconnected."));
+  assert.equal(await look(), null);
 });

@@ -30,8 +30,11 @@ const protonFailed = { title: "Proton VPN didn't install", words: "Get it from i
 const opened = "Continue in Proton VPN. This page shows when it's on.";
 const itsOff = { title: "Your VPN is off", words: "Turn it back on, and your downloads continue. If you switched to another VPN, turn that one on." };
 const anotherOne = { title: "The VPN you picked is off", words: "Your downloads are waiting, but another VPN is on. If it's yours, click it." };
+const serverGood = { title: "You're on a P2P server", words: "It allows downloads." };
+const serverBad = { title: "Switch to a P2P server", words: "The one you're on can block downloads. In Proton VPN, open Countries, then P2P, and connect to one of those. You need a paid plan for that." };
 const speedOn = { title: "Port forwarding is on", words: "Couchstack keeps qBittorrent on the right port." };
-const speedOff = { title: "Turn on port forwarding for more speed (optional)", words: "In Proton VPN, click Port forwarding on the right, switch it on, and click Apply. It only works on a server from Countries, then P2P." };
+const speedOff = { title: "Turn on port forwarding for more speed (optional)", words: "In Proton VPN, click Port forwarding on the right, switch it on, and click Apply." };
+const onlyThere = "It only works on a server from Countries, then P2P.";
 const killOn = { title: "The kill switch is on", words: "It cuts your internet if the VPN drops." };
 const killOff = { title: "Turn on the kill switch (recommended)", words: "In Proton VPN, click Kill switch on the right and pick Standard. It cuts your internet if the VPN drops." };
 
@@ -55,6 +58,7 @@ async function look(card, isQuiet) {
       return look(next); // it's clear which one is yours, so you don't have to click
     }
     const isOn = light.state === "on";
+    const isGood = isOn && answer.more?.p2p !== false; // on, and on a server that allows downloads
     const mine = cards.find((one) => one.value === picked);
     const isAway = light.paused && picked !== "not-picked-yet"; // you picked one, and it's off now
     const rest = cards.filter((one) => !isOn || one !== mine); // yours works? Then the others can go behind a click
@@ -72,9 +76,9 @@ async function look(card, isQuiet) {
     showNow(isOn, answer.more ? "Proton VPN" : mine?.name ?? "Your VPN", light, isNone);
     help.hidden = isOn || isComing;
     showMore(answer.more);
-    open.querySelector("button").classList.toggle("quiet", isOn);
+    open.querySelector("button").classList.toggle("quiet", isGood);
     open.hidden = !(proton && (isNone || (wasComing && !isOn) || more.querySelector("li:not(.done, [hidden])")));
-    placeBack(isOn);
+    placeBack(isGood);
     // Words that go softer and brighter mean: this page is busy. So they're only here while it looks for a VPN.
     isOpened &&= isNone;
     if (isNone && !isComing && !proton && !hasFailed) loading(message, "Looking for your VPN...");
@@ -112,24 +116,31 @@ function showNow(isOn, name, light, isNone) {
   extra.hidden = !isOn;
 }
 
-// The way back stands next to the other buttons. Is your VPN on? Then it's what you do next, so it's bright and in front.
-function placeBack(isOn) {
+// The way back stands next to the other buttons. Is your VPN fine? Then it's what you do next, so it's bright and in front.
+function placeBack(isGood) {
   const row = [open, signUp].find((one) => !one.hidden)?.querySelector("button, a:not(#back)").parentElement ?? list;
-  if (isOn) row.prepend(back);
+  const isHere = document.activeElement === back; // somebody got there with the Tab key. Moving it would throw them off
+  if (isGood) row.prepend(back);
   else row.append(back);
-  if (isFirst) back.textContent = isOn ? "Continue" : "Back"; // the other times it says "See what's left"
-  back.classList.toggle("quiet", !isOn);
+  if (isHere) back.focus({ preventScroll: true });
+  if (isFirst) back.textContent = isGood ? "Continue" : "Back"; // the other times it says "See what's left"
+  back.classList.toggle("quiet", !isGood);
 }
 
-// With Proton VPN we can see two more things. You're safe without them. The port is for speed, and the kill switch is a second lock.
+// With Proton VPN we can see three more things. You're safe without them. The right server lets your downloads in, the port is for
+// speed, and the kill switch is a second lock.
 function showMore(found) {
   more.hidden = !found;
-  const { port, killSwitch } = found ?? { port: 1, killSwitch: true }; // nothing to do in there
-  const [first, second] = more.children;
-  fill(first, port, port ? speedOn : speedOff);
-  fill(second, killSwitch, killSwitch ? killOn : killOff);
-  second.hidden = killSwitch === null; // we can't tell. Then the line at the bottom says it
-  if (found) extra.hidden = !second.hidden;
+  const { p2p, port, killSwitch } = found ?? { p2p: true, port: 1, killSwitch: true }; // nothing to do in there
+  const [first, second, third] = more.children;
+  fill(first, p2p, p2p ? serverGood : serverBad);
+  first.hidden = typeof p2p !== "boolean"; // we can't tell. Then the line about the port says which servers are good
+  fill(second, port, port ? speedOn : speedOff);
+  second.hidden = p2p === false; // it can't work on that server, so first things first
+  if (!port && first.hidden) second.querySelector("p").append(` ${onlyThere}`);
+  fill(third, killSwitch, killSwitch ? killOn : killOff);
+  third.hidden = killSwitch === null; // we can't tell this one either. Then the line at the bottom says it
+  if (found) extra.hidden = !third.hidden;
 }
 
 function fill(line, isDone, { title, words }) {
