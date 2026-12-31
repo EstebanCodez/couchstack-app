@@ -31,7 +31,7 @@ const opened = "Continue in Proton VPN. This page shows when it's on.";
 const itsOff = { title: "Your VPN is off", words: "Turn it back on, and your downloads continue. If you switched to another VPN, turn that one on." };
 const anotherOne = { title: "The VPN you picked is off", words: "Your downloads are waiting, but another VPN is on. If it's yours, click it." };
 const speedOn = { title: "Port forwarding is on", words: "Couchstack keeps qBittorrent on the right port." };
-const speedOff = { title: "Turn on port forwarding for more speed", words: "In Proton VPN, open Countries, then P2P. Connect to one of those. Then click Port forwarding on the right, switch it on, and click Apply." };
+const speedOff = { title: "Turn on port forwarding for more speed (optional)", words: "In Proton VPN, click Port forwarding on the right, switch it on, and click Apply. It only works on a server from Countries, then P2P." };
 const killOn = { title: "The kill switch is on", words: "It cuts your internet if the VPN drops." };
 const killOff = { title: "Turn on the kill switch (recommended)", words: "In Proton VPN, click Kill switch on the right and pick Standard. It cuts your internet if the VPN drops." };
 

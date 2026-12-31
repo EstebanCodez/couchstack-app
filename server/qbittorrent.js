@@ -43,7 +43,7 @@ export async function checkVpn(qbittorrent, pc) {
       name: "VPN not picked yet",
       state: "off",
       paused: true,
-      note: { title: "Waiting for your VPN", words: "On your PC, pick it on the VPN page." },
+      note: { title: "Waiting for your VPN", words: "On your PC, the VPN page shows what to do." },
     };
   }
   if (addresses.every(isMadeUp) || isUnplugged(card, cards, pc)) {
@@ -111,16 +111,16 @@ export async function readVpn(stack) {
   const [cards, light, settings] = await Promise.all([findVpns(qbittorrent, pc), checkVpn(qbittorrent, pc), ask(qbittorrent, "/api/v2/app/preferences")]);
   const picked = settings.current_network_interface;
   const isComing = await isProtonComing(stack);
-  const answer = { cards, light, picked, isComing, proton: !isComing && pc.has("proton"), hasFailed: Boolean(stack.protonFailed) };
-  if (!answer.proton || !isOnThisPC(qbittorrent)) return answer;
   const card = cards.find((one) => one.value === picked);
+  // Is qBittorrent still waiting for its first VPN? Or did Proton go on with another protocol, and does its card have another
+  // name now? Then it's clear which one you want.
+  const isWaiting = picked === noCard || (!card && isProton({ name: settings.current_interface_name }));
+  const answer = { cards, light, picked, isWaiting, isComing, proton: !isComing && pc.has("proton"), hasFailed: Boolean(stack.protonFailed) };
+  if (!answer.proton || !isOnThisPC(qbittorrent)) return answer;
   if (card && isProton(card) && light.state === "on") {
     const { port, killSwitch } = await pc.readProton();
     return { ...answer, more: { port, killSwitch, isSame: port === settings.listen_port } };
   }
-  // Is qBittorrent still waiting for its first VPN? Or did Proton go on with another protocol, and does its card have another
-  // name now? Then it's clear which one you want.
-  const isWaiting = picked === noCard || (!card && isProton({ name: settings.current_interface_name }));
   return { ...answer, next: isWaiting ? cards.find(isProton)?.value : undefined };
 }
 
@@ -128,11 +128,13 @@ export async function readVpn(stack) {
 const isProton = ({ name }) => /^(ProtonVPN( TUN)?|ProTUN)$/i.test(name ?? "");
 
 // Its installer goes on by itself after the five are there. Until that's over, you can't open it. An installer can get stuck
-// too, so after a quarter of an hour we stop believing it.
+// too, so after a quarter of an hour we stop believing it. Did it stop? Then you know right away if it worked.
 export async function isProtonComing(stack) {
-  const isBusy = Date.now() - stack.protonSince < 15 * 60_000 && (await stack.pc.isInstalling());
-  if (!isBusy) delete stack.protonSince;
-  return isBusy;
+  if (!stack.protonSince) return false;
+  if (await stack.pc.isInstalling()) return Date.now() - stack.protonSince < 15 * 60_000;
+  delete stack.protonSince;
+  stack.protonFailed = !stack.pc.has("proton");
+  return false;
 }
 
 // With Proton VPN you don't have to do anything in qBittorrent. It gets the right card, and the same port that Proton has.
@@ -167,6 +169,7 @@ export async function pickVpn(stack, value) {
   const { cards } = await readVpn(stack);
   if (!cards.some((card) => card.value === value)) throw new Problem("That VPN is gone. Turn it back on, and it shows up here again.", 400);
   await tieTo(stack.qbittorrent, value, { current_interface_address: "" });
+  stack.protonFailed = false; // you have one now
   return readVpn(stack);
 }
 

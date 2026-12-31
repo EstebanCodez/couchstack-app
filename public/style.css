@@ -285,6 +285,7 @@ dialog:has(> .close) h2 { padding-right: 36px; } /* a long title stops before th
 #got:not([hidden]) + #now { margin-top: -12px; } /* so the two rows touch */
 #now h3 { transition: color 0.5s; }
 #got.coming + #now h3 { color: var(--soft); } /* that's for later */
+#signup p { margin-top: 12px; }
 #others button { border-color: var(--edge); background: none; color: var(--text); }
 #others button:hover { border-color: var(--lamp); color: var(--lamp); }
 
@@ -331,10 +332,13 @@ h2.done::before { display: inline-block; width: 13px; height: 25px; margin: 0 20
   #left :is(a, button) { grid-column: 2; justify-self: start; }
   #apps li:not(.found, .missing) .words { grid-template-columns: 1fr; } /* a long text needs the whole width */
   #steps li { grid-template-columns: 22px 1fr; row-gap: 0; align-content: center; padding: 10px 0; }
-  #steps small { grid-column: 2; text-align: left; }
+  #steps small, #steps .off small { grid-column: 2; margin-top: 0; text-align: left; }
   #steps small:empty { display: none; }
 }
-@media (forced-colors: active) { #left .here p::before, #got.done::before, #steps .on::before, #left .done::before, #now.good::before, #more .done::before, h2.done::before { border-color: CanvasText; } }
+@media (forced-colors: active) {
+  #left .here:not(.done) p::before, #got.done::before, #steps .on::before, #left .done::before, #now.good::before, #more .done::before, h2.done::before { border-color: CanvasText; }
+  #steps .busy::before, #got.coming::before, #left .coming::before { forced-color-adjust: none; border-color: CanvasText; border-top-color: transparent; } /* or you can't see it turn */
+}
 #bar progress::-webkit-progress-value { transition: inline-size 20s cubic-bezier(0.1, 0.7, 0.2, 1); } /* fast at first, and then slower and slower */
 #bar.sure progress::-webkit-progress-value { transition-duration: 0.8s; } /* it's there already, so it goes quickly */
 /* Your own steps are on the page from the start, as part of the same list. When it's your turn, they become cards */
@@ -351,10 +355,14 @@ h2.done::before { display: inline-block; width: 13px; height: 25px; margin: 0 20
 [data-card=vpn] { view-transition-name: vpn; }
 [data-card=sites] { view-transition-name: sites; }
 [data-card=awake] { view-transition-name: awake; }
+#old { view-transition-name: old; }
+#go { view-transition-name: go; }
 #title, #message, #steps, #left li { view-transition-class: row; }
+#old, #go { view-transition-class: late; }
 ::view-transition-group(*) { animation-duration: 0.7s; }
-::view-transition-old(.row) { animation-duration: 0.2s; } /* the old words are gone before the new ones come. So you never read two at once */
-::view-transition-new(.row) { animation-duration: 0.5s; animation-delay: 0.2s; }
+::view-transition-old(.row) { animation-duration: 0.25s; } /* the old words are nearly gone when the new ones come. So you never read two at once */
+::view-transition-new(.row) { animation-duration: 0.5s; animation-delay: 0.1s; }
+::view-transition-new(.late) { animation-duration: 0.4s; animation-delay: 0.5s; } /* the cards slide past here first */
 #steps li { transition: color 0.5s; }
 #steps .busy { animation: none; } /* here the ring moves, and only the words breathe */
 #steps .busy span { animation: breathe 1s ease-in-out infinite alternate; }
@@ -366,6 +374,7 @@ h2.done::before { display: inline-block; width: 13px; height: 25px; margin: 0 20
 @media (prefers-reduced-motion: reduce) {
   #steps .busy::before, #got.coming::before, #left .coming::before { animation-duration: 2.5s; }
   #steps .on::before, h2.done::before, #got.done::before, #now.good::before, #left .here a, #left .here p::before, #bar, #steps, #left, #old, #retry, #ready, #open { animation-name: arrive-softly; }
+  ::view-transition-group(*) { animation-name: none; } /* the old page fades into the new one, and nothing slides */
 }
 @keyframes turn { to { rotate: 1turn; } }
 @keyframes land { from { scale: 0; opacity: 0; } 70% { scale: 1.35; } }

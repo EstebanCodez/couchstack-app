@@ -126,7 +126,7 @@ const placeOf = (address) => new URL(address).origin.replace("//localhost", "//1
 // The only other places this window sends you to.
 const outside = [
   "https://thetvdb.com/", "https://radarr.video/", "https://sonarr.tv/", "https://prowlarr.com/",
-  "https://www.qbittorrent.org/", "https://jellyfin.org/", newest,
+  "https://www.qbittorrent.org/", "https://jellyfin.org/", "https://protonvpn.com/download-windows", newest,
   "ms-settings:storagesense", // not a website, but the page in Windows for making room
 ];
 

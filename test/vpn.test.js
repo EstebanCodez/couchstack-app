@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { startAll } from "../fakes/all.js";
@@ -13,6 +13,7 @@ const namesIn = ({ answer }) => answer.cards.map((card) => card.name);
 test("your downloads wait until you pick your VPN", async (t) => {
   const { ask, home, world } = await startAll(t);
   world.network.current_network_interface = "not-picked-yet"; // like in a new qBittorrent
+  world.programs.proton = "missing"; // that one gets picked by itself
   put(world, movie(world, "Nosferatu"), { wanted: true, stage: "downloading", percent: 40 });
   const words = async () => (await ask("/api/status")).answer.asked[0].words;
   assert.match(await words(), /^Paused at 40%/);
@@ -155,6 +156,18 @@ test("you picked another VPN, and qBittorrent has to look for it again: Proton n
   await ask("/api/vpn", { card: "vpn-card" });
   world.network.current_network_interface = "looking-again"; // was it Proton? Then it gets that one back
   assert.equal((await ask("/api/vpn")).answer.next, "vpn-card");
+});
+
+test("your own steps only talk about Proton VPN when that's the one you need", async (t) => {
+  const { world, ask } = await startAll(t);
+  const card = async () => (await ask("/api/checkup", {})).answer.find((one) => one.id === "vpn").proton;
+  world.vpn = false;
+  world.network.current_network_interface = "not-picked-yet";
+  assert.equal(await card(), "here"); // it picks itself, once it's on
+  world.network.current_network_interface = "mullvad-card";
+  assert.equal(await card(), undefined); // you picked another one, and that one is off
+  Object.assign(world, { vpn: true }).network.current_network_interface = "";
+  assert.equal(await card(), undefined); // it's on, and this qBittorrent waits for your click
 });
 
 test("no port in Proton VPN: that's fine, and qBittorrent keeps the one it has", async (t) => {

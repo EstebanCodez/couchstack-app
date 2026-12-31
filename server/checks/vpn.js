@@ -1,6 +1,6 @@
 // Do downloads go through the VPN? The light on the main page has worked that out already.
 import { Problem } from "../apps.js";
-import { checkVpn, isProtonComing } from "../qbittorrent.js";
+import { checkVpn, readVpn, syncProton } from "../qbittorrent.js";
 
 export const vpn = {
   id: "vpn",
@@ -10,11 +10,18 @@ export const vpn = {
 
   async look(stack) {
     const { qbittorrent, box, pc } = stack;
-    const light = box ? box.light() : await checkVpn(qbittorrent, pc);
+    let light = box ? box.light() : await checkVpn(qbittorrent, pc);
+    const now = !box && light.state === "off" ? await readVpn(stack) : {};
+    // Did you turn on Proton VPN a second ago? Then it gets picked now, and not at the end of the minute.
+    if (now.next) {
+      await syncProton(stack).catch(() => {});
+      light = await checkVpn(qbittorrent, pc);
+    }
     if (light.state === "on") return null;
     // The light says why it can't tell. The one of the VPN box doesn't, but that one looks again by itself.
     if (light.state === "unknown") throw light.problem ?? new Problem("Can't check your VPN yet. Check again in a minute.");
-    const proton = box ? undefined : (await isProtonComing(stack)) ? "coming" : pc.has("proton") ? "here" : stack.protonFailed ? "failed" : undefined;
+    // Proton VPN is only the answer when qBittorrent waits for it, or for its first VPN. Did you pick another one? Then it isn't.
+    const proton = now.isComing ? "coming" : !now.isWaiting ? undefined : now.proton ? "here" : now.hasFailed && !now.cards.length ? "failed" : undefined;
     return { proton, later: light.note.later, wrong: `${light.note.title}.`, why: light.note.words, open: box ? undefined : { name: "VPN", address: "vpn.html" } };
   },
 };

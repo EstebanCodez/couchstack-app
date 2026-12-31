@@ -113,6 +113,16 @@ await step("one press, and a few minutes", async () => {
   return said.join("\n");
 });
 
+await step("you close Couchstack before your own steps are done: it opens on the same list", async () => {
+  const checkup = 'fetch("/api/checkup", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" })';
+  const took = await app.inPage(`(async () => { const began = performance.now(); await (await ${checkup}).json(); return Math.round(performance.now() - began); })()`);
+  app = await openApp({ file: program });
+  const began = Date.now();
+  await until("the same list", async () => (await title()) === yourTurn);
+  assert.equal(await app.inPage('document.querySelector("#five").className'), "done");
+  await app.picture("empty-3a-open-again");
+  return `it's back in ${Date.now() - began} ms. The check-up takes ${took} ms. ${await app.inPage('document.querySelector("#bar p").textContent')}`;
+});
 await step("what's left has a card each, and after those it's the whole app", async () => {
   await app.inPage('document.querySelector("[data-card=vpn] a").click()'); // no button while it's still installing
   await app.sees("Turn on Proton VPN");

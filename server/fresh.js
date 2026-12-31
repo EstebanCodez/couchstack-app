@@ -29,7 +29,9 @@ const placesOn = (drive) => ({
 });
 
 export function makeFresh({ stack, save, pc, first, tell = () => {} }) {
-  let list = []; // the steps, and how far each one is
+  const { isWhole, protonSince } = first.last();
+  let list = isWhole ? steps.map(({ name }) => ({ name, state: "done" })) : []; // the steps, and how far each one is
+  stack.protonSince = protonSince; // you closed Couchstack, and it was still on its way. Is it here now?
   let busy = false;
   let isWaiting = false; // for Proton VPN
   let sleeps = false; // does this PC fall asleep by itself? Then that's one more thing for you
@@ -72,7 +74,9 @@ export function makeFresh({ stack, save, pc, first, tell = () => {} }) {
         throw new Problem(`Couldn't make folders on drive ${drive}. It may be full or locked. Fix that or pick another drive, then try again.`, 400);
       });
       await first.begin(); // so you can go on where you were, also when your PC stops halfway
-      sleeps = (await pc.sleepsAfter().catch(() => 0)) > 0;
+      stack.protonFailed = false; // that was the last time
+      const isHere = !stack.qbittorrent || isOnThisPC(stack.qbittorrent); // downloads on another PC? Then this one may sleep
+      sleeps = isHere && (await pc.sleepsAfter().catch(() => 0)) > 0;
       list = steps.map((step) => ({ name: step.name, state: "waiting" }));
       goDown({ stack, save, pc, missing, ours, noLogin, who: { name, password }, places, proton: Boolean(proton) && !pc.has("proton") });
     } catch (error) {
@@ -98,12 +102,12 @@ export function makeFresh({ stack, save, pc, first, tell = () => {} }) {
     const isDone = list.every((step) => step.state === "done");
     if (isDone) {
       ours.clear(); // from now on they count as yours, so what you change stays
-      await first.finish().catch(console.error);
+      await first.finish(stack.protonSince).catch(console.error);
     }
     busy = false;
     if (isDone) tell("All five apps are installed and connected", "Now it's your turn. Open Couchstack for the last steps.");
     else tell("Setup isn't finished yet", "Open Couchstack to see what's wrong.");
-    if (job.proton) await waitForProton();
+    if (job.isProtonStarted) await waitForProton();
   }
 
   // It can take minutes longer than the five. Nobody wants to keep looking at a page for that, so say when it's there. The page
@@ -135,16 +139,22 @@ function wordsFor(error) {
 
 // Proton VPN comes along if you left it checked, so Windows still asks once. It's last on the list, and nobody waits for it.
 // Didn't it work? Then the five go on without it, and the VPN page has a link to get it.
-async function getPrograms({ stack, pc, missing, ours, noLogin, proton }, say) {
+async function getPrograms(job, say) {
+  const { stack, pc, missing, ours, noLogin, proton } = job;
   const wanted = [...missing.map((app) => app.type), ...(proton ? ["proton"] : [])];
   if (!wanted.length) return;
   for (const { type, name } of missing) {
     if (["radarr", "sonarr", "prowlarr"].includes(type)) await pc.keepInside(name, pc.doorsOf(type)[0]);
   }
   const isHere = (app) => pc.has(app.type);
-  const count = setInterval(() => missing.length && say(`${missing.filter(isHere).length} of ${missing.length} installed`), 1000);
+  let isGoing = false; // it only starts after you click Yes. Until then there's nothing to count, and the page tells you to click it
+  const count = setInterval(async () => {
+    isGoing ||= missing.some(isHere) || (await pc.isInstalling());
+    if (isGoing && missing.length) say(`${missing.filter(isHere).length} of ${missing.length} installed`);
+  }, 1000);
   await pc.install(wanted).finally(() => clearInterval(count));
-  if (proton) Object.assign(stack, { protonSince: Date.now(), protonFailed: false });
+  if (proton) stack.protonSince = Date.now();
+  job.isProtonStarted = proton; // did you click No? Then it never gets here
   for (const { type } of missing.filter(isHere)) {
     ours.add(type);
     noLogin.add(type);
