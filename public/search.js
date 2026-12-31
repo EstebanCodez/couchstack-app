@@ -24,6 +24,7 @@ box.addEventListener("keydown", (event) => {
   if (event.key !== "Enter") return;
   clearTimeout(timer);
   search();
+  scrollTo(0, 0);
 });
 
 // Back to your downloads: the x in the box, or Esc.

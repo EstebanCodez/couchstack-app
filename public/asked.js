@@ -32,7 +32,8 @@ function draw(status, mine) {
   shown = mine;
   if (isNew("lights", status.lights)) lights.replaceChildren(...status.lights.map(makeLight));
   if (isNew("notes", status.notes)) notes.replaceChildren(...status.notes.map(makeNote));
-  tellRex(status.asked ?? [], !status.notes.some(({ title }) => /^(Radarr|Sonarr) doesn't answer|^Can't load/.test(title)));
+  const isLost = (app) => !status.asked || status.notes.some(({ title }) => [`${app} doesn't answer`, `Can't load your downloads from ${app}`].includes(title));
+  tellRex(status.asked ?? [], { movie: isLost("Radarr"), show: isLost("Sonarr") });
   if (!status.asked) return; // no answer, so leave the old list there
   // Is a mouse button down on it? Then wait for the next round. A click on a row that's gone isn't a click.
   if (!asked.matches(":active") && isNew("asked", status.asked)) drawList(status.asked);
@@ -64,7 +65,7 @@ function drawList(items) {
 // The T. rex looks at the download that's closest to done, and jumps when one is in.
 const cameIn = new Map(); // when the last file of each one got here
 let far = new Map(); // how far every download was, the last time
-function tellRex(items, isSure) {
+function tellRex(items, lost) {
   const all = items.map(({ kind, number, state, second, percent, came }) => {
     const id = `${kind} ${number}`;
     return { id, doing: second ?? state, part: percent ?? far.get(id), came };
@@ -75,7 +76,7 @@ function tellRex(items, isSure) {
   // It's moving to your library, or it's stuck. Then he stands there and waits.
   const quiet = all.filter(({ doing, part }) => ["waiting", "stuck"].includes(doing) && part !== undefined);
   // Radarr doesn't answer? Then its downloads aren't on the list, and nobody knows how they're doing.
-  if (!isSure) for (const [id, part] of far) if (!all.some((one) => one.id === id)) quiet.push({ id, part });
+  for (const [id, part] of far) if (lost[id.split(" ")[0]] && !all.some((one) => one.id === id)) quiet.push({ id, part });
   far = new Map([...going, ...quiet].map(({ id, part }) => [id, part ?? 0]));
   if (isIn) rex.cheer();
   if (!far.size) return rex.feel("asleep", 1);

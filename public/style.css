@@ -70,7 +70,7 @@ main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; } /* min
 #clear { width: 60px; padding: 0; border-color: transparent; font-size: 32px; font-weight: 300; line-height: 1; }
 #clear:focus-visible { outline-offset: -4px; }
 #box:placeholder-shown ~ #clear { display: none; } /* there's nothing to clear */
-html:has(.find) { scroll-padding-top: 146px; } /* so the Tab key never stops on something behind the box */
+.find ~ main * { scroll-margin-top: 146px; } /* so the Tab key never stops on something behind the box */
 [data-rex="off"] .find { top: 10px; margin-top: 0; box-shadow: 0 0 0 10px var(--back); } /* no T. rex, so no room for him */
 @media (max-height: 480px) { .find, [data-rex="off"] .find { position: relative; top: 0; } } /* a phone on its side is too low for a box that stays */
 

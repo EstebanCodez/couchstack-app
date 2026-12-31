@@ -26,7 +26,7 @@ function start(t, { isOff = false, isCalm = false } = {}) {
 }
 
 test("every picture of every dance is whole, and he stands on the floor", () => {
-  assert.deepEqual(Object.keys(dances), ["bop", "moonwalk", "kickstep", "spin"]);
+  for (const name of ["bop", "moonwalk", "kickstep", "spin"]) assert.ok(name in dances, name);
   for (const [name, { moves }] of Object.entries(dances)) {
     for (const move of moves) {
       const rows = picture(move);
@@ -52,7 +52,7 @@ test("he sleeps until a download starts, and then he dances until it's done: nev
   const danced = seen.filter((name) => name in dances);
   assert.ok(danced.length > 10);
   assert.ok(danced.every((name, i) => name !== danced[i - 1]), danced.join());
-  assert.equal(new Set(danced).size, 4);
+  assert.ok(new Set(danced).size >= 4, danced.join()); // with your own dance it can be more
   assert.ok(seen.every((name, i) => !(name in dances) || ["wake", "stand"].includes(seen[i - 1])), "after a dance he takes a breath");
   rex.cheer();
   rex.feel("asleep", 1);
@@ -144,6 +144,7 @@ test("he follows your downloads, and only jumps when one came in", async (t) => 
   assert.deepEqual(await see(oldOne, { ...movie, state: "waiting" }), ["waiting 0.98"]); // moving to your library. His spots stay on
   assert.deepEqual(await see({ title: "Radarr doesn't answer" }, oldOne), ["waiting 0.98"]);
   assert.deepEqual(await see(null), ["waiting 0.98"]); // Couchstack itself is closed
+  assert.deepEqual(await see({ title: "Can't load your downloads from Radarr" }, oldOne), ["waiting 0.98"]);
   assert.deepEqual(await see(oldOne, { ...movie, state: "ready", came: fresh }), ["cheer", "asleep 1"]);
   assert.deepEqual(await see(oldOne, { ...movie, state: "ready", came: fresh }), ["asleep 1"]); // only once
 
@@ -155,4 +156,8 @@ test("he follows your downloads, and only jumps when one came in", async (t) => 
   assert.deepEqual(await see({ ...oldOne, came: fresh }), ["cheer", "asleep 1"]);
   assert.deepEqual(await see({ ...oldOne, came: undefined }), ["asleep 1"]); // Sonarr's diary didn't open
   assert.deepEqual(await see({ ...oldOne, came: fresh }), ["asleep 1"]);
+
+  // You removed the movie, while it's Sonarr that's closed. That says nothing about a movie.
+  assert.deepEqual(await see({ ...movie, state: "downloading", percent: 50 }), ["busy 0.5"]);
+  assert.deepEqual(await see({ title: "Sonarr doesn't answer" }), ["asleep 1"]);
 });
