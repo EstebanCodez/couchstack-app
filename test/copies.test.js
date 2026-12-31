@@ -120,14 +120,22 @@ test("nothing found because no site works: say that, and look for real the next 
   assert.equal((await look()).answer.copies.length, 6);
 });
 
-test("a whole season before it's all out is probably a fake, and a leaked one says so", async (t) => {
-  const { world, ask } = await begin(t);
+test("what's wrong with a copy: probably a fake, leaked early, or not the size that you set", async (t) => {
+  const { world, ask, look } = await begin(t);
   addShow(world);
   const one = { quality: "WEBDL-1080p", resolution: 1080, gigabytes: 2, seeders: 900 };
   world.copies = [{ ...one, name: "FAKE", rejections: ["Full season release rejected. All episodes haven't aired yet."] }, { ...one, name: "SCR", quality: "DVDSCR", resolution: 480, rejections: [] }];
   const { copies } = (await ask("/api/copies", pioneer)).answer;
   assert.match(copies.find((copy) => /FAKE/.test(copy.name)).warning, /probably a fake/);
   assert.equal(copies.find((copy) => /SCR/.test(copy.name)).quality, "480p leaked early");
+
+  // Smaller than your minimum says nothing about how it looks. So the list doesn't either.
+  const sharp = { quality: "Bluray-2160p", resolution: 2160, seeders: 110 };
+  world.copies = [
+    { ...sharp, name: "SMALL", gigabytes: 5.7, rejections: ["5.7 GB is smaller than minimum allowed 11.6 GB (for 1h 56m)", "Bluray-2160p is not wanted in profile"] },
+    { ...sharp, name: "BIG", gigabytes: 70, rejections: ["70.0 GB is larger than maximum allowed 45.3 GB (for 1h 56m)"] },
+  ];
+  assert.deepEqual((await look()).answer.copies.map((copy) => copy.warning), ["Smaller than your minimum size. Not a quality that you asked for.", "Bigger than your size limit."]);
 });
 
 test("only the seasons that you asked for, or that you have", async (t) => {

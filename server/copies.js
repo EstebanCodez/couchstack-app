@@ -66,7 +66,7 @@ function episodeWords(episodes, season) {
 // Why Radarr or Sonarr wouldn't take it by itself. Reasons about the copy you have don't count, because you want another one.
 const known = [
   [/larger than maximum/, "Bigger than your size limit."],
-  [/smaller than minimum/, "Very small for this, so it probably looks bad."],
+  [/smaller than minimum/, "Smaller than your minimum size."],
   [/not wanted in profile/, "Not a quality that you asked for."],
   [/^Full season release rejected/, "Not every episode is out yet, so this is probably a fake."],
   [/blocklisted/, "It went wrong before, or you swapped it for another one."],
