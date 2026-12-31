@@ -62,6 +62,7 @@ async function look(card, isQuiet) {
     const mine = cards.find((one) => one.value === picked);
     const isAway = light.paused && picked !== "not-picked-yet"; // you picked one, and it's off now
     const rest = cards.filter((one) => !isOn || one !== mine); // yours works? Then the others can go behind a click
+    const isHere = document.activeElement === back; // somebody got there with the Tab key, and it's about to move
     list.replaceChildren(...(isOn ? [] : rest).map(makeButton));
     others.querySelector(".buttons").replaceChildren(...(isOn ? rest : []).map(makeButton));
     others.hidden = !isOn || !rest.length;
@@ -79,6 +80,7 @@ async function look(card, isQuiet) {
     open.querySelector("button").classList.toggle("quiet", isGood);
     open.hidden = !(proton && (isNone || (wasComing && !isOn) || more.querySelector("li:not(.done, [hidden])")));
     placeBack(isGood);
+    if (isHere) back.focus({ preventScroll: true });
     // Words that go softer and brighter mean: this page is busy. So they're only here while it looks for a VPN.
     isOpened &&= isNone;
     if (isNone && !isComing && !proton && !hasFailed) loading(message, "Looking for your VPN...");
@@ -119,10 +121,8 @@ function showNow(isOn, name, light, isNone) {
 // The way back stands next to the other buttons. Is your VPN fine? Then it's what you do next, so it's bright and in front.
 function placeBack(isGood) {
   const row = [open, signUp].find((one) => !one.hidden)?.querySelector("button, a:not(#back)").parentElement ?? list;
-  const isHere = document.activeElement === back; // somebody got there with the Tab key. Moving it would throw them off
   if (isGood) row.prepend(back);
   else row.append(back);
-  if (isHere) back.focus({ preventScroll: true });
   if (isFirst) back.textContent = isGood ? "Continue" : "Back"; // the other times it says "See what's left"
   back.classList.toggle("quiet", !isGood);
 }
