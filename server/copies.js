@@ -245,9 +245,9 @@ export function makeCopies(stack) {
     }
     const app = row.kind === "movie" ? "Radarr" : "Sonarr";
     const isHere = row.state === "ready";
-    if (!isGoing) return { ...row, looked: undefined, words: isHere ? "Ready. The copy you picked is downloading." : "Downloading the copy you picked.", state: isHere ? "ready" : "waiting", second: true };
+    if (!isGoing) return { ...row, looked: undefined, words: isHere ? "Ready. The copy you picked is downloading." : "Downloading the copy you picked.", state: isHere ? "ready" : "waiting", second: "waiting" };
     const now = describeDownload({ app, lines: [{ downloadId: mine.id }], downloads, paused });
-    return { ...row, looked: undefined, ...(isHere ? secondWords(now) : now), second: true };
+    return { ...row, looked: undefined, ...(isHere ? secondWords(now) : now), second: now.state };
   }
 
   // Did Couchstack start again while one like that comes in? Sonarr's diary still knows what you picked. Asked once.

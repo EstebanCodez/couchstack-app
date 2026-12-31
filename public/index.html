@@ -29,11 +29,13 @@
     <button id="theme"></button>
   </header>
 
+  <search class="find">
+    <input id="box" type="search" enterkeyhint="search" placeholder="Find a movie or show" aria-label="Find a movie or show" autocomplete="off" maxlength="200" autofocus>
+    <span id="count" role="status"></span>
+    <button id="clear" class="quiet" aria-label="Clear the search" title="Back to Downloads (Esc)">&times;</button>
+  </search>
+
   <main>
-    <div class="find">
-      <input id="box" type="search" enterkeyhint="search" placeholder="Find a movie or show" aria-label="Find a movie or show" autocomplete="off" maxlength="200" autofocus>
-      <span id="count" role="status"></span>
-    </div>
     <p id="message" role="status"></p>
     <ul id="results"></ul>
     <button id="more" class="quiet" hidden></button>

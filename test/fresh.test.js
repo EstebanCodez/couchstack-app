@@ -699,7 +699,7 @@ test("you load the page again right after you press the button: there are no ste
   if (!(await readFile(page).catch(() => null))) return; // no page, nothing to check
   const parts = {}; // a page with nothing on it, so only what the script itself puts there
   const makePart = () => ({ children: [], querySelector: makePart, querySelectorAll: () => [], matches: () => false, classList: { add() {}, toggle() {}, remove() {} }, addEventListener() {}, animate() {}, replaceChildren() {} });
-  const document = { querySelector: (id) => (parts[id] ??= makePart()) };
+  const document = { documentElement: { dataset: { rex: "off" } }, querySelector: (id) => (parts[id] ??= makePart()) };
   Object.assign(globalThis, { document, location: { hostname: "localhost" }, addEventListener() {} });
   t.mock.method(globalThis, "setTimeout", () => {}); // so it asks once
   t.mock.method(globalThis, "setInterval", () => {}); // and the update button does too

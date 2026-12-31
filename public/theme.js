@@ -10,6 +10,10 @@ function use(theme) {
 const saved = () => (document.cookie.split("; ").includes("theme=light") ? "light" : "dark");
 use(saved());
 
+// Did you turn the T. rex off, under About? Then the page knows it before it draws, and keeps no room for him.
+const rexNow = () => (document.cookie.split("; ").includes("rex=off") ? "off" : "on");
+root.dataset.rex = rexNow();
+
 // The button isn't on the page yet when this file starts.
 document.addEventListener("DOMContentLoaded", () => {
   const button = document.querySelector("#theme");
@@ -23,5 +27,6 @@ document.addEventListener("DOMContentLoaded", () => {
   addEventListener("pageshow", () => { // you went back? Then the browser shows the old page again, with its old colors
     use(saved());
     label();
+    if (rexNow() !== root.dataset.rex) location.reload(); // that one takes a new page
   });
 });

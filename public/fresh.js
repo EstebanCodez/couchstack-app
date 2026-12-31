@@ -1,6 +1,7 @@
 // "Set it all up", for a PC without the five apps. You fill in a form, and then you see how far it is.
 import { ask, say } from "./ask.js";
 import "./newer.js";
+import { makeRex } from "./rex.js";
 
 const title = document.querySelector("#title");
 const message = document.querySelector("#message");
@@ -8,6 +9,7 @@ const form = document.querySelector("#fresh");
 const drives = document.querySelector("#drives");
 const yours = document.querySelector("#yours"); // your VPN
 const bar = document.querySelector("#bar");
+const rex = makeRex(bar.querySelector(".floor")); // he stands at the end of the bar, and dances while it comes his way
 const list = document.querySelector("#steps");
 const then = document.querySelector("#then");
 const left = document.querySelector("#left"); // what only you can do
@@ -64,6 +66,7 @@ async function finish(now) {
   drawSteps(now.steps);
   change(title, sayStep(now.steps.at(-1).name, "done"));
   fillBar(now.steps.length);
+  rex.cheer();
   const [cards] = await Promise.all([inTime(askCards()), new Promise((done) => setTimeout(done, 900))]);
   document.startViewTransition(() => draw(now, cards)).ready.catch(() => {}); // nobody sees the window? Then nothing moves
 }
@@ -190,6 +193,7 @@ function drawBar(steps) {
   bar.querySelector("progress").max = steps.length + countYours() || 1;
   bar.querySelector("progress").value = at + (Number(here) + 0.9) / all;
   change(bar.querySelector("p"), `Step ${at + 1} of ${steps.length + countYours()}`);
+  rex.feel("busy", at / bar.querySelector("progress").max);
 }
 
 // Your own steps are on the bar too. So it isn't full until you're done as well.
@@ -203,6 +207,7 @@ function fillBar(steps) {
   bar.querySelector("progress").max = all || 1;
   bar.querySelector("progress").value = done;
   change(bar.querySelector("p"), done < all ? `Step ${done + 1} of ${all}` : "");
+  rex.feel("asleep", done / (all || 1)); // your PC is done, and he lets you do your part
 }
 
 // This runs every second. So the lines stay, and only what changed gets written. With new lines, everything that moves
@@ -274,6 +279,7 @@ function checkLeft(cards) {
   change(message, words);
   if (!isFirst) return;
   fillBar(list.children.length);
+  if (isReady && !title.matches(".done")) rex.cheer();
   title.classList.toggle("done", isReady); // the only checkmark up there, so it's the end when you see it
   start.textContent = isReady ? "Start using Couchstack" : "Skip this for now";
   start.classList.toggle("quiet", !isReady);

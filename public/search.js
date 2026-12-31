@@ -1,6 +1,6 @@
 // The search box, the posters and their buttons.
-import { ask, copy, loading, say, showPoster } from "./ask.js";
-import { refresh } from "./asked.js";
+import { ask, copy, loading, onPhone, say, showPoster } from "./ask.js";
+import { refresh, rex } from "./asked.js";
 import { pickSeasons } from "./seasons.js";
 
 const box = document.querySelector("#box");
@@ -15,6 +15,8 @@ let timer;
 box.addEventListener("input", () => {
   clearTimeout(timer);
   timer = setTimeout(search, 400);
+  rex.wonder(box.value !== "");
+  scrollTo(0, 0); // the box is always in sight, and what it finds is at the top
 });
 
 // Enter searches right away, and again when the words are the same. Maybe you opened Radarr in the meantime.
@@ -22,6 +24,20 @@ box.addEventListener("keydown", (event) => {
   if (event.key !== "Enter") return;
   clearTimeout(timer);
   search();
+});
+
+// Back to your downloads: the x in the box, or Esc.
+function clear() {
+  clearTimeout(timer);
+  box.value = "";
+  search();
+  rex.wonder(false);
+  scrollTo(0, 0);
+  if (!onPhone) box.focus(); // on a phone the keyboard would jump up
+}
+document.querySelector("#clear").addEventListener("click", clear);
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && !event.repeat && box.value && !document.querySelector("dialog[open]")) clear(); // that window closes with Esc too
 });
 
 let newest = 0;
@@ -95,6 +111,7 @@ async function add(item, button, problemLine) {
   try {
     await ask("/api/add", { kind: "movie", number: item.number });
     button.textContent = "Added";
+    rex.hop();
     refresh();
   } catch (problem) {
     button.disabled = false;

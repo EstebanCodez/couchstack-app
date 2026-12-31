@@ -75,7 +75,7 @@ function describeSecond({ app, lines, downloads, paused }) {
   if (isQuiet) return { words: "Ready.", state: "ready" };
   return secondWords(describeDownload({ app, lines, downloads, paused }));
 }
-export const secondWords = ({ words, percent }) => ({ words: `Ready. Other copy: ${words}`, state: "ready", percent, second: true });
+export const secondWords = ({ words, percent, state }) => ({ words: `Ready. Other copy: ${words}`, state: "ready", percent, second: state }); // second: what that other one is doing
 
 // lines are its lines in the queue. A whole season is one download with a line for each episode.
 export function describeDownload({ app, lines, downloads, paused }) {

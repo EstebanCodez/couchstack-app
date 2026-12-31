@@ -61,12 +61,21 @@ h1 { font-size: 22px; line-height: 1; font-weight: 300; letter-spacing: 0.14em; 
 
 /* The search box, and the line at the bottom */
 main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; } /* minmax(0, ...) keeps it from getting wider than a phone */
-.find { display: flex; align-items: center; background: var(--panel); border: 1px solid var(--edge); }
+.find { position: sticky; top: 66px; z-index: 1; display: flex; align-items: center; margin: 66px 0 22px; border: 1px solid var(--edge); background: var(--panel); box-shadow: 0 0 0 10px var(--back), 0 -56px 0 10px var(--back); } /* sticky: it stays at the top when you scroll, with room for the T. rex. The shadows hide what goes by behind them */
 .find:focus-within { border-color: var(--lamp); outline: 3px solid transparent; } /* a contrast theme in Windows gives that outline a color */
 #box { flex: 1; min-width: 0; height: 62px; padding: 0 20px; border: 0; background: none; color: inherit; font: inherit; font-size: 23px; font-weight: 300; caret-color: var(--lamp); }
 #box:focus { outline: none; }
 ::placeholder { color: var(--soft); }
-#box::-webkit-search-cancel-button { opacity: 0.45; }
+#box::-webkit-search-cancel-button { display: none; } /* the browser has a small one. Ours is easier to see */
+#clear { width: 60px; padding: 0; border-color: transparent; font-size: 32px; font-weight: 300; line-height: 1; }
+#clear:focus-visible { outline-offset: -4px; }
+#box:placeholder-shown ~ #clear { display: none; } /* there's nothing to clear */
+html:has(.find) { scroll-padding-top: 146px; } /* so the Tab key never stops on something behind the box */
+[data-rex="off"] .find { top: 10px; margin-top: 0; box-shadow: 0 0 0 10px var(--back); } /* no T. rex, so no room for him */
+@media (max-height: 480px) { .find, [data-rex="off"] .find { position: relative; top: 0; } } /* a phone on its side is too low for a box that stays */
+
+/* The T. rex. He stands on the search box, and in setup at the end of the bar */
+.rex { position: absolute; right: 6px; bottom: 100%; pointer-events: none; } /* your mouse goes right through him */
 footer { margin-top: 56px; padding-top: 18px; border-top: 1px solid var(--line); color: var(--soft); font-size: 14px; }
 footer a { color: inherit; }
 
@@ -250,9 +259,9 @@ code { padding: 2px 6px; border: 1px solid var(--line); font: inherit; }
 #about > p { max-width: 70ch; }
 #about dl { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); gap: 12px; }
 #about dl div { padding: 16px 18px; border: 1px solid var(--line); background: var(--panel); }
-#updates { margin-top: 22px; padding-top: 22px; border-top: 1px solid var(--line); }
-#updates label { display: flex; align-items: center; gap: 12px; min-height: 46px; }
-#updates input { width: 22px; height: 22px; accent-color: var(--lamp); }
+:is(#updates, #pet) { margin-top: 22px; padding-top: 22px; border-top: 1px solid var(--line); }
+:is(#updates, #pet) label { display: flex; align-items: center; gap: 12px; min-height: 46px; }
+:is(#updates, #pet) input { width: 22px; height: 22px; accent-color: var(--lamp); }
 #about dt { font-weight: 500; }
 #about dd { margin: 4px 0 0; color: var(--soft); }
 #fine .lights { display: block; columns: 300px; column-gap: 28px; margin: 12px 0 14px; line-height: 1.9; }
@@ -299,7 +308,10 @@ fieldset, legend { padding: 0 0 8px; border: 0; }
 .tick { display: flex; align-items: center; gap: 12px; min-height: 46px; }
 .tick input { flex: none; width: 22px; height: 22px; accent-color: var(--lamp); }
 #bar { display: flex; align-items: center; gap: 18px; max-width: 760px; }
-#bar progress { flex: 1; min-width: 0; height: 8px; }
+#bar .floor { position: relative; flex: 1; min-width: 0; }
+#bar progress { display: block; width: 100%; height: 8px; }
+#bar:has(.rex) { margin-top: 34px; } /* room for him */
+#bar .rex { right: -8px; }
 #bar p { font-size: 15px; white-space: nowrap; }
 #bar progress::-webkit-progress-value { box-shadow: var(--glow); }
 #steps { display: grid; gap: 0; max-width: 760px; }

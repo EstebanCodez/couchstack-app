@@ -1,4 +1,4 @@
-// The checkbox under Updates. Only the installed app can update itself, so in your own browser it isn't there.
+// The checkboxes on About. First the one under Updates. Only the installed app can update itself, so in your own browser it isn't there.
 import { ask, say } from "./ask.js";
 
 const part = document.querySelector("#updates");
@@ -24,3 +24,11 @@ box.addEventListener("change", async () => {
 });
 
 ask("/api/updates").then(draw).catch(() => {}); // Couchstack doesn't answer? Then there's nothing to choose
+
+// The T. rex. Like light and dark, your choice goes in a cookie, and theme.js reads it.
+const pet = document.querySelector("#pet input");
+pet.checked = document.documentElement.dataset.rex !== "off";
+pet.addEventListener("change", () => {
+  const choice = (document.documentElement.dataset.rex = pet.checked ? "on" : "off");
+  document.cookie = `rex=${choice}; Max-Age=31536000; Path=/; SameSite=Strict`; // a year
+});
