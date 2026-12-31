@@ -5,8 +5,8 @@ import { Problem } from "./apps.js";
 const steps = ["apps", "rest", "over"];
 const pages = ["fresh.html", "setup.html", "vpn.html", "checkup.html"];
 
-// first is what we remember, also when you close Couchstack halfway: the step, if the big button got to the end, and since when
-// Proton VPN is on its way.
+// first is what we remember, also when you close Couchstack halfway: the step, if the big button got to the end, and when
+// Proton VPN started to install.
 export function makeFirst({ stack, first, save }) {
   const isOver = () => first.step === "over";
   async function change(news) {
@@ -34,8 +34,9 @@ export function makeFirst({ stack, first, save }) {
   return {
     now: () => ({ first: first.step, halfway: !isOver() && Boolean(first.halfway) }),
     last: () => (isOver() ? {} : first), // how you left it
-    begin: () => change({ step: "apps", halfway: true, isWhole: false }),
-    finish: (protonSince) => change({ step: "rest", halfway: false, isWhole: true, protonSince }),
+    begin: (protonSince) => change({ step: "apps", halfway: true, isWhole: false, protonSince }),
+    keepProton: (protonSince) => change({ protonSince }),
+    finish: () => change({ step: "rest", halfway: false, isWhole: true }),
     job: ({ body }) => move(body),
     // Which page you get, when you ask for this one.
     pick: (file) => (isOver() || !file.endsWith(".html") || pages.includes(file) ? file : "fresh.html"),

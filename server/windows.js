@@ -71,8 +71,8 @@ export const windows = {
     if (types.includes("sonarr") && windows.has("sonarr") && !isOnList) await startWithPC("Sonarr", `"${programs.sonarr.file}" /nobrowser`);
   },
 
-  // Is winget still getting something?
-  isInstalling: async () => (await run("tasklist", ["/fi", "imagename eq winget.exe"]).catch(() => ({ stdout: "" }))).stdout.includes("winget.exe"),
+  // Is winget still getting something? This says how many of them are busy.
+  isInstalling: async () => (await run("tasklist", ["/fi", "imagename eq winget.exe"]).catch(() => ({ stdout: "" }))).stdout.split("winget.exe").length - 1,
 
   // Starts it like a double-click does, so it stays open when our own app closes. Did a service stop? Then only Windows can
   // start it again. Is it still busy stopping? Then this waits for that first. Jellyfin's wants admin rights, and we don't have those.

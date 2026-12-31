@@ -881,6 +881,30 @@ test("it counts the five after you click Yes, and not before", async (t) => {
   assert.deepEqual(await finish(), []);
 });
 
+test("you try again while Proton VPN is still installing: that one doesn't count as your Yes", async (t) => {
+  const { pc, begin, look, finish, world } = await startEmpty(t);
+  const { install } = pc;
+  const yes = Promise.withResolvers();
+  world.isInstalling = 1; // from the last time
+  t.mock.timers.enable({ apis: ["setInterval"] });
+  t.mock.method(pc, "install", async (types) => {
+    await yes.promise;
+    await install(types);
+  });
+  await begin();
+  const words = async () => {
+    await wait(10);
+    t.mock.timers.tick(1000);
+    await wait(10);
+    return (await look()).steps[0].words;
+  };
+  assert.equal(await words(), undefined);
+  world.isInstalling = 2;
+  assert.equal(await words(), "0 of 5 installed");
+  yes.resolve();
+  assert.deepEqual(await finish(), []);
+});
+
 test("you close Couchstack during your own steps: it still knows that the eight are done, and that Proton VPN is on its way", async (t) => {
   const { press, look, world, ask, restart } = await startEmpty(t);
   Object.assign(world, { isInstalling: true, vpn: false });
@@ -895,6 +919,22 @@ test("you close Couchstack during your own steps: it still knows that the eight 
   await ask("/api/first", { step: "over" });
   await restart();
   assert.deepEqual((await look()).steps, []);
+});
+
+test("you close Couchstack while it sets up the apps: it still knows about Proton VPN, and Windows tells you when that's there", async (t) => {
+  const { begin, look, world, restart } = await startEmpty(t);
+  Object.assign(world, { isInstalling: true, vpn: false });
+  const stopped = stopAfter(t, "POST /Startup/User");
+  await begin({ proton: "on" });
+  await stopped;
+  world.programs.proton = "missing"; // the pretend one is there at once
+  await restart();
+  const { halfway, isComing, vpn } = await look();
+  assert.deepEqual([halfway, isComing, vpn], [true, true, "Proton VPN"]); // so the form doesn't offer it again
+  world.programs.proton = "new";
+  world.isInstalling = false;
+  for (let i = 0; i < 800 && !world.told?.length; i++) await wait(5);
+  assert.deepEqual(world.told, ["Proton VPN is installed"]);
 });
 
 test("Proton VPN takes its time: the five go on, and until it's there the page says that it's coming", async (t) => {

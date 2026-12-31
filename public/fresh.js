@@ -33,19 +33,30 @@ const protonComes = "Installing Proton VPN";
 const almost = ["Almost ready", "Proton VPN is still installing. After that, sign in and connect, and you're done."];
 let said = []; // the title and the line below it, for when these two aren't true anymore
 let noLuck = ""; // why this PC still falls asleep, after you clicked the button
+let early = isNew ? askCards() : null; // the page opens with two questions, and with a lot going on each one takes seconds. So ask both at once
 
 // Asks how far it is, and again every second while it's busy. With what you filled in, it starts first.
 async function look(answers) {
   const now = await ask("/api/fresh", answers);
   const isYourTurn = !now.busy && describe(now).includes(left);
   if (isYourTurn && !list.hidden && !bar.hidden) await finish(now);
-  else draw(now, isYourTurn ? await askCards() : []);
+  else draw(now, isYourTurn ? await inTime(early ?? askCards()) : []);
+  early = null;
   if (now.busy) setTimeout(look, 1000);
 }
 
-// The check-up knows which of your own steps are done. The page waits for it, so the first thing you see is right. No answer?
-// Then the cards stay as they are.
-const askCards = () => ask("/api/checkup", {}).catch(() => []);
+// The check-up knows which of your own steps are done. No answer? Then the cards stay as they are.
+function askCards() {
+  return ask("/api/checkup", {}).catch(() => []);
+}
+
+// The page waits for it, so the first thing you see is right. But one slow app can hold it up. So after four seconds the page
+// comes first, and the checkmarks follow.
+async function inTime(asked) {
+  const cards = await Promise.race([asked, new Promise((done) => setTimeout(done, 4000))]);
+  if (!cards) asked.then(() => lookAgain(asked));
+  return cards ?? [];
+}
 
 // The steps of your PC are done, and yours are next. The browser takes a picture of before and after, and moves everything
 // from the one to the other. So you see that it's still the same list.
@@ -53,7 +64,7 @@ async function finish(now) {
   drawSteps(now.steps);
   change(title, sayStep(now.steps.at(-1).name, "done"));
   fillBar(now.steps.length);
-  const [cards] = await Promise.all([askCards(), new Promise((done) => setTimeout(done, 900))]);
+  const [cards] = await Promise.all([inTime(askCards()), new Promise((done) => setTimeout(done, 900))]);
   document.startViewTransition(() => draw(now, cards)).ready.catch(() => {}); // nobody sees the window? Then nothing moves
 }
 
@@ -85,7 +96,7 @@ function draw(now, cards) {
   drawSteps(now.steps);
   if (!form.drive) fillDrives(now.drives); // while it's busy there are none, so then it waits
   sessionStorage.halfway = now.halfway || now.steps.some((step) => step.state !== "done") ? "yes" : ""; // a note for Apps
-  sessionStorage.left = parts.includes(left) ? "yes" : ""; // and one for Apps and VPN, so you can get back here
+  sessionStorage.left = parts.includes(left) && !now.busy ? "yes" : ""; // and one for Apps and VPN, so you can get back here
   title.classList.toggle("done", parts.includes(left) && !isNew);
   left.classList.toggle("soon", now.busy);
   apps.hidden = !isNew || now.busy;
@@ -208,8 +219,10 @@ function drawSteps(steps) {
 }
 
 // Did you do one more in the meantime? Then it gets its checkmark.
-async function lookAgain() {
-  if (!left.hidden && !left.matches(".soon")) checkLeft(await askCards()); // soon: it isn't your turn yet
+async function lookAgain(asked) {
+  if (left.hidden || left.matches(".soon")) return; // soon: it isn't your turn yet
+  const cards = await (asked ?? askCards());
+  if (cards.length && !left.hidden) checkLeft(cards); // you can click on to something else while it looks
 }
 
 // What's left for you, and what the check-up says about it.
@@ -242,10 +255,10 @@ function checkLeft(cards) {
   }
   if (!left.querySelector("[data-card]:not(.done, [data-card=awake])")) sessionStorage.left = ""; // both done? Then no page has to send you back here
   const isFirst = !go.hidden;
+  const wrong = [...new Set(cards.filter(({ id, status, later }) => status === "problem" && !later && !["vpn", "sites", "awake"].includes(id)).map((one) => one.wrong))];
   if (isFirst) {
     // The first time, there can be a card for an app you don't use. And the last card is only there when something else is wrong.
     for (const card of left.querySelectorAll("[data-card]:not([data-card=awake])")) card.hidden = cards.length > 0 && !cards.some(({ id }) => id === card.dataset.card);
-    const wrong = [...new Set(cards.filter(({ id, status, later }) => status === "problem" && !later && !["vpn", "sites", "awake"].includes(id)).map((one) => one.wrong))];
     check.classList.toggle("later", !wrong.length);
     change(check.querySelector("h3"), wrong.length > 1 ? `Fix ${wrong.length} more things` : "Fix one more thing");
     change(check.querySelector("p"), wrong.join(" "));
@@ -254,8 +267,8 @@ function checkLeft(cards) {
   const open = [...left.querySelectorAll("li:not(.done, .extra, [hidden])")].filter((card) => !isFirst || !card.matches(".later"));
   const next = open.find((card) => !card.matches(".coming"));
   for (const button of left.querySelectorAll("a, button")) button.classList.toggle("quiet", button.parentElement !== next);
-  const isReady = cards.length > 0 && open.every((card) => card.matches(".later")); // later: only if you want to
-  const isWaiting = isFirst && !next && !isReady; // you did all you can, and Proton VPN is still on its way
+  const isReady = cards.length > 0 && !wrong.length && open.every((card) => card.matches(".later")); // later: only if you want to
+  const isWaiting = isFirst && open.length > 0 && !next; // you did all you can, and Proton VPN is still on its way
   const [headline, words] = isReady ? ["Couchstack is ready", ""] : isWaiting ? almost : said;
   change(title, headline);
   change(message, words);
@@ -385,7 +398,7 @@ addEventListener("unhandledrejection", ({ reason }) => {
 });
 
 // Prowlarr opens next to this page. So when you come back, look if there's one more to check off.
-addEventListener("focus", lookAgain);
+addEventListener("focus", () => lookAgain());
 // A site needs a moment to get from Prowlarr to Radarr, and Proton VPN can still be installing.
 setInterval(() => document.hidden || lookAgain(), 10_000);
 look();

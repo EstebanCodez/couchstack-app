@@ -75,7 +75,7 @@ async function look(card, isQuiet) {
     open.querySelector("button").classList.toggle("quiet", isOn);
     open.hidden = !(proton && (isNone || (wasComing && !isOn) || more.querySelector("li:not(.done, [hidden])")));
     placeBack(isOn);
-    // Words that go softer and brighter mean: wait. So they're only here when there's nothing for you to do.
+    // Words that go softer and brighter mean: this page is busy. So they're only here while it looks for a VPN.
     isOpened &&= isNone;
     if (isNone && !isComing && !proton && !hasFailed) loading(message, "Looking for your VPN...");
     else say(message, isOpened ? opened : isNone || isOn || isAway ? "" : pickOne);

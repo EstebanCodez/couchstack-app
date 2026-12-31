@@ -40,10 +40,10 @@ export function makeFresh({ stack, save, pc, first, tell = () => {} }) {
 
   async function look() {
     if (busy) return { can: true, drives: [], missing: [], busy, steps: list, sleeps, ...first.now() };
-    const drives = await pc.drives();
-    const missing = drives ? await findMissing() : [];
-    const isComing = (await isProtonComing(stack)) || undefined;
-    const vpn = !drives ? undefined : isComing || pc.has("proton") ? "Proton VPN" : await pc.otherVpn();
+    const [drives, gone, isGoing, other] = await Promise.all([pc.drives(), findMissing(), isProtonComing(stack), pc.otherVpn()]); // all at once, because Windows takes its time
+    const missing = drives ? gone : [];
+    const isComing = isGoing || undefined;
+    const vpn = !drives ? undefined : isComing || pc.has("proton") ? "Proton VPN" : other;
     const known = missing.filter((app) => stack[app.type]).map((app) => app.name); // these worked before. Did you uninstall them, or are they only closed?
     return { can: Boolean(drives), drives: drives ?? [], known, missing: missing.map((app) => app.name), busy, steps: list, vpn, isComing, prowlarr: stack.prowlarr?.address, ...first.now() };
   }
@@ -73,12 +73,12 @@ export function makeFresh({ stack, save, pc, first, tell = () => {} }) {
         console.error(error);
         throw new Problem(`Couldn't make folders on drive ${drive}. It may be full or locked. Fix that or pick another drive, then try again.`, 400);
       });
-      await first.begin(); // so you can go on where you were, also when your PC stops halfway
+      await first.begin(stack.protonSince); // so you can go on where you were, also when your PC stops halfway
       stack.protonFailed = false; // that was the last time
       const isHere = !stack.qbittorrent || isOnThisPC(stack.qbittorrent); // downloads on another PC? Then this one may sleep
       sleeps = isHere && (await pc.sleepsAfter().catch(() => 0)) > 0;
       list = steps.map((step) => ({ name: step.name, state: "waiting" }));
-      goDown({ stack, save, pc, missing, ours, noLogin, who: { name, password }, places, proton: Boolean(proton) && !pc.has("proton") });
+      goDown({ stack, save, pc, first, missing, ours, noLogin, who: { name, password }, places, proton: Boolean(proton) && !pc.has("proton") });
     } catch (error) {
       busy = false;
       throw error;
@@ -102,7 +102,7 @@ export function makeFresh({ stack, save, pc, first, tell = () => {} }) {
     const isDone = list.every((step) => step.state === "done");
     if (isDone) {
       ours.clear(); // from now on they count as yours, so what you change stays
-      await first.finish(stack.protonSince).catch(console.error);
+      await first.finish().catch(console.error);
     }
     busy = false;
     if (isDone) tell("All five apps are installed and connected", "Now it's your turn. Open Couchstack for the last steps.");
@@ -127,6 +127,7 @@ export function makeFresh({ stack, save, pc, first, tell = () => {} }) {
     else if (isLate) tell("Proton VPN is installed", "Open Couchstack to turn it on.");
   }
 
+  if (protonSince) pc.isInstalling().then((isGoing) => isGoing && waitForProton()); // you closed Couchstack, and it goes on by itself
   return { "GET /api/fresh": look, "POST /api/fresh": ({ body }) => begin(body), isBusy: () => busy };
 }
 
@@ -140,7 +141,7 @@ function wordsFor(error) {
 // Proton VPN comes along if you left it checked, so Windows still asks once. It's last on the list, and nobody waits for it.
 // Didn't it work? Then the five go on without it, and the VPN page has a link to get it.
 async function getPrograms(job, say) {
-  const { stack, pc, missing, ours, noLogin, proton } = job;
+  const { stack, pc, first, missing, ours, noLogin, proton } = job;
   const wanted = [...missing.map((app) => app.type), ...(proton ? ["proton"] : [])];
   if (!wanted.length) return;
   for (const { type, name } of missing) {
@@ -148,12 +149,15 @@ async function getPrograms(job, say) {
   }
   const isHere = (app) => pc.has(app.type);
   let isGoing = false; // it only starts after you click Yes. Until then there's nothing to count, and the page tells you to click it
+  let before = await pc.isInstalling(); // Proton VPN can still be busy from the last time
   const count = setInterval(async () => {
-    isGoing ||= missing.some(isHere) || (await pc.isInstalling());
+    const now = await pc.isInstalling();
+    isGoing ||= now > before || missing.some(isHere);
+    before = Math.min(before, now);
     if (isGoing && missing.length) say(`${missing.filter(isHere).length} of ${missing.length} installed`);
   }, 1000);
   await pc.install(wanted).finally(() => clearInterval(count));
-  if (proton) stack.protonSince = Date.now();
+  if (proton) await first.keepProton((stack.protonSince = Date.now())).catch(console.error);
   job.isProtonStarted = proton; // did you click No? Then it never gets here
   for (const { type } of missing.filter(isHere)) {
     ours.add(type);
