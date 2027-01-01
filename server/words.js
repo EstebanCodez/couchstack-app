@@ -9,6 +9,9 @@ const downloadWords = {
   checkingDL: "Checking the files that are already here.",
 };
 
+// The same, for next to a big number. There's less room there.
+const shortWords = { metaDL: "Getting the details." };
+
 // When a copy is no good, this is how you swap it.
 const swapIt = "On your PC, click Pick another copy.";
 const pickIt = "In APP, open Activity > Queue and click the Manual Import button in its row (the person icon). Make sure the box in front of your file is checked. If something in that row is red, click it and fill it in. Then click Import.";
@@ -49,11 +52,11 @@ export function describe({ app, here, lines, health, wanted, out, searching, jus
   const trouble = health.map((one) => troubles[one.source]).find(Boolean);
   if (trouble === troubles.DownloadClientCheck && downloads === null) return { words: "Waiting for qBittorrent to answer.", state: "stuck" }; // the note at the top says what to do
   if (trouble) return { words: trouble.replace("APP", app), state: "stuck" };
-  if (lines.length) return { words: "Found a copy. Starting soon.", state: "waiting" };
+  if (lines.length) return { words: "Found a copy. Starting soon.", state: "waiting", percent: 0 };
 
   // It can take a minute before something it found shows up as a download. Don't say "nothing there" too soon.
   const minutes = (Date.now() - new Date(looked ?? added)) / 60_000;
-  if (searching || minutes < 1.5) return { words: "Looking for it now.", state: "waiting" };
+  if (searching || minutes < 1.5) return { words: "Looking for a good copy.", state: "searching" };
   if (justStarted) return { words: `${app} started a moment ago. Give it a minute.`, state: "waiting" };
   if (!looked) return { words: `${app} hasn't searched for it yet.`, state: "looking" };
   return {
@@ -71,11 +74,12 @@ const nothingMissing = /already imported at|episodes expected in this release/;
 
 // You have it, and you picked another copy. So there can be a download too. The old one stays until the new one is in.
 function describeSecond({ app, lines, downloads, paused }) {
-  const isQuiet = !lines.length || !(downloads instanceof Map) || lines.some((line) => messagesOf(line).some((text) => notBetter.test(text) || nothingMissing.test(text)));
+  const isGoing = downloads instanceof Map || (downloads === null && lines.some((line) => line.trackedDownloadState === "downloading")); // null: no answer
+  const isQuiet = !lines.length || !isGoing || lines.some((line) => messagesOf(line).some((text) => notBetter.test(text) || nothingMissing.test(text)));
   if (isQuiet) return { words: "Ready.", state: "ready" };
   return secondWords(describeDownload({ app, lines, downloads, paused }));
 }
-export const secondWords = ({ words, percent, state }) => ({ words: `Ready. Other copy: ${words}`, state: "ready", percent, second: state }); // second: what that other one is doing
+export const secondWords = ({ words, left, state, ...more }) => ({ ...more, words: `Ready. Other copy: ${words}`, left: `Another copy. ${left ?? words}`, state: "ready", second: state }); // second: what that other one is doing
 
 // lines are its lines in the queue. A whole season is one download with a line for each episode.
 export function describeDownload({ app, lines, downloads, paused }) {
@@ -83,14 +87,15 @@ export function describeDownload({ app, lines, downloads, paused }) {
     if (lines.some((line) => messagesOf(line).length)) return describeMove(app, lines); // the app knows what's wrong
     return { words: "Sent to qBittorrent. To see the download progress, connect qBittorrent on your PC, under Apps.", state: "waiting" };
   }
-  if (!downloads) return { words: "Waiting for qBittorrent to answer.", state: "stuck" };
+  if (!downloads) return { words: "Waiting for qBittorrent to answer.", state: "stuck", isLost: true }; // on the page, its bar stays where it was
 
   const ids = new Set(lines.map((line) => line.downloadId)); // a Set keeps each one once
   const going = [...ids].map((id) => downloads.get(id)).filter(Boolean);
   if (!going.length) return describeMove(app, lines); // qBittorrent is done with it
 
-  const percent = percentOf(going);
-  if (paused) return { words: `Paused at ${percent}%. Waiting for your VPN.`, state: "stuck", percent };
+  const done = [...ids].filter((id) => !downloads.has(id)).map((id) => lines.find((line) => line.downloadId === id).size ?? 0); // episodes that are done
+  const percent = percentOf(going, done);
+  if (paused) return { words: `Paused at ${percent}%. Waiting for your VPN.`, left: "Paused. Waiting for your VPN.", state: "stuck", percent };
   const busy = going.find((one) => one.state === "downloading") ?? going[0];
   const quiet = (Date.now() / 1000 - busy.last_activity) / 60; // minutes since the last piece came in
   if (["metaDL", "stalledDL"].includes(busy.state) && quiet > 1440) {
@@ -101,14 +106,15 @@ export function describeDownload({ app, lines, downloads, paused }) {
     const advice = "On your PC, check the VPN page first. If your VPN is on, close qBittorrent with File > Exit and open it again.";
     return { words: `No details yet after ${amount(busy.time_active / 60)}. ${advice}`, state: "stuck", percent };
   }
-  if (downloadWords[busy.state]) return { words: downloadWords[busy.state], state: "stuck", percent };
+  if (downloadWords[busy.state]) return { words: downloadWords[busy.state], left: shortWords[busy.state], state: "stuck", percent };
   const longest = Math.max(...going.map((one) => one.eta)); // a few episodes at once? Then the slowest one counts
-  return { words: `Downloading, ${percent}%.${timeLeft(longest)}`, state: "downloading", percent };
+  const left = timeLeft(longest);
+  return { words: `Downloading, ${percent}%. ${left}`.trim(), left: left || "Downloading.", state: "downloading", percent }; // left is for next to a big number
 }
 
 function describeMove(app, lines) {
   const said = [...new Set(lines.flatMap(messagesOf))].join(" "); // twelve episodes can all say the same thing
-  if (!said) return { words: "Moving to your library.", state: "waiting" };
+  if (!said) return { words: "Moving to your library.", state: "waiting", percent: 100 };
   const known = translations.find(([piece]) => said.includes(piece));
   return { words: known ? known[1].replaceAll("APP", app) : `${app} says: ${said}`, state: "stuck" };
 }
@@ -122,14 +128,15 @@ export function messagesOf(line) {
   return line.errorMessage && !oldNews.test(line.errorMessage) ? [line.errorMessage] : [];
 }
 
-function percentOf(going) {
+function percentOf(going, done) {
   const add = (what) => going.reduce((sum, one) => sum + Math.max(one[what], 0), 0);
-  return add("size") ? Math.floor(100 * (1 - add("amount_left") / add("size"))) : 0;
+  const all = done.reduce((sum, size) => sum + size, add("size"));
+  return all ? Math.min(99, Math.floor(100 * (1 - add("amount_left") / all))) : 0;
 }
 
 // qBittorrent says 100 days when it has no idea.
 function timeLeft(seconds) {
-  return seconds < 8_640_000 ? ` About ${amount(seconds / 60)} left.` : "";
+  return seconds < 8_640_000 ? `About ${amount(seconds / 60)} left.` : "";
 }
 
 // Minutes in, "6 minutes" or "3 hours" or "2 days" out.

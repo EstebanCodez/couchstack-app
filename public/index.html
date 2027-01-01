@@ -32,13 +32,15 @@
   <search class="find">
     <input id="box" type="search" enterkeyhint="search" placeholder="Find a movie or show" aria-label="Find a movie or show" autocomplete="off" maxlength="200" autofocus>
     <span id="count" role="status"></span>
-    <button id="clear" class="quiet" aria-label="Clear the search" title="Back to Downloads (Esc)">&times;</button>
+    <button id="clear" class="quiet" aria-label="Clear the search" title="Clear the search (Esc)">&times;</button>
   </search>
 
   <main>
-    <p id="message" role="status"></p>
-    <ul id="results"></ul>
-    <button id="more" class="quiet" hidden></button>
+    <div id="found">
+      <p id="message" role="status"></p>
+      <ul id="results"></ul>
+      <button id="more" class="quiet" hidden></button>
+    </div>
 
     <div id="tip" hidden>
       <h3>Add Couchstack to your home screen</h3>
@@ -47,10 +49,26 @@
     </div>
 
     <div id="notes" role="status"></div>
-    <h2>Downloads</h2>
-    <ul id="asked"></ul>
-    <p id="nothing" hidden>Nothing yet. Find something and add it.</p>
-    <p id="rest" hidden></p>
+
+    <!-- What's coming in. Do you have it? Then it goes to your Library -->
+    <section id="downloads" aria-label="Downloads" hidden>
+      <div id="going" tabindex="-1" hidden>
+        <div class="poster"></div>
+        <div class="words">
+          <h3 id="top"></h3>
+          <p></p>
+        </div>
+        <p class="number" aria-hidden="true"></p>
+        <div class="track" role="progressbar" aria-label="Download progress" aria-describedby="top"><canvas></canvas></div>
+        <div class="links">
+          <a class="swap" aria-describedby="top" hidden>Pick another copy</a>
+          <a class="button" aria-describedby="top" target="_blank" rel="noopener" hidden>Watch in Jellyfin</a>
+        </div>
+      </div>
+      <ul id="asked"></ul>
+      <p id="rest" hidden></p>
+    </section>
+    <p id="nothing" hidden>Connect your apps first, under Apps.</p>
   </main>
 
   <footer>
@@ -91,11 +109,9 @@
         <p></p>
       </div>
       <div class="side">
-        <progress max="100" aria-label="Download progress" hidden></progress>
         <span class="looked" hidden></span>
         <a class="swap" hidden>Pick another copy</a>
         <button class="quiet" hidden></button>
-        <a class="button" target="_blank" rel="noopener" hidden>Watch in Jellyfin</a>
       </div>
     </li>
   </template>

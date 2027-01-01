@@ -1,6 +1,6 @@
 // The search box, the posters and their buttons.
 import { ask, copy, loading, onPhone, say, showPoster } from "./ask.js";
-import { refresh, rex } from "./asked.js";
+import { added, rex } from "./asked.js";
 import { pickSeasons } from "./seasons.js";
 
 const box = document.querySelector("#box");
@@ -62,6 +62,7 @@ function show(found, number, text) {
   count.textContent = number;
   message.textContent = text;
   results.replaceChildren(...found.slice(0, firstLot).map(makeCard));
+  document.querySelector("main").classList.toggle("hits", found.length > 0); // then your downloads make room for the posters
   // Were you about to press Add? Another movie can be under your mouse now. So these cards don't hear a click yet.
   results.style.pointerEvents = "none";
   clearTimeout(wake);
@@ -112,8 +113,7 @@ async function add(item, button, problemLine) {
   try {
     await ask("/api/add", { kind: "movie", number: item.number });
     button.textContent = "Added";
-    rex.hop();
-    refresh();
+    added();
   } catch (problem) {
     button.disabled = false;
     button.textContent = "Add";

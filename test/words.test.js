@@ -27,6 +27,25 @@ test("a download gets a number and a time", () => {
   assert.match(movie({ download: { size: 1000, amount_left: 1 } }).words, /^Downloading, 99%/); // 100% means it's in
 });
 
+test("next to a big number there's room for a few words", () => {
+  const left = (extra) => movie(extra).left;
+  assert.equal(left({ download: {} }), "About 6 minutes left.");
+  assert.equal(left({ download: { eta: 8_640_000 } }), "Downloading."); // it has no idea
+  assert.equal(left({ download: { state: "metaDL" } }), "Getting the details.");
+  assert.equal(left({ download: {}, paused: true }), "Paused. Waiting for your VPN.");
+  assert.equal(left({ download: {}, here: true }), "Another copy. About 6 minutes left.");
+  assert.equal(left({ download: { state: "stalledDL" } }), undefined); // what's wrong is in the long one
+});
+
+test("how far it is: the page needs a number before it makes a bar", () => {
+  const { percent, state } = movie({ lines: [], looked: ago(1) });
+  assert.deepEqual([percent, state], [undefined, "searching"]);
+  assert.equal(movie({ line: { downloadId: undefined } }).percent, 0); // found, and it starts soon
+  assert.equal(movie({}).percent, 100); // qBittorrent is done with it
+  assert.equal(movie({ downloads: null }).isLost, true); // qBittorrent doesn't answer. Then the bar stays where it was
+  assert.equal(movie({ downloads: null, here: true }).isLost, undefined);
+});
+
 test("a few episodes at once: the time is for the slowest one", () => {
   const words = (...times) => {
     const downloads = new Map(times.map((eta, i) => [`D${i}`, { state: "downloading", size: 100, amount_left: 60, eta }]));
@@ -48,9 +67,9 @@ test("nobody sent a piece for days: say so, and how to get another copy", () => 
 
 test("while it's looking, it says so. After that you see when it looked", () => {
   const looked = (extra) => movie({ lines: [], looked: ago(180), ...extra });
-  assert.equal(looked({ searching: true }).words, "Looking for it now."); // a search can take two minutes
+  assert.match(looked({ searching: true }).words, /^Looking for/); // a search can take two minutes
   assert.equal(looked({}).looked, "Last searched 3 hours ago");
-  assert.equal(looked({ looked: ago(1) }).words, "Looking for it now."); // what it found can take a minute to show up
+  assert.match(looked({ looked: ago(1) }).words, /^Looking for/); // what it found can take a minute to show up
 });
 
 test("qBittorrent's words become ours", () => {
@@ -126,7 +145,7 @@ test("no answer from qBittorrent: no made-up numbers", () => {
 
 test("just looked isn't the same as found nothing", () => {
   const looked = (minutes) => movie({ lines: [], looked: ago(minutes) });
-  assert.equal(looked(0.5).words, "Looking for it now.");
+  assert.match(looked(0.5).words, /^Looking for/);
   assert.match(looked(20).words, /^No good download found/);
   assert.equal(looked(20).looked, "Last searched 20 minutes ago");
 });
@@ -139,6 +158,18 @@ test("found, and waiting for its turn: not started, so there's no download to ta
 
 test("never looked: that's fine for a new one, and not for an old one", () => {
   const added = (minutes) => movie({ lines: [], added: ago(minutes) }).words;
-  assert.equal(added(0.5), "Looking for it now.");
+  assert.match(added(0.5), /^Looking for/);
   assert.equal(added(20), "Radarr hasn't searched for it yet.");
+});
+
+test("a season in loose episodes: one that's done still counts, until it's in", () => {
+  const line = (downloadId, size = 1000) => ({ downloadId, size, statusMessages: [] });
+  const half = { state: "downloading", size: 1000, amount_left: 500, eta: 360 };
+  const look = (...lines) => movie({ lines, downloads: new Map([["B", half]]) }).percent;
+  assert.equal(look(line("B")), 50);
+  assert.equal(look(line("A"), line("B")), 75);
+  assert.equal(look(line("A"), line("A"), line("A"), line("B")), 75); // three episodes in one download count once
+  assert.equal(look(line("A", undefined), line("B")), 75);
+  const noIdea = new Map([["B", { ...half, state: "metaDL", size: -1, amount_left: 0 }]]);
+  assert.equal(movie({ lines: [line("A"), line("B")], downloads: noIdea }).percent, 99); // never done while there's still one going
 });

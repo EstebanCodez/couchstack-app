@@ -8,6 +8,9 @@ import { vpnLight } from "./vpnbox.js";
 
 const most = 20;
 const twoWeeks = 14 * 24 * 60 * 60 * 1000;
+const isIn = ({ state, second }) => state === "ready" && !second;
+const isMoving = ({ state, second, percent }) => percent !== undefined || state === "searching" || Boolean(second);
+const isNew = ({ came }) => Date.now() - new Date(came ?? 0) < 10 * 60 * 1000; // the page still has to see that it's in
 
 // When did something last happen to it? You asked for it, it found one, or it came in.
 const lastNews = ({ asked, found, came }) => Math.max(...[asked, found, came].map((time) => new Date(time ?? 0)));
@@ -26,8 +29,8 @@ export async function readStatus(stack, host) {
   const asked = answers
     .flatMap((answer) => answer.value ?? [])
     .map((item) => stack.lookAtPick(item, how))
-    .filter((item) => item.state !== "ready" || item.second || Date.now() - new Date(item.came ?? item.asked) < twoWeeks)
-    .sort((a, b) => lastNews(b) - lastNews(a)); // what happened last is on top
+    .filter((item) => !isIn(item) || Date.now() - new Date(item.came ?? item.asked) < twoWeeks)
+    .sort((a, b) => isIn(a) - isIn(b) || lastNews(b) - lastNews(a)); // what's coming in goes first, and of those what happened last
 
   // Awake, and still no list? Nearly always the key. The app's light is green then, so say it in a note.
   const refused = [radarr, sonarr].flatMap((app, i) => {
@@ -36,7 +39,8 @@ export async function readStatus(stack, host) {
     return [{ title: `Can't load your downloads from ${app.name}`, words: reason.message }];
   });
 
-  const shown = asked.slice(0, most);
+  const first = asked.toSorted((a, b) => isMoving(b) - isMoving(a)).slice(0, most); // twenty others that wait can't push out a download
+  const shown = asked.filter((item) => first.includes(item) || isNew(item));
   const ready = shown.filter((item) => item.state === "ready");
   const lost = ready.length && isOn(jellyfin) ? await addLinks(ready, jellyfin, host) : [];
   const full = await stack.folderNotes([radarr, sonarr].filter(isOn));
@@ -45,7 +49,7 @@ export async function readStatus(stack, host) {
     lights: lights.map(({ name, state }) => ({ name, state })),
     notes: [...lights.map((light) => light.note).filter(Boolean), ...refused, ...full, ...lost],
     asked: shown.map((item) => ({ ...item, title: titleOf(item, shown) })),
-    more: asked.length - shown.length,
+    more: asked.filter((item) => !shown.includes(item) && !isIn(item)).length, // what you have is on the Library page
   };
 }
 
@@ -90,7 +94,7 @@ async function addLinks(items, jellyfin, host) {
     const pages = await findPages(jellyfin, host);
     for (const item of items) {
       item.link = pages.get(`${item.kind} ${item.number}`) ?? pages.get(`${item.kind} ${item.folder}`);
-      if (!item.link) Object.assign(item, { words: whyNot(item), state: "unseen" });
+      if (!item.link && !item.second) Object.assign(item, { words: whyNot(item), state: "unseen" });
     }
     return [];
   } catch (problem) {

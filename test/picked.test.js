@@ -92,7 +92,7 @@ test("a copy that you had before isn't in Sonarr's queue. You still see it come 
   await finish();
   assert.equal(mine.lines, undefined, "it isn't all in yet");
   mine.other.percent = 100;
-  assert.equal((await row()).words, "Ready. The copy you picked is downloading.");
+  assert.match((await row()).words, /^Ready\. (The copy you picked is downloading|Other copy: Moving to your library)\.$/);
   await finish();
   assert.equal(mine.lines, 720);
   assert.equal((await row()).words, "Ready.");
@@ -167,4 +167,25 @@ test("Couchstack starts again while a season that you had before comes in: you s
   await restart();
   await new Promise((done) => setTimeout(done, 100));
   assert.equal(await row(), "Ready.");
+});
+
+test("a smaller one that you picked is on its way until it's in, also when Radarr doesn't like it", async (t) => {
+  const { world, pick, finish, row, mine } = await begin(t, { stage: "here", came: minutesAgo(90) });
+  const look = async () => {
+    const { words, second, percent, isLost } = await row();
+    return [words, second, percent, isLost];
+  };
+  await pick("SMALLER");
+  Object.assign(mine.other, { stage: "downloading", percent: 40 });
+  assert.deepEqual((await look()).slice(1), ["downloading", 40, undefined]);
+  world.moods.qbittorrent = "closed"; // it misses one answer
+  assert.deepEqual(await look(), ["Ready. Other copy: Waiting for qBittorrent to answer.", "stuck", undefined, true]);
+  delete world.moods.qbittorrent;
+  const moving = ["Ready. Other copy: Moving to your library.", "waiting", 100, undefined];
+  Object.assign(mine.other, { stage: "moving", percent: 100 });
+  assert.deepEqual(await look(), moving);
+  Object.assign(mine.other, { state: "importPending", said: "Not an upgrade for existing movie file." });
+  assert.deepEqual(await look(), moving);
+  await finish();
+  assert.deepEqual(await look(), ["Ready.", undefined, undefined, undefined]);
 });

@@ -126,6 +126,7 @@ Now make things go wrong. Type one of these and press Enter:
   stuck            the last thing you asked for won't go into your library
   dead             nobody has sent a piece of it for three days
   full             your drive is nearly full
+  quiet            everything you asked for is in
 Then load the page again, and click "Setup":
   break ${Object.keys(breaks).join("    break ")}
   break all
@@ -151,6 +152,7 @@ const commands = {
   }),
   dead: () => Object.assign(world.list.at(-1) ?? {}, { stage: "downloading", percent: 40, dead: true, said: undefined }),
   full: () => (world.freeSpace = 5 * 1024 ** 3),
+  quiet: () => world.list.filter(({ stage }) => stage !== "here").forEach((item) => Object.assign(item, { wanted: true, searching: false, dead: false, said: undefined, stage: "moving", percent: 100 })),
   // These two only break when you ask for them by name.
   break: (what) => (what === "all" ? Object.keys(breaks).filter((one) => !["dropped", "files"].includes(one)) : [what]).forEach((one) => breaks[one]?.()),
   shows: () => {

@@ -28,7 +28,7 @@ const files = [
   "index.html", "setup.html", "checkup.html", "phones.html", "style.css", "icon.svg", "icon.png", "couchstack.webmanifest",
   "page.js", "ask.js", "search.js", "seasons.js", "asked.js", "newer.js", "setup.js", "checkup.js", "phones.js",
   "fresh.html", "fresh.js", "vpn.html", "vpn.js", "about.html", "about.js", "theme.js",
-  "library.html", "library.js", "menu.js", "copies.html", "copies.js", "keep.js", "rex.js",
+  "library.html", "library.js", "menu.js", "copies.html", "copies.js", "keep.js", "rex.js", "move.js", "clock.js", "bar.js", "going.js", "run.js",
 ];
 
 // port is the number of its door. Everything on the first four lines comes from settings.js.

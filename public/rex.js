@@ -1,4 +1,4 @@
-// The T. rex. He naps on the search box, and wakes up when you type. While something downloads he dances, and he has four dances.
+// The T. rex. He naps on the search box, and wakes up when you type. In setup he dances while your PC is busy, and he has four dances.
 // Every letter is one pixel: # his body, b his belly, d his far leg, k his eye, w the light in it, m his mouth. A dot is empty.
 // The numbers are his spots. They light up one by one, from his tail to his head, as far as the download is.
 const heads = {
@@ -157,8 +157,8 @@ const crouch = { head: "shut", down: 3, tail: "down", arm: "down" };
 const flat = { ...crouch, down: 5, nod: [2, 3] }; // halfway up
 const lean = { left: true, down: 1, nod: [2, 2], arm: "down" }; // to the left, because that's where your words are
 const look = { left: true, nod: [1, 0] };
-const each = (ms, moves) => moves.map((move) => ({ ms, ...move }));
-const scenes = {
+export const each = (ms, moves) => moves.map((move) => ({ ms, ...move }));
+export const scenes = {
   nap: each(100, Array.from({ length: 40 }, (_, i) => ({ whole: "nap", bright: 0.65 - 0.25 * Math.cos((i / 20) * Math.PI) }))), // his spots get brighter and softer, as if they breathe
   wake: [{ ...flat, ms: 250 }, { ...crouch, ms: 250 }, { head: "shut", down: 1, ms: 250 }, { ms: 350 }],
   lieDown: [{ ms: 600 }, { head: "shut", down: 1, ms: 300 }, { ...crouch, ms: 250 }, { ...flat, ms: 250 }],
@@ -238,11 +238,16 @@ export function makeRex(floor) {
     },
     hop: () => start("hop"),
     cheer: () => start("cheer"),
+    where: () => canvas.getBoundingClientRect(),
+    hide(isGone) { // he's on the download bar now, so there's nobody here
+      canvas.style.visibility = isGone ? "hidden" : "";
+      if (!isGone) start("stand");
+    },
   };
 }
 
 // Draws one picture. Every letter becomes a square of whole pixels of your screen, so he's sharp on every one.
-function draw(canvas, move, lit) {
+export function draw(canvas, move, lit) {
   const size = Math.max(1, Math.round(2 * devicePixelRatio));
   const theme = document.documentElement.dataset.theme;
   const rows = picture(move);

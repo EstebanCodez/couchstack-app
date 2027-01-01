@@ -1,11 +1,14 @@
 // The lights, the red notes and the list of what you asked for.
 import { ask, copy, onPhone, say, showPoster } from "./ask.js";
-import { makeRex } from "./rex.js";
+import { isOnTop, rex, tell as tellTop } from "./going.js";
+import { fly, glide, isCalm } from "./move.js";
+export { rex };
 
 const lights = document.querySelector("#lights");
 const notes = document.querySelector("#notes");
 const asked = document.querySelector("#asked");
-export const rex = makeRex(document.querySelector(".find"));
+const downloads = document.querySelector("#downloads");
+const results = document.querySelector("#results");
 
 let asks = 0;
 let shown = 0; // the answer that's on the page now
@@ -33,19 +36,31 @@ function draw(status, mine) {
   if (isNew("lights", status.lights)) lights.replaceChildren(...status.lights.map(makeLight));
   if (isNew("notes", status.notes)) notes.replaceChildren(...status.notes.map(makeNote));
   const isLost = (app) => !status.asked || status.notes.some(({ title }) => [`${app} doesn't answer`, `Can't load your downloads from ${app}`].includes(title));
-  tellRex(status.asked ?? [], { movie: isLost("Radarr"), show: isLost("Sonarr") });
   if (!status.asked) return; // no answer, so leave the old list there
-  // Is a mouse button down on it? Then wait for the next round. A click on a row that's gone isn't a click.
-  if (!asked.matches(":active") && isNew("asked", status.asked)) drawList(status.asked);
-  const cantTell = status.notes.some(({ title }) => /Radarr|Sonarr/.test(title)); // then an empty list can mean anything
-  const nothing = document.querySelector("#nothing");
-  nothing.hidden = status.asked.length > 0 || cantTell;
-  if (!status.lights.length) nothing.textContent = "Connect your apps first, under Apps."; // no app, so nothing to find movies with
+  coming = status.asked;
+  tellTop(coming, { movie: isLost("Radarr"), show: isLost("Sonarr") }, drawDownloads);
+  drawDownloads();
+  document.querySelector("#nothing").hidden = status.lights.length > 0; // no app, so nothing to find movies with
   say(document.querySelector("#rest"), status.more ? `And ${status.more} more, in Radarr and Sonarr.` : "");
 }
 
+// Here's what's coming in. What you have is in your Library. Jellyfin gets an hour to find something new, before you have to do something about it.
+let coming = [];
+const anHour = 60 * 60 * 1000;
+const isComing = ({ state, second, came }) => (state === "unseen" ? Date.now() - new Date(came ?? 0) > anHour : state !== "ready" || second);
+function drawDownloads() {
+  // Is a mouse button down on it? Then wait for the next round. A click on a row that's gone isn't a click.
+  const list = coming.filter((item) => isComing(item) && !isOnTop(item));
+  if (!asked.matches(":active")) {
+    sendOff();
+    if (isNew("asked", list)) drawList(list);
+  }
+  const isEmpty = !list.length && document.querySelector("#going").hidden;
+  if (downloads.hidden !== isEmpty) glide([...results.children], () => (downloads.hidden = isEmpty));
+}
+
 // Only a row with something new in it gets made again. Was the keyboard on that one? Then put it back: on the same button,
-// or else on that row.
+// or else on that row. It can be on top now too.
 function drawList(items) {
   const old = document.activeElement;
   const id = old.closest("#asked li")?.id;
@@ -57,31 +72,21 @@ function drawList(items) {
   });
   while (asked.children.length > items.length) asked.lastElementChild.remove();
   if (old.isConnected) return; // it's still there
-  const row = document.getElementById(id);
+  const row = document.getElementById(id) ?? document.querySelector(`#going[data-id="${id}"]`);
   const same = row?.querySelector(`${old.localName}${old.className && `.${old.className}`}:not([hidden])`) ?? row;
   same?.focus({ preventScroll: true });
 }
 
-// The T. rex looks at the download that's closest to done, and jumps when one is in.
-const cameIn = new Map(); // when the last file of each one got here
-let far = new Map(); // how far every download was, the last time
-function tellRex(items, lost) {
-  const all = items.map(({ kind, number, state, second, percent, came }) => {
-    const id = `${kind} ${number}`;
-    return { id, doing: second ?? state, part: percent ?? far.get(id), came };
-  });
-  const isIn = all.some(({ id, came }) => came && cameIn.has(id) && cameIn.get(id) !== came);
-  for (const { id, came } of all) if (came || !cameIn.has(id)) cameIn.set(id, came);
-  const going = all.filter(({ doing }) => doing === "downloading");
-  // It's moving to your library, or it's stuck. Then he stands there and waits.
-  const quiet = all.filter(({ doing, part }) => ["waiting", "stuck"].includes(doing) && part !== undefined);
-  // Radarr doesn't answer? Then its downloads aren't on the list, and nobody knows how they're doing.
-  for (const [id, part] of far) if (lost[id.split(" ")[0]] && !all.some((one) => one.id === id)) quiet.push({ id, part });
-  far = new Map([...going, ...quiet].map(({ id, part }) => [id, part ?? 0]));
-  if (isIn) rex.cheer();
-  if (!far.size) return rex.feel("asleep", 1);
-  const best = Math.max(...(going.length ? going : quiet).map(({ part }) => part ?? 0));
-  rex.feel(going.length ? "busy" : "waiting", best / 100);
+// Did one of the rows come in? Then its poster goes to your Library.
+const lastFile = new Map(); // when it got here
+function sendOff() {
+  for (const item of coming) {
+    const id = `${item.kind}-${item.number}`;
+    const old = lastFile.get(id);
+    const row = document.getElementById(id);
+    if (row && item.came && item.came !== old && !isComing(item)) fly(row.querySelector(".poster"));
+    lastFile.set(id, item.came);
+  }
 }
 
 function makeLight(light) {
@@ -111,16 +116,6 @@ function makeRow(item) {
   const words = row.querySelector(".words p");
   words.textContent = item.words;
 
-  if (item.percent !== undefined) {
-    const bar = row.querySelector("progress");
-    bar.value = item.percent;
-    bar.hidden = false;
-  }
-  if (item.link) {
-    const link = row.querySelector("a.button");
-    link.href = item.link;
-    link.hidden = false;
-  }
   say(row.querySelector(".looked"), item.looked);
   const swap = row.querySelector(".swap");
   swap.href = `copies.html?kind=${item.kind}&number=${item.number}`;
@@ -162,6 +157,13 @@ function buttonFor(item) {
   if (item.state === "looking" || (item.state === "idle" && item.kind === "movie")) return ["Find and download", "/api/look"];
   if (item.state === "unseen") return ["Tell Jellyfin", "/api/notice"];
   return [];
+}
+
+// You added something. He jumps, and on a small screen you go back to the top, because that's where he goes to work.
+export function added() {
+  if (innerWidth < 901 && downloads.hidden) scrollTo({ top: 0, behavior: isCalm.matches ? "auto" : "smooth" });
+  rex.hop();
+  return refresh();
 }
 
 // Look now, and then every 5 seconds while somebody can see the page. No answer to the last question yet? Then wait for that.

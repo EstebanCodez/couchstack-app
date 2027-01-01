@@ -23,7 +23,7 @@ test("one movie, from asked to ready", async (t) => {
   const words = async () => (await ask("/api/status")).answer.asked[0].words;
 
   world.justStarted = minutesAgo(0.3);
-  assert.equal(await words(), "Looking for it now.");
+  assert.match(await words(), /^Looking for/);
   item.looked = minutesAgo(20);
   // Radarr doesn't know its downloads yet. "Find and download" could bring in a second copy, so there's no button either.
   Object.assign(item, { stage: "downloading", percent: 40 });
@@ -145,7 +145,7 @@ test("you have season 1, and pick season 2 that isn't out yet: it's on the list 
   assert.equal((await ask("/api/status")).answer.asked.length, 1);
 
   await ask("/api/add", { kind: "show", number: 170551, seasons: [2] });
-  const [item] = (await ask("/api/status")).answer.asked;
+  const item = (await ask("/api/status")).answer.asked.find(({ kind }) => kind === "show");
   assert.equal(item.title, "Pioneer One, seasons 1 and 2");
   assert.equal(item.words, "Everything that's out is here. New episodes download automatically.");
   assert.equal(item.state, "ready");
@@ -224,7 +224,7 @@ test("what happened last is at the top, and that can be: it came in", async (t) 
   world.list[1].looked = minutesAgo(2);
   assert.equal(await first(), "Metropolis");
   Object.assign(old, { stage: "here", came: minutesAgo(1) });
-  assert.equal(await first(), "Nosferatu");
+  assert.equal(await first(), "Metropolis"); // what you have makes room for what's coming in
 });
 
 test("what you asked for last is at the top", async (t) => {
@@ -246,6 +246,17 @@ test("what you asked for last is at the top", async (t) => {
   for (let i = 0; i < 20; i++) nosferatu(world);
   const { asked, more } = (await ask("/api/status")).answer;
   assert.deepEqual([asked.length, more], [20, world.list.length - 20]); // the page says how many more there are
+});
+
+test("what's coming in goes first, and only that counts for the ones that don't fit", async (t) => {
+  const { ask, world } = await startAll(t);
+  for (let i = 0; i < 25; i++) nosferatu(world, { stage: "here", came: minutesAgo(i), asked: minutesAgo(100) });
+  put(world, movie(world, "Metropolis"), { wanted: true, asked: minutesAgo(500) });
+  const look = async () => (await ask("/api/status")).answer;
+  const { asked, more } = await look();
+  assert.deepEqual([asked[0].title, asked.length, more], ["Metropolis", 20, 0]); // the rest is in your Library
+  for (let i = 0; i < 21; i++) nosferatu(world, { asked: minutesAgo(50) });
+  assert.equal((await look()).more, 2);
 });
 
 test("VPN off: the light, the note and the movie all say so", async (t) => {
@@ -342,13 +353,13 @@ test("Find and download asks for a new search, and switches a forgotten movie on
   assert.match((await ask("/api/status")).answer.asked[0].words, /isn't looking for it/);
   await ask("/api/look", { kind: "movie", number: 653 });
   assert.equal(item.wanted, true);
-  assert.equal((await ask("/api/status")).answer.asked[0].words, "Looking for it now.");
+  assert.match((await ask("/api/status")).answer.asked[0].words, /^Looking for/);
 
   // It's switched on in Radarr, but it's old and has no date. Then Radarr never looks, so it needs the button too.
   Object.assign(item, { undated: true, from: "released", looked: minutesAgo(500) });
   assert.match((await ask("/api/status")).answer.asked[0].words, /isn't looking for it/);
   await ask("/api/look", { kind: "movie", number: 653 });
-  assert.equal((await ask("/api/status")).answer.asked[0].words, "Looking for it now.");
+  assert.match((await ask("/api/status")).answer.asked[0].words, /^Looking for/);
 });
 
 test("Find and download works for a show too, and it says when it looked last", async (t) => {
@@ -358,7 +369,7 @@ test("Find and download works for a show too, and it says when it looked last", 
   const pioneer = async () => (await ask("/api/status")).answer.asked.find((one) => one.number === 170551);
   assert.equal((await pioneer()).looked, "Last searched 3 hours ago");
   await ask("/api/look", { kind: "show", number: 170551 });
-  assert.equal((await pioneer()).words, "Looking for it now.");
+  assert.match((await pioneer()).words, /^Looking for/);
   assert.equal((await ask("/api/look", { kind: "show", number: 1 })).answer.error, "That show isn't on your list.");
   assert.equal((await ask("/api/look", { kind: "movie", number: 1 })).answer.error, "That movie isn't on your list.");
 });
@@ -392,4 +403,27 @@ test("a slow app doesn't break when you stop waiting for it", async (t) => {
   await assert.rejects(ping(50));
   world.moods.prowlarr = "ok";
   assert.equal((await ping(2000)).status, 200);
+});
+
+test("twenty others wait for something: what moves is still on the page, and so is what came in just now", async (t) => {
+  const { ask, world } = await startAll(t);
+  for (let i = 0; i < 20; i++) put(world, { number: 5000 + i, title: `Wish ${i}`, year: 2030, minutes: 90, poster: null }, { wanted: true, undated: true, asked: minutesAgo(60) });
+  const item = nosferatu(world, { stage: "downloading", percent: 60, asked: minutesAgo(1500) });
+  const look = async () => {
+    const { asked, more } = (await ask("/api/status")).answer;
+    return [asked.find(({ title }) => title === "Nosferatu")?.state, more];
+  };
+  assert.deepEqual(await look(), ["downloading", 1]);
+  Object.assign(item, { stage: "here", came: minutesAgo(0) });
+  assert.deepEqual(await look(), ["ready", 0]);
+  item.came = minutesAgo(30);
+  assert.deepEqual(await look(), [undefined, 0]); // that's in your Library
+});
+
+test("another copy comes in, and Jellyfin doesn't know the movie: it still says how far that copy is", async (t) => {
+  const { ask, world } = await startAll(t);
+  const item = nosferatu(world, { stage: "here", came: minutesAgo(5), unseen: true });
+  item.other = { stage: "downloading", percent: 40, release: "Nosferatu.1922.GOOD", size: 5 * GB, id: "F".repeat(40) };
+  const [row] = (await ask("/api/status")).answer.asked;
+  assert.match(row.words, /Other copy: Downloading, 40%/);
 });

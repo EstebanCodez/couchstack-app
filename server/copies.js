@@ -231,20 +231,22 @@ export function makeCopies(stack) {
   }
 
   // Radarr needs a few seconds before a new download is on its list, and Sonarr never puts one on it that it had before.
-  // Until it does, the row on the Search page says this.
+  // Until it does, the row on the Search page says this. And when it's done, it still has to get into your library.
   function lookAt(row, { downloads, paused }) {
     const name = `${row.kind} ${row.number}`;
     const mine = picks.get(name);
     if (!mine) return row;
-    const isGoing = row.percent === undefined && downloads instanceof Map && downloads.has(mine.id);
-    if (isGoing) mine.at = Date.now();
+    const isGoing = row.percent === undefined && !row.second && downloads instanceof Map && downloads.has(mine.id);
+    if (isGoing || (row.second && row.percent !== undefined)) Object.assign(mine, { at: Date.now(), old: mine.old ?? row.came }); // old: the file you have now
+    if (row.second) return row; // it's on their list
     if (!(downloads instanceof Map) && Date.now() - mine.at > 2 * minute) return row; // qBittorrent is closed, so we can't tell
-    if (row.percent !== undefined || new Date(row.came ?? 0) > mine.at || Date.now() - mine.at > 2 * minute) {
+    if (row.percent !== undefined || new Date(row.came ?? 0) > mine.at || (mine.old && mine.old !== row.came) || Date.now() - mine.at > 2 * minute) {
       picks.delete(name);
       return row;
     }
     const app = row.kind === "movie" ? "Radarr" : "Sonarr";
     const isHere = row.state === "ready";
+    if (isHere && !isGoing && mine.old) return { ...row, ...secondWords({ words: "Moving to your library.", state: "waiting", percent: 100 }) };
     if (!isGoing) return { ...row, looked: undefined, words: isHere ? "Ready. The copy you picked is downloading." : "Downloading the copy you picked.", state: isHere ? "ready" : "waiting", second: "waiting" };
     const now = describeDownload({ app, lines: [{ downloadId: mine.id }], downloads, paused });
     return { ...row, looked: undefined, ...(isHere ? secondWords(now) : now), second: now.state };

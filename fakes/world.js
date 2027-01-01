@@ -142,6 +142,7 @@ export const queueLine = (item) => ({
   downloadId: item.downloadId ?? `PRETEND${item.id}`,
   added: item.found ?? item.asked, // when it found this copy
   trackedDownloadState: item.stage === "moving" ? "importing" : "downloading",
+  size: 10_000,
   statusMessages: item.said ? [{ title: item.title, messages: [item.said] }] : [],
 });
 

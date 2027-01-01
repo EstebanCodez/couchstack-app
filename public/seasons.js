@@ -1,6 +1,6 @@
 // The window where you pick the seasons of a show.
 import { ask, loading, say } from "./ask.js";
-import { refresh, rex } from "./asked.js";
+import { added } from "./asked.js";
 
 const picker = document.querySelector("#picker");
 const title = picker.querySelector("h2");
@@ -74,8 +74,7 @@ form.addEventListener("submit", async (event) => {
     mine.button.textContent = left ? "Added. Pick more" : "Added"; // the list can be far below the posters
     if (isHere()) picker.close();
     mine.button.disabled = !left;
-    rex.hop();
-    refresh();
+    added();
   } catch (problem) {
     if (!isHere()) return (message.textContent = `${mine.title}: ${problem.message}`);
     say(problemLine, problem.message);
