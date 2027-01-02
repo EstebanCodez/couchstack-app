@@ -16,8 +16,9 @@ export async function tooBig(app) {
 
   // Sonarr 5 takes the limits in the same place, but shows them in its profiles. Some items there are groups.
   const { items } = await pickProfile(app);
-  const names = items.flatMap((one) => (one.quality ? one : one.items)).filter(isTooBig).map((one) => one.quality.name);
-  return all.filter((one) => names.includes(one.quality.name));
+  const wrong = items.flatMap((one) => (one.quality ? one : one.items)).filter(isTooBig);
+  return wrong.flatMap(({ quality, minSize, preferredSize, maxSize }) =>
+    all.filter((one) => one.quality.name === quality.name).map((one) => ({ ...one, minSize, preferredSize, maxSize })));
 }
 
 export async function limitSizes(app) {
@@ -57,8 +58,9 @@ const remuxIn = (profile) => profile.items.filter((one) => one.allowed && one.qu
 
 // Two shows can have the same name. With the year in the folder name, Jellyfin can tell them apart.
 // There are more ways to write a year. And a show's number from TheTVDB, IMDb or TMDB is even better.
+// Sonarr also has {Series TitleWithoutYear}, and that one doesn't count.
 export async function namesHaveYear(sonarr) {
-  return /Year|(Tvdb|Imdb|Tmdb)Id/i.test((await ask(sonarr, "/api/v3/config/naming")).seriesFolderFormat);
+  return /(?<!Without)Year|(Tvdb|Imdb|Tmdb)Id/i.test((await ask(sonarr, "/api/v3/config/naming")).seriesFolderFormat);
 }
 
 export async function putYearInNames(sonarr) {
@@ -67,6 +69,7 @@ export async function putYearInNames(sonarr) {
   // {Series Title} becomes {Series TitleYear}. The rest is yours, like a folder for every letter, so that stays.
   // Does it say {series title}? Then Sonarr writes every name in small letters, so the new word goes in the same way.
   names.seriesFolderFormat = names.seriesFolderFormat
+    .replace(/Without(?=Year)/i, "")
     .replace(/Title(The)?(?=[:}])/, "$&Year")
     .replace(/title(the)?(?=[:}])/, "$&year")
     .replace(/TITLE(THE)?(?=[:}])/, "$&YEAR");

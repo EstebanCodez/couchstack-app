@@ -54,7 +54,8 @@ export const open = (answer, when = () => true) => Object.assign((question) => a
 export function find(list, term) {
   const number = /^t[mv]db:(\d+)$/.exec(term)?.[1];
   if (number) return list.filter((item) => item.number === Number(number));
-  return list.filter((item) => item.title.toLowerCase().includes(term.toLowerCase()));
+  const plain = (text) => text.toLowerCase().replaceAll("&", "and"); // the real ones find both
+  return list.filter((item) => plain(item.title).includes(plain(term)));
 }
 
 // The real apps give you the address of a picture. These give you the whole picture as text, so it works on a phone too.

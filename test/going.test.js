@@ -126,6 +126,52 @@ test("nothing comes in for half a minute: then it counts as stuck", async () => 
   await page.pass(3);
 });
 
+test("one that stands still makes room for one that moves, and it's back after that", async () => {
+  const stuck = { ...movie, state: "stuck", percent: 30, words: "Nobody is sharing it right now." };
+  see({ ...movie, ...going(30) });
+  await page.pass(3);
+  for (let i = 0; i < 10; i++) {
+    see(stuck, { ...show, ...going(10 + i) });
+    await page.pass(5);
+  }
+  assert.deepEqual([isOnTop(show), page.number()], [true, "19%"]);
+  const mine = { ...show, ...here("2026-12-07T20:00:00Z") };
+  for (let i = 0; i < 5; i++) {
+    see(stuck, mine);
+    await page.pass(5);
+  }
+  assert.deepEqual([isOnTop(movie), page.number(), page.words()], [true, "30%", "Nobody is sharing it right now."]);
+  see();
+  await page.pass(3);
+});
+
+test("one that it still looks for makes room for one that comes in, and it doesn't say that it found anything", async () => {
+  const heard = new Set();
+  see({ ...movie, ...looking });
+  await page.pass(3);
+  for (let i = 0; i < 3; i++) {
+    see({ ...movie, ...looking }, { ...show, ...going(40) });
+    await page.pass(5, () => heard.add(page.words()));
+  }
+  assert.deepEqual([isOnTop(show), page.number()], [true, "40%"]);
+  assert.deepEqual([...heard], [looking.words, "About 6 minutes left."]);
+  see();
+  await page.pass(3);
+});
+
+test("Radarr closes while it's searching: it says so", async () => {
+  see({ ...movie, ...looking });
+  await page.pass(2);
+  tell([], { movie: true }, () => {});
+  await page.pass(1);
+  assert.equal(page.words(), "Waiting for Radarr to answer.");
+  see({ ...movie, ...looking });
+  await page.pass(1);
+  assert.equal(page.words(), "Looking for a good copy.");
+  see();
+  await page.pass(4);
+});
+
 test("the file is in, and Jellyfin didn't find it yet: it waits three minutes for that", async () => {
   const unseen = (minutes) => ({ ...movie, state: "unseen", words: "It's here, but Jellyfin hasn't found it yet.", came: new Date(Date.now() - minutes * 60_000).toISOString() });
   see({ ...movie, ...going(90) });
@@ -141,7 +187,7 @@ test("the file is in, and Jellyfin didn't find it yet: it waits three minutes fo
 });
 
 test("a season in loose episodes: one is in, and the bar doesn't go back for that", async () => {
-  const season = (percent, came, here, coming) => ({ ...show, ...going(percent), came, episodes: { here, coming, missing: coming } });
+  const season = (percent, came, done, coming) => ({ ...show, ...going(percent), came, episodes: { done, coming, missing: coming } });
   see(season(51, "2026-12-04T20:00:00Z", 0, 3));
   await page.pass(5);
   see(season(54, "2026-12-04T21:00:00Z", 0, 3)); // the first one is in, and Sonarr still counts it
@@ -157,10 +203,10 @@ test("a season in loose episodes: one is in, and the bar doesn't go back for tha
 });
 
 test("Sonarr finds the episodes one by one: it's only 100% when the last one is here", async () => {
-  const season = (percent, here, missing = 4 - here) => ({ ...show, ...going(percent), came: here && `2026-12-05T20:0${here}:00Z`, episodes: { here, coming: 1, missing } });
+  const season = (percent, done, missing = 4 - done) => ({ ...show, ...going(percent), came: done && `2026-12-05T20:0${done}:00Z`, episodes: { done, coming: 1, missing } });
   const numbers = [];
-  for (let here = 0; here < 4; here++) {
-    for (const answer of [season(0, here), season(50, here), season(100, here), { ...season(0, here), ...looking, percent: undefined }]) {
+  for (let done = 0; done < 4; done++) {
+    for (const answer of [season(0, done), season(50, done), season(100, done), { ...season(0, done), ...looking, percent: undefined }]) {
       see(answer);
       await page.pass(8);
       numbers.push(Number.parseInt(page.number()));
@@ -170,13 +216,13 @@ test("Sonarr finds the episodes one by one: it's only 100% when the last one is 
   see();
   await page.pass(3);
 
-  see(season(50, 1, 3)); // you had one before this. Those don't count
+  see(season(50, 2)); // you open the page halfway, and it says the same as on your phone
+  await page.pass(4);
+  assert.equal(page.number(), "62%");
+  see(season(30, 2)); // you picked another copy of that one
   await page.pass(8);
-  assert.equal(page.number(), "16%");
-  see(season(30, 1, 3)); // you picked another copy
-  await page.pass(8);
-  assert.equal(page.number(), "10%");
-  see({ ...season(undefined, 2), state: "looking", words: "No good download found." }); // nobody has the others
+  assert.equal(page.number(), "57%");
+  see({ ...season(undefined, 3), state: "looking", words: "No good download found." }); // nobody has the others
   await page.pass(3);
   assert.equal(isOn(), false);
 });
@@ -192,7 +238,7 @@ test("the first copy is in, and you picked another one: that one starts at the b
     see();
     await page.pass(3);
   }
-  const better = (percent, coming) => second(show, percent, { episodes: { here: 6, coming, missing: coming } }); // loose ones, for a season that you have
+  const better = (percent, coming) => second(show, percent, { episodes: { done: 0, coming, missing: coming } }); // loose ones, for a season that you have
   for (const [percent, coming, number] of [[40, 3, "40%"], [10, 2, "40%"], [70, 2, "70%"]]) {
     see(better(percent, coming));
     await page.pass(8);

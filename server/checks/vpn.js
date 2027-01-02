@@ -20,8 +20,9 @@ export const vpn = {
     if (light.state === "on" && !light.note) return null; // on, with a note: Proton VPN is on a server that can block downloads
     // The light says why it can't tell. The one of the VPN box doesn't, but that one looks again by itself.
     if (light.state === "unknown") throw light.problem ?? new Problem("Can't check your VPN yet. Check again in a minute.");
-    // Proton VPN is only the answer when qBittorrent waits for it, or for its first VPN. Did you pick another one? Then it isn't.
-    const proton = now.isComing ? "coming" : !now.isWaiting ? undefined : now.proton ? "here" : now.hasFailed && !now.cards.length ? "failed" : undefined;
+    // Proton VPN is only the answer when qBittorrent waits for it, or for its first VPN. Did you pick another one, or is another one
+    // on that you can pick? Then it isn't.
+    const proton = now.isComing ? "coming" : !now.isWaiting || now.cards.length ? undefined : now.proton ? "here" : now.hasFailed ? "failed" : undefined;
     return { proton, todo: light.note.todo, later: light.note.later, wrong: `${light.note.title}.`, why: light.note.words, open: box ? undefined : { name: "VPN", address: "vpn.html" } };
   },
 };

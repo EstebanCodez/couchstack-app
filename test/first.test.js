@@ -96,6 +96,21 @@ test("it can't be saved: then it didn't happen, and the next click tries again",
   assert.equal(now().first, "over");
 });
 
+test("your drive is full the very first time: setup didn't stop halfway, and who had apps before is past it", async (t) => {
+  const { makeFirst } = await import("../server/first.js");
+  t.mock.method(console, "error", () => {});
+  const save = async () => { throw new Error("full"); };
+  const first = {};
+  const { begin, now } = makeFirst({ stack: { list: [] }, first, save });
+  await assert.rejects(begin("D:"));
+  assert.deepEqual([now(), first.drive], [{ first: "apps", halfway: false }, undefined]);
+  const over = makeFirst({ stack: { list: [{}] }, first: { step: "over", drive: "D:", halfway: true }, save });
+  assert.deepEqual(over.last(), { drive: "D:" }); // the next app goes to the same drive
+  const old = makeFirst({ stack: { list: [{}] }, first: {}, save });
+  await new Promise((done) => setTimeout(done, 5));
+  assert.equal(old.now().first, "over");
+});
+
 test("a damaged first.json doesn't keep Couchstack shut", async (t) => {
   const folder = await mkdtemp(path.join(tmpdir(), "couchstack-"));
   t.after(() => rm(folder, { recursive: true }));

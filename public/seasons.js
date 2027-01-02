@@ -22,12 +22,14 @@ export async function pickSeasons(item, button) {
   addButton.textContent = "Add";
   seasons.inert = false;
   askWhich(true);
+  seasons.style.minHeight = `min(50vh, ${46 * (item.seasons ?? 0)}px)`; // room for all of them, so the window doesn't jump when they come in
   picker.showModal();
   try {
     const list = await ask(`/api/seasons?show=${item.number}`);
     if (show !== mine) return; // you closed this one and opened another
     const isAll = list.every((season) => season.asked);
     seasons.replaceChildren(...list.map((season) => makeLine(season, isAll)));
+    seasons.style.minHeight = "";
     if (!list.length) return say(problemLine, "No seasons are available yet. Try again later.");
     const first = seasons.querySelector("input:enabled");
     if (!first) return askWhich(false);
@@ -36,6 +38,7 @@ export async function pickSeasons(item, button) {
   } catch (problem) {
     if (show !== mine) return;
     seasons.replaceChildren();
+    seasons.style.minHeight = "";
     say(problemLine, problem.message);
   }
 }
@@ -67,6 +70,7 @@ form.addEventListener("submit", async (event) => {
   const left = seasons.querySelector("input:not(:checked)"); // is there a season you can still pick later?
   addButton.disabled = true;
   addButton.textContent = "Adding...";
+  cancel.textContent = "Close"; // it goes on, also when this window is gone
   seasons.inert = true; // it's asking for these now. A box you check now wouldn't go along
   say(problemLine, "");
   try {
@@ -80,6 +84,8 @@ form.addEventListener("submit", async (event) => {
     say(problemLine, problem.message);
     addButton.disabled = false;
     addButton.textContent = "Add";
+    cancel.textContent = "Cancel";
     seasons.inert = false;
+    if ([document.body, picker].includes(document.activeElement)) addButton.focus(); // a button that's off loses the keyboard
   }
 });

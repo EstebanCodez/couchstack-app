@@ -128,7 +128,7 @@ button:disabled, [inert] button, [inert] .button { border-color: var(--line); ba
 
 /* The lights at the bottom, and the red notes */
 footer .lights { min-height: 23px; margin-bottom: 18px; font-size: 15px; }
-footer:has(.lights:empty) { visibility: hidden; } /* your downloads come in above it, and they'd push it down while you look */
+body:has(#notes:empty):has(#nothing[hidden]) footer:has(.lights:empty) { visibility: hidden; } /* your downloads come in above it, and they'd push it down while you look */
 .lights { display: flex; flex-wrap: wrap; gap: 6px 20px; color: var(--soft); }
 .lights li { display: flex; align-items: center; gap: 8px; }
 .lights li::before { content: ""; width: 9px; height: 9px; background: var(--edge); forced-color-adjust: none; }
@@ -146,7 +146,7 @@ footer:has(.lights:empty) { visibility: hidden; } /* your downloads come in abov
 dialog { width: min(460px, 100vw - 32px); margin: auto; padding: 26px; border: 1px solid var(--lamp); background: var(--panel); color: var(--text); }
 dialog::backdrop { background: rgb(0 0 0 / 0.75); }
 dialog p { margin: 4px 0 14px; color: var(--soft); }
-#seasons { max-height: 50vh; overflow: auto; }
+#seasons { max-height: 50vh; margin-left: -6px; padding-left: 6px; overflow: auto; } /* room for the ring around a box */
 #seasons label { display: flex; align-items: center; gap: 12px; min-height: 46px; }
 #seasons input { width: 22px; height: 22px; accent-color: var(--lamp); }
 .buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 18px; }
@@ -212,7 +212,9 @@ nav a.got { color: var(--lamp); text-shadow: var(--shine); }
   main:not(.hits) .track { margin-top: -22px; }
 }
 @media (max-width: 900px) {
-  .hits #downloads { order: -1; } /* on a phone it's right below the search box */
+  /* On a phone the one on top is right below the search box. The others come after the posters, or you'd scroll past them first */
+  .hits #downloads { display: contents; }
+  .hits #going { order: -1; }
   .links:not(:has(> :not([hidden]))) { display: none; }
 }
 
@@ -440,12 +442,12 @@ h2.done::before { display: inline-block; width: 13px; height: 25px; margin: 0 20
 #steps .busy span { animation: breathe 1s ease-in-out infinite alternate; }
 #steps .busy::before, #got.coming::before, #left .coming::before { animation: turn 1s linear infinite; }
 #steps .on::before, h2.done::before, #got.done::before, #now.good::before { animation: land 0.4s ease-out; }
-#bar, #steps, #then, #left, #old, #retry, #ready, #open.buttons { animation: arrive 0.6s ease-out; }
+#bar, #steps, #then, #left, #old, #retry, #ready { animation: arrive 0.6s ease-out; }
 /* Some people get dizzy from things that move, and tell Windows so. For them nothing jumps or slides in, and the ring turns slower.
    It doesn't stand still, because then it looks like the app is stuck. Windows says the same when you use a PC from far away */
 @media (prefers-reduced-motion: reduce) {
   #steps .busy::before, #got.coming::before, #left .coming::before { animation-duration: 2.5s; }
-  #steps .on::before, h2.done::before, #got.done::before, #now.good::before, #left .here a, #left .here p::before, #bar, #steps, #then, #left, #old, #retry, #ready, #open.buttons { animation-name: arrive-softly; }
+  #steps .on::before, h2.done::before, #got.done::before, #now.good::before, #left .here a, #left .here:not(.done) p::before, #bar, #steps, #then, #left, #old, #retry, #ready { animation-name: arrive-softly; }
   ::view-transition-group(*) { animation-name: none; } /* the old page fades into the new one, and nothing slides */
 }
 @keyframes turn { to { rotate: 1turn; } }

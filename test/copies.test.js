@@ -153,3 +153,12 @@ test("the page has the same menu as the others", async () => {
   assert.equal(await menuOf("copies.html"), await menuOf("index.html"));
   assert.ok((await read("copies.js")).includes('import "./newer.js";'));
 });
+
+test("you deleted it and added it again: the list is a new one", async (t) => {
+  const { world, look } = await begin(t);
+  const { copies } = (await look()).answer;
+  world.list = [];
+  put(world, movie(world, "Night of the Living Dead"), { wanted: true }); // so Nosferatu gets another number in Radarr
+  put(world, movie(world, "Nosferatu"), { wanted: true });
+  assert.equal((await look()).answer.copies.length, copies.length);
+});

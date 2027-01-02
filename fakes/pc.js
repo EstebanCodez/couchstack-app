@@ -39,6 +39,9 @@ export function pretendPC(world) {
 
     drives: async () => world.drives,
     has: (type) => world.programs[type] !== "missing",
+    findPrograms: async () => { // these are on it, and not where we look first
+      for (const type of world.elsewhere ?? []) world.programs[type] = undefined;
+    },
     async install(types) {
       await wait(world.secondsEach * 1000); // you click Yes
       const count = (more) => world.secondsEach && (world.isInstalling = Number(world.isInstalling ?? 0) + more);

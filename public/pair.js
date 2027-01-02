@@ -39,7 +39,7 @@ async function wait() {
 // Did your PC say no? Then that code is over, and pressing again never helps. But when the phone fell asleep, or its Wi-Fi
 // did, it can still work.
 function refuse(problem) {
-  message.textContent = problem.message;
+  if (message.textContent !== problem.message) message.textContent = problem.message; // it can come every two seconds. Read it out loud once
   button.disabled = false;
   if (problem.cause === "lost") return;
   title.textContent = "This phone isn't paired";

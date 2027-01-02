@@ -189,3 +189,42 @@ test("a smaller one that you picked is on its way until it's in, also when Radar
   await finish();
   assert.deepEqual(await look(), ["Ready.", undefined, undefined, undefined]);
 });
+
+test("you delete the copy that you picked in qBittorrent: it doesn't say that it's moving after that", async (t) => {
+  const { pick, row, mine } = await begin(t, { stage: "here", came: minutesAgo(90) });
+  await pick("SMALLER");
+  Object.assign(mine.other, { stage: "downloading", percent: 40 });
+  assert.match((await row()).words, /^Ready\. Other copy: Downloading, 40%/);
+  delete mine.other;
+  const isGone = "Ready. Other copy: It's not in qBittorrent anymore.";
+  assert.equal((await row()).words, isGone);
+  const now = Date.now();
+  t.mock.timers.enable({ apis: ["Date"], now: now + 100_000 });
+  assert.equal((await row()).words, isGone);
+  t.mock.timers.setTime(now + 130_000);
+  assert.equal((await row()).words, "Ready.");
+});
+
+test("it came in and left qBittorrent while you weren't looking: it's ready", async (t) => {
+  const { pick, row, mine } = await begin(t, { stage: "here", came: minutesAgo(90) });
+  await pick("SMALLER");
+  Object.assign(mine.other, { stage: "downloading", percent: 40 });
+  await row();
+  delete mine.other;
+  mine.came = minutesAgo(0);
+  assert.equal((await row()).words, "Ready.");
+});
+
+test("a new episode comes in while your season does: the season is still there after that", async (t) => {
+  const { ask, world, pick } = await begin(t);
+  const mine = addShow(world, { stage: "here", came: minutesAgo(90) });
+  world.hadBefore = true;
+  await pick("SMALL", pioneer);
+  mine.other.percent = 40;
+  const row = async () => (await ask("/api/status")).answer.asked.find((one) => one.kind === "show");
+  assert.match((await row()).words, /Other copy: Downloading, 40%/);
+  Object.assign(mine, { stage: "downloading", percent: 25, have: 5 });
+  assert.match((await row()).words, /Downloading, 25%/);
+  Object.assign(mine, { stage: "here", have: undefined, came: minutesAgo(0) });
+  assert.match((await row()).words, /Other copy: Downloading, 40%/);
+});

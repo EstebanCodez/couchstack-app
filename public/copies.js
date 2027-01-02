@@ -124,6 +124,7 @@ quality.addEventListener("change", () => {
 });
 let soon; // with the arrow keys you pass every season on the way. Only the one where you stop counts
 season.addEventListener("change", () => {
+  asks++; // the list for the last one can still come in, and it would put that one back
   clearTimeout(soon);
   soon = setTimeout(() => load(), 600);
 });
@@ -131,6 +132,7 @@ again.addEventListener("click", () => load(true));
 more.addEventListener("click", () => {
   showsAll = true;
   draw();
-  list.children[atFirst].querySelector("button")?.focus(); // the button you pressed is gone. Go on with the first new one
+  const next = [...list.children].slice(atFirst).map((row) => row.querySelector("button")).find(Boolean);
+  (next ?? message).focus(); // the button you pressed is gone. Go on with the first new one
 });
 load();

@@ -18,13 +18,15 @@ export async function openSettings(folder, keys = keysInFile(folder)) {
   const secrets = await keys.read();
 
   // Remember where an app is, and the key that worked. apps.json only gets the name of the key.
+  // First on your drive, and then in here, because what isn't on your drive doesn't count.
   async function save({ type, name, address, key }) {
-    let app = apps.find((one) => one.type === type);
-    if (!app) apps.push((app = { name, type, address, key: `${type.toUpperCase()}_API_KEY` }));
-    app.address = address;
+    const old = apps.find((one) => one.type === type);
+    const app = old ? { ...old, address } : { name, type, address, key: `${type.toUpperCase()}_API_KEY` };
     await keys.save({ ...secrets, [app.key]: key }, app.key);
-    secrets[app.key] = key; // after that, because a key that isn't on your drive doesn't count
-    await writeWhole(folder, "apps.json", JSON.stringify(apps, null, 2));
+    secrets[app.key] = key;
+    await writeWhole(folder, "apps.json", JSON.stringify(old ? apps.map((one) => (one === old ? app : one)) : [...apps, app], null, 2));
+    if (old) old.address = address;
+    else apps.push(app);
   }
 
   const saveSeeding = () => writeWhole(folder, "seeding.json", JSON.stringify(seeding, null, 2));

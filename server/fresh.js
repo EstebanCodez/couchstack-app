@@ -51,7 +51,10 @@ export function makeFresh({ stack, save, pc, first, tell = () => {} }) {
 
   // It's not on this PC, and nobody is at its door, or somebody else is. Did you uninstall it once? Then its settings are
   // still here, or we still know it from then, and it counts as closed. This only looks, so it saves nothing.
-  const findMissing = async () => (await findApps(stack, async () => {}, pc)).filter((app) => isGone(app) && !pc.has(app.type));
+  async function findMissing() {
+    const [apps] = await Promise.all([findApps(stack, async () => {}, pc), pc.findPrograms()]); // it can be in another folder than we think
+    return apps.filter((app) => isGone(app) && !pc.has(app.type));
+  }
   const isGone = (app) => {
     if (app.type === "qbittorrent" && stack.box) return false; // that one lives in your VPN box
     return isOnThisPC(app) && ["missing", "closed", "strange"].includes(app.state); // on another PC, closed only means closed
@@ -94,7 +97,7 @@ export function makeFresh({ stack, save, pc, first, tell = () => {} }) {
       const line = list[i];
       line.state = "busy";
       try {
-        await step.work(job, (words) => (line.words = words));
+        await step.work(job, (words) => line.state === "busy" && (line.words = words)); // it can still be counting when it went wrong
         list[i] = { name: step.name, state: "done" };
       } catch (error) {
         // Did it need something that went wrong above it? Then this one isn't wrong itself. It waits for the next time.
@@ -174,7 +177,7 @@ async function getPrograms(job, say) {
     noLogin.add(type);
   }
   const left = missing.filter((app) => !isHere(app)).map((app) => app.name);
-  if (left.length) throw new Problem(`Couldn't install ${inWords(left)}. Try again first. If that doesn't help, check your internet and the free space on your C: drive, and update App Installer in the Microsoft Store. You can also install them yourself, from their own websites.`);
+  if (left.length) throw new Problem(`Couldn't install ${inWords(left)}. Try again first. If that doesn't help, check your internet and the free space on your C: drive, and update App Installer in the Microsoft Store. Your virus scanner can block an app too. You can see that in Windows Security, under Protection history. You can also install them yourself, from their own websites.`);
 }
 
 const inWords = (names) => new Intl.ListFormat("en").format(names); // Radarr, Sonarr, and Jellyfin
@@ -323,7 +326,7 @@ async function looksThere({ radarr, sonarr, jellyfin }) {
   if ([...known, ...homes].some((folder) => /^[\\/]/.test(folder))) return;
   const tidy = (folder) => `${folder.replace(/[\\/]+$/, "")}\\`.toLowerCase(); // Windows doesn't care about capitals
   const left = homes.filter((home) => !known.some((folder) => tidy(home).startsWith(tidy(folder))));
-  if (left.length) throw new Problem(`It doesn't look in ${inWords(left)} yet, so what lands there won't show up. In Jellyfin, open Dashboard > Libraries. Click the three dots on your library, then Manage library, and add the folder.`);
+  if (left.length) throw new Problem(`It doesn't look in ${inWords(left)} yet, so what lands there won't show up. In Jellyfin, open Dashboard > Libraries. Movies and shows each need their own library. Click the three dots on the right one, then Manage library, and add the folder. If you don't have that library yet, click Add Media Library to create it.`);
 }
 
 // The check-up knows how to connect them, and how to keep downloads small. So press its buttons. Did you have the app

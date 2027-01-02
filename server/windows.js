@@ -21,13 +21,36 @@ const programs = {
   jellyfin: { id: "Jellyfin.Server", file: `${ProgramFiles}\\Jellyfin\\Server\\jellyfin.exe`, service: "JellyfinServer" },
   proton: { id: "Proton.ProtonVPN", file: `${ProgramFiles}\\Proton\\VPN\\ProtonVPN.Launcher.exe`, args: [] }, // your VPN, if you want this one
 };
+for (const one of Object.values(programs)) one.usual = one.file; // you can have picked another folder for it: see findPrograms
+const settingsOfQbittorrent = `${APPDATA}\\qBittorrent\\qBittorrent.ini`;
+let oldSettings = null; // what we called the ones that were there before
 
 const run = (program, words) => promisify(execFile)(program, words, { windowsHide: true }); // no black window
 const powershell = async (words) => (await run("powershell", ["-NoProfile", "-Command", words])).stdout.trim();
+const isOpen = async (name) => (await run("tasklist", ["/fi", `imagename eq ${name}`]).catch(() => ({ stdout: "" }))).stdout.toLowerCase().includes(name);
+
+// What Windows knows about every program that's installed. It's in three places.
+const installed = ["HKLM:\\Software", "HKLM:\\Software\\WOW6432Node", "HKCU:\\Software"].map((one) => `${one}\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*`).join(", ");
+
+// One line for each program, with up to three things that say where it is: "D:\Apps\qBittorrent\uninst.exe", for example.
+export const foldersIn = (text) =>
+  text.split(/[|\r\n]+/).map((one) => one.match(/[a-z]:\\[^"]*/i)?.[0]).filter(Boolean)
+    .map((one) => (/\.exe/i.test(one) ? path.win32.dirname(one.replace(/\.exe.*/i, ".exe")) : one));
 
 export const windows = {
   has: (type) => existsSync(programs[type].file),
   readProton,
+
+  // Did somebody put one of the five in another folder? Then it isn't missing, and its settings have to stay. So ask Windows
+  // where they are. No answer? Then we only know the usual folders.
+  async findPrograms() {
+    const names = "^(Radarr|Sonarr|Prowlarr|qBittorrent|Jellyfin)";
+    const found = await powershell(`Get-ItemProperty ${installed} -ErrorAction SilentlyContinue | Where-Object DisplayName -match "${names}" | ForEach-Object { "$($_.InstallLocation)|$($_.DisplayIcon)|$($_.UninstallString)" }`).catch(() => "");
+    for (const one of Object.values(programs)) {
+      const others = foldersIn(found).map((folder) => path.win32.join(folder, path.win32.basename(one.usual)));
+      one.file = [one.usual, ...others].find((file) => existsSync(file)) ?? one.usual;
+    }
+  },
 
   // The drives that can hold your movies, and how much room they have. NTFS is what lets one movie have two names.
   async drives() {
@@ -39,11 +62,11 @@ export const windows = {
     });
   },
 
-  // Is there another VPN on this PC? This reads the names in Settings > Apps. No answer? Then it counts as no.
+  // Is there another VPN on this PC? This reads the names in Settings > Apps. No answer? Then it counts as no. Radmin VPN only
+  // connects your own computers to each other, so that isn't one.
   async otherVpn() {
-    const places = ["HKLM:\\Software", "HKLM:\\Software\\WOW6432Node", "HKCU:\\Software"].map((one) => `${one}\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*`);
     const names = "VPN|WireGuard|Mullvad|Windscribe|Surfshark|TunnelBear|Private Internet Access";
-    const found = await powershell(`(Get-ItemProperty ${places.join(", ")} -ErrorAction SilentlyContinue | Where-Object DisplayName -match "${names}" | Select-Object -First 1).DisplayName`).catch(() => "");
+    const found = await powershell(`(Get-ItemProperty ${installed} -ErrorAction SilentlyContinue | Where-Object DisplayName -match "${names}" | Where-Object DisplayName -notmatch "Radmin" | Select-Object -First 1).DisplayName`).catch(() => "");
     return found || null;
   },
 
@@ -65,7 +88,7 @@ export const windows = {
     await powershell(`$null = Get-Command winget -ErrorAction Stop; $it = Start-Process powershell '-NoProfile -Command ${words.replaceAll("'", "''")}' -Verb RunAs -WindowStyle Hidden -PassThru -ErrorAction Stop; $it.WaitForExit(); if ($it.ExitCode -eq 9) { throw 'no winget' }`).catch((error) => {
       console.error(error.message);
       throw new Problem("Nothing was installed. Try again, and click Yes when Windows asks. If it didn't ask anything, get App Installer from the Microsoft Store first. If it asked for somebody else's password, that person has to sign in to this PC once first.");
-    });
+    }).finally(putBack);
     // Sonarr starts with the PC for whoever said Yes. Was that somebody else, with their password? Then put it on your own list too.
     const isOnList = existsSync(`${APPDATA}\\Microsoft\\Windows\\Start Menu\\Programs\\Startup\\Sonarr.lnk`);
     if (types.includes("sonarr") && windows.has("sonarr") && !isOnList) await startWithPC("Sonarr", `"${programs.sonarr.file}" /nobrowser`);
@@ -105,9 +128,15 @@ export const windows = {
   // qBittorrent shows its web page only when its settings say so, and with these it can't download anything until you pick a VPN.
   // So we write them before it starts for the first time. Did you uninstall it once? Then those from last time get another name.
   async writeFirstSettings({ name, password }, card, folder, wasGone) {
-    const file = `${APPDATA}\\qBittorrent\\qBittorrent.ini`;
+    const file = settingsOfQbittorrent;
+    // Is it open, from a folder that Windows doesn't know either? Then it's your own one, and we leave its settings alone.
+    if (wasGone && !windows.has("qbittorrent") && (await isOpen("qbittorrent.exe"))) {
+      throw new Problem("qBittorrent is open, but Couchstack can't reach it. In qBittorrent, open Tools > Options > WebUI. Check the box at the top, and set the port to 8080. Then try again.");
+    }
     if (wasGone) {
-      await rename(file, `${file}.${Date.now()}.old`).catch((error) => {
+      oldSettings = `${file}.${Date.now()}.old`;
+      await rename(file, oldSettings).catch((error) => {
+        oldSettings = null;
         if (error.code === "ENOENT") return; // there are none, and that's how it usually is
         console.error(error);
         throw new Problem("Old settings of qBittorrent are in the way. Restart your PC, then try again."); // it would start with those
@@ -127,6 +156,14 @@ export const windows = {
     await startWithPC("qBittorrent", `"${programs.qbittorrent.file}"`);
   },
 };
+
+// Windows didn't get qBittorrent after all? Then the settings that were here before come back. There can still be a
+// qBittorrent that they belong to.
+async function putBack() {
+  const old = oldSettings;
+  oldSettings = null;
+  if (old && !windows.has("qbittorrent")) await rename(old, settingsOfQbittorrent).catch(console.error);
+}
 
 // Puts a program on your own list of what starts with your PC.
 const startWithPC = (name, words) =>

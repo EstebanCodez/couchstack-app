@@ -83,6 +83,32 @@ test("it never closes the app while Set it all up is busy", async (t) => {
   assert.deepEqual(halfway.done, []);
 });
 
+test("you click while Set it all up is busy: it says so, and nothing failed", async (t) => {
+  t.mock.method(console, "error", () => {});
+  let busy = true;
+  const installer = pretend();
+  const { look, click } = make({ installer, isBusy: () => busy });
+  await click();
+  await wait(10);
+  const { step, problem, hasFailed } = await look();
+  assert.deepEqual({ step, problem, hasFailed }, { step: null, problem: "Setup isn't done yet", hasFailed: false });
+  busy = false;
+  await click();
+  await wait(50);
+  assert.deepEqual(installer.done, ["download", "restart"]);
+  assert.equal((await look()).hasFailed, true); // this pretend one never closes
+});
+
+test("your drive is nearly full: it says that, and the app stays open", async (t) => {
+  t.mock.method(console, "error", () => {});
+  const restart = async () => { throw Object.assign(new Error("full"), { code: "ENOSPC" }); };
+  const { look, click } = make({ installer: pretend({ restart }) });
+  await click();
+  await wait(50);
+  const { step, problem, hasFailed } = await look();
+  assert.deepEqual({ step, problem, hasFailed }, { step: null, problem: "Not enough space on your C: drive", hasFailed: false });
+});
+
 test("in your browser there's a link and no button, and without a newer version there's nothing", async () => {
   const inBrowser = make({ installer: undefined });
   assert.equal((await inBrowser.look()).canInstall, false);

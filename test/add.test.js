@@ -213,6 +213,31 @@ test("no season picked, nothing added", async (t) => {
   assert.equal(world.list.length, 0);
 });
 
+test("Sonarr doesn't know how long an episode plays: Add still looks if it fits", async (t) => {
+  const { ask, world } = await startAll(t);
+  show(world, "One Step Beyond").minutes = 0;
+  world.freeSpace = 37 * GB;
+  assert.match((await ask("/api/add", beyond)).answer.error, /to fit these episodes/);
+});
+
+test("you have nearly all of a season, and it was switched off: only what's missing has to fit", async (t) => {
+  const { ask, world } = await startAll(t);
+  const mine = put(world, show(world, "One Step Beyond"), { wanted: false, seasons: [2], have: 35 });
+  world.freeSpace = 37 * GB; // enough for two of them, and not for 37
+  assert.equal((await ask("/api/add", beyond)).number, 200);
+  assert.equal(mine.wanted, true);
+});
+
+test("more than one season doesn't fit: you can pick fewer. Is the drive nearly full? Then that doesn't help", async (t) => {
+  const { ask, world } = await startAll(t);
+  const add = async (...seasons) => (await ask("/api/add", { ...beyond, seasons })).answer.error;
+  world.freeSpace = 37 * GB;
+  assert.match(await add(1, 2, 3), /keep 20 GB free\. Or pick fewer seasons\.$/);
+  assert.match(await add(2), /keep 20 GB free\.$/);
+  world.freeSpace = 22 * GB;
+  assert.match(await add(1, 2, 3), /open Setup to see how\.$/);
+});
+
 test("a season that won't fit is refused, and the show is off the list again", async (t) => {
   const { ask, world } = await startAll(t);
   world.freeSpace = 37 * GB;

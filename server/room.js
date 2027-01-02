@@ -1,7 +1,7 @@
 // Will it fit on the drive?
 import { ask, Problem } from "./apps.js";
 import { mostPerMinute, picksGiants } from "./limits.js";
-import { pickProfile } from "./radarr.js";
+import { goodFolders, pickProfile } from "./radarr.js";
 
 const MB = 1024 ** 2;
 const GB = 1024 ** 3;
@@ -10,14 +10,14 @@ const keepFree = 20 * GB; // Windows needs some room too
 export const enough = keepFree + 5 * GB; // that, and one movie. With less than this, the drive is nearly full
 
 // item is a movie or a show, the way Radarr or Sonarr writes it down. minutes is how long everything plays together.
-// Doesn't its folder say how much is free? Then we can't say no.
-export async function checkRoom(app, item, minutes) {
+// Doesn't its folder say how much is free? Then we can't say no. isMany: did you pick more than one season?
+export async function checkRoom(app, item, minutes, isMany) {
   if (!minutes) return; // nothing to add up, like a season that has no episodes yet
   const folders = await ask(app, "/api/v3/rootfolder");
   const folder = folders.find((one) => one.path === item.rootFolderPath);
   await checkGiants(app, item, minutes, folder?.freeSpace);
   const needs = minutes * biggest;
-  if (needs + keepFree > folder?.freeSpace) throw tooFull(app, folder, needs, folders);
+  if (needs + keepFree > folder?.freeSpace) throw tooFull(app, folder, needs, folders, isMany);
 }
 
 // Here you know how big it is, because you picked it yourself.
@@ -28,12 +28,13 @@ export async function checkSize(app, item, bytes) {
 }
 
 // It rounds the way you read it: up for what a movie takes, down for what's left. So free up that much, and it fits.
-function tooFull(app, folder, needs, folders) {
+function tooFull(app, folder, needs, folders, isMany) {
   const kept = folder.freeSpace < enough ? "" : ` and keep ${inGB(keepFree)} GB free`;
   const what = app.type === "radarr" ? "this movie" : "these episodes";
   const short = inGB(needs) + inGB(keepFree) - Math.floor(folder.freeSpace / GB);
   const help = isFull(app, folder, folders) ? " On your PC, open Setup to see how." : "";
-  return new Problem(`${howFull(folder)} Free up ${short} GB to fit ${what}${kept}.${help}`, 400);
+  const less = isMany && folder.freeSpace >= enough ? " Or pick fewer seasons." : ""; // nearly full? Then one season doesn't fit either
+  return new Problem(`${howFull(folder)} Free up ${short} GB to fit ${what}${kept}.${help}${less}`, 400);
 }
 
 const inGB = (bytes) => Math.ceil(bytes / GB);
@@ -46,8 +47,10 @@ export function howFull({ path, freeSpace }) {
 
 // Does the check-up need a card about this folder? A new movie goes to the one with the most room, so for Radarr only that one
 // counts. A show stays in its own, so that one needs room itself. Some folders don't say how much is free, and then it's fine.
-export const isFull = (app, folder, all) =>
-  folder.freeSpace < enough && (app.type === "sonarr" || !all.some((one) => one.freeSpace > folder.freeSpace));
+export function isFull(app, folder, all) {
+  const isNext = (good) => good.includes(folder) && !good.some((one) => one.freeSpace > folder.freeSpace);
+  return folder.freeSpace < enough && (app.type === "sonarr" || isNext(goodFolders(all)));
+}
 
 // With the limits from the guide, a minute never takes more than that. Does its profile let in more? Then it can be a giant file.
 async function checkGiants(app, item, minutes, free) {

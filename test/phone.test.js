@@ -38,6 +38,7 @@ async function addPhone(ask, yes = true, name = "Living room phone") {
 }
 
 const isShut = (origin) => assert.rejects(fetch(origin), "nobody should answer here");
+const saysWhy = (await readFile(new URL("../server/phone.js", import.meta.url), "utf8")).includes("goodbye");
 
 test("from the code to the couch", async (t) => {
   const opened = t.mock.method(net.Server.prototype, "listen");
@@ -159,7 +160,7 @@ test("somebody who sends rubbish gets nothing, and can't use up your code", asyn
 });
 
 test("nobody came? Then the code dies and the door shuts", async (t) => {
-  const { ask } = await startAll(t, { phoneDoor: { patience: 300 } });
+  const { ask } = await startAll(t, { phoneDoor: { patience: 300, goodbye: 50 } });
   const phone = makePhone((await ask("/api/phones/add", {})).answer[0].link);
   assert.equal((await fetch(phone.origin)).status, 200);
   const { port, host } = new URL(phone.origin);
@@ -170,6 +171,28 @@ test("nobody came? Then the code dies and the door shuts", async (t) => {
   await isShut(phone.origin);
   assert.ok(line.closed, "it hangs up on them too");
   assert.equal((await ask("/api/phones")).answer.code, false);
+});
+
+test("nobody clicked Yes: your first phone hears that, and only then the door shuts", async (t) => {
+  const { ask } = await startAll(t, { phoneDoor: { patience: 300, goodbye: 1000 } });
+  const phone = makePhone((await ask("/api/phones/add", {})).answer[0].link);
+  await phone.pair();
+  assert.deepEqual((await phone.ask("/api/pair")).answer, { allowed: false });
+  await wait(500);
+  const { number, answer } = await phone.ask("/api/pair");
+  assert.equal(number, 401);
+  assert.match(answer.error, /^Nobody clicked Yes on your PC/);
+  await wait(1000);
+  await isShut(phone.origin);
+});
+
+test("a new code right after the old one died: the door stays open for it", async (t) => {
+  const { ask } = await startAll(t, { phoneDoor: { patience: 300, goodbye: 200 } });
+  await ask("/api/phones/add", {});
+  await wait(350);
+  const phone = makePhone((await ask("/api/phones/add", {})).answer[0].link);
+  await wait(250);
+  assert.equal((await phone.pair()).number, 200);
 });
 
 test("an old code is worth nothing while the door is open for another phone", async (t) => {
@@ -282,6 +305,33 @@ test("a pass lasts half a year, and then the phone goes off the list too", async
   await isShut(phone.origin); // it was the last one
 });
 
+test("every phone on the list is too old: it hears that it has to pair again, and it doesn't get in", async (t) => {
+  const { ask, world } = await startAll(t);
+  const phone = await addPhone(ask);
+  assert.equal((await phone.ask("/api/status")).number, 200);
+  const [{ id: print }] = (await ask("/api/phones")).answer.list;
+  const old = { name: "Couch", since: new Date(Date.now() - 181 * 24 * 60 * 60 * 1000).toISOString(), print };
+  await ask("/api/phones/remove", { id: print });
+  await isShut(phone.origin);
+
+  const { port } = new URL(phone.origin); // that door is free now
+  const after = await startAll(t, { phones: { list: [old] }, phoneDoor: { port: Number(port) } }); // half a year later
+  const late = makePhone(`${phone.origin}/#code=x`, phone.cookies());
+  for (const [path, send] of [["/api/status"], ["/api/search?q=phantom"], ["/api/library"], ["/api/add", { kind: "movie", number: 653 }]]) {
+    const { number, answer } = await late.ask(path, send);
+    assert.equal(number, 401, path);
+    assert.match(answer.error, /^This phone isn't paired anymore\. On your PC, click Phones/);
+  }
+  assert.equal((await late.ask("/api/pair")).number, 401);
+  assert.deepEqual([world.list.length, after.world.list.length], [0, 0]);
+});
+
+test("two phones with the same name get a number, so you know which one you remove", async (t) => {
+  const { ask } = await startAll(t);
+  for (const name of ["", "Kitchen", " ", "Kitchen", "Phone"]) await addPhone(ask, true, name);
+  assert.deepEqual((await ask("/api/phones")).answer.list.map((one) => one.name), ["Phone", "Kitchen", "Phone 2", "Kitchen 2", "Phone 3"]);
+});
+
 test("away from home, with Tailscale", async (t) => {
   const { ask, folder } = await startAll(t, { fresh: true });
   assert.equal((await ask("/api/phones/away", { address: "http://movies.example" })).number, 502);
@@ -333,6 +383,7 @@ test("no network, or another program behind the same door", async (t) => {
   assert.match((await ask("/api/phones/add", {})).answer.error, /port \d+ is in use/);
   world.homes = [];
   assert.match((await ask("/api/phones/add", {})).answer.error, /isn't connected to a network/);
+  if (saysWhy) assert.match((await ask("/api/phones/open", {})).answer.error, /isn't connected to a network/);
   assert.match(said.mock.calls[0]?.arguments[0], /port \d+ is in use/, "with a phone on the list, it tried by itself at the start");
 });
 

@@ -154,6 +154,10 @@ function findNow(steps) {
   return at < 0 ? steps.findIndex((step) => step.state === "waiting") : at;
 }
 
+const inWords = (names) => new Intl.ListFormat("en").format(names); // Radarr, Sonarr, and Jellyfin
+const onlyClosed = (known = []) =>
+  known.length && `Can't reach ${inWords(known)} anymore. If ${known.length === 1 ? "it's" : "they're"} uninstalled, continue. If not, open ${known.length === 1 ? "it" : "them"} first, or you'll get a second one.`;
+
 // The line at the top, what it says below that, and which parts of the page you see.
 function describe({ can, missing, known, busy, steps, first, halfway }) {
   const done = steps.filter((step) => step.state === "done").length;
@@ -174,10 +178,9 @@ function describe({ can, missing, known, busy, steps, first, halfway }) {
   if (!missing.length && first === "apps") return ["Welcome to Couchstack", "All five apps are on this PC already, so you only have to connect them.", ready];
   if (!missing.length) return ["You have all five already", "Apps shows what each one needs. If setup stopped halfway last time, click Finish setup.", ready];
   const here = five.filter((name) => !missing.includes(name));
-  const inWords = (names) => new Intl.ListFormat("en").format(names); // Radarr, Sonarr, and Jellyfin
   const words = [
     here.length && `You have ${inWords(here)} already, so this only installs the others. Existing passwords stay the same.`,
-    known.length && `Can't reach ${inWords(known)} anymore. If ${known.length === 1 ? "it's" : "they're"} uninstalled, continue. If not, open ${known.length === 1 ? "it" : "them"} first, or you'll get a second one.`,
+    onlyClosed(known),
   ];
   return [first === "apps" ? "Welcome to Couchstack" : "Set it all up", words.filter(Boolean).join(" "), form];
 }
@@ -208,7 +211,8 @@ function fillBar(steps) {
   bar.classList.add("sure");
   bar.querySelector("progress").max = all || 1;
   bar.querySelector("progress").value = done;
-  change(bar.querySelector("p"), done < all ? `Step ${done + 1} of ${all}` : "");
+  const end = isNew ? "" : " "; // without a list of your own the bar is about to go, so it keeps its size until then
+  change(bar.querySelector("p"), done < all ? `Step ${done + 1} of ${all}` : end);
   rex.feel("asleep", done / (all || 1)); // your PC is done, and he lets you do your part
 }
 
@@ -331,7 +335,7 @@ function fillVpn(vpn, isComing) {
   box.parentElement.hidden = isProton;
   if (isProton) {
     box.checked = false;
-    words.textContent = `Proton VPN is ${isComing ? "still installing" : "on this PC already"}.`;
+    words.textContent = isComing ? "Proton VPN is still installing." : "Proton VPN is on this PC already. You need a paid plan, because the free one doesn't allow these downloads.";
   } else if (name !== (yours.dataset.name ?? "")) {
     box.checked = !name;
     words.textContent = name ? `${name} is on this PC already, so you can use that one. Proton VPN is recommended, and needs a paid plan.` : noVpn;
@@ -344,13 +348,15 @@ function fillVpn(vpn, isComing) {
 async function askVpn() {
   const now = await ask("/api/fresh").catch(() => ({}));
   if (now.can && !now.busy) fillVpn(now.vpn, now.isComing);
+  return now;
 }
 
 // A line for each drive, and the one with the most room is picked. Did you pick one the last time? Then it's that one again,
 // so everything stays together. Is there only one? Then there's nothing to ask.
 function fillDrives(all, last) {
   const inGB = (bytes) => Math.floor(bytes / 1024 ** 3);
-  if (all.length === 1) drives.querySelector("h3").textContent = `Your movies and shows go to ${all[0].name}\\data. That drive has ${inGB(all[0].free)} GB left.`;
+  const keeps = (bytes) => (inGB(bytes) < 50 ? "Couchstack keeps 20 GB free." : ""); // on a big drive you never notice
+  if (all.length === 1) drives.querySelector("h3").textContent = `Your movies and shows go to ${all[0].name}\\data. That drive has ${inGB(all[0].free)} GB left. ${keeps(all[0].free)}`.trim();
   const isThere = all.some(({ name }) => name === last); // you can unplug a drive
   for (const { name, free } of all) {
     const label = document.createElement("label");
@@ -361,7 +367,7 @@ function fillDrives(all, last) {
     dot.checked = isThere ? name === last : all.every((other) => other.free <= free);
     label.className = "tick";
     label.hidden = all.length === 1;
-    label.append(dot, `${name}\\data, ${inGB(free)} GB free`);
+    label.append(dot, [`${name}\\data, ${inGB(free)} GB free`, keeps(free)].filter(Boolean).join(". "));
     drives.append(label);
   }
 }
@@ -393,12 +399,15 @@ for (const button of [retry, halfway]) {
     const isNew = words === "Install what's missing"; // then nothing ran before, or it got to the end
     button.disabled = true;
     button.textContent = "Loading...";
-    await askVpn();
+    const { known, missing = [] } = await askVpn();
     button.disabled = false;
     button.textContent = words;
     title.textContent = isNew ? "Install what's missing" : "Finish setup";
-    say(message, isNew ? "Apps you have already keep their own passwords." : "It goes on where it stopped. Use the same drive as last time.");
-    if (!isNew) {
+    const isEmpty = missing.length === five.length; // you clicked No, for example. Then there's no name and password yet
+    const again = isEmpty ? "Nothing is installed yet, so you can still change anything here." : "It goes on where it stopped. Use the same drive as last time.";
+    const plan = isNew ? "Apps you have already keep their own passwords." : again;
+    say(message, [plan, onlyClosed(known)].filter(Boolean).join(" "));
+    if (!isNew && !isEmpty) {
       form.querySelector("#login h3").textContent = "Enter the name and password you created here last time.";
       for (const part of form.querySelectorAll(":scope > p:first-child, :scope > ul, #keep")) part.hidden = true; // you read that already
     }

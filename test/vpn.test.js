@@ -249,6 +249,22 @@ test("your own steps only talk about Proton VPN when that's the one you need", a
   assert.equal(await card(), undefined); // it's on, and this qBittorrent waits for your click
 });
 
+test("another VPN is on, and you have Proton VPN too: your own steps don't send you to Proton VPN", async (t) => {
+  const { world, ask } = await startAll(t);
+  const card = async () => (await ask("/api/checkup", {})).answer.find((one) => one.id === "vpn");
+  world.vpn = false;
+  world.network.current_network_interface = "not-picked-yet";
+  world.cards.push({ name: "Mullvad", value: "mullvad-card", addresses: ["10.9.0.2"] });
+  const { proton, wrong, why, address } = await card();
+  assert.deepEqual([proton, wrong, address], [undefined, "Waiting for your VPN.", "vpn.html"]);
+  assert.match(why, /VPN page shows what to do/);
+  world.programs.proton = "missing"; // you don't have it at all
+  assert.equal((await card()).proton, undefined);
+  world.cards.pop(); // and now that one is off
+  world.programs.proton = "new";
+  assert.equal((await card()).proton, "here");
+});
+
 test("no port in Proton VPN: that's fine, and qBittorrent keeps the one it has", async (t) => {
   const { ask, world } = await startAll(t);
   world.proton = { port: null, killSwitch: false };

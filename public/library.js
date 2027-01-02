@@ -14,6 +14,7 @@ let shown; // the one in the window
 let news = ""; // how it went with the last one you removed
 let drawn = "";
 let asks = 0;
+let isStale = false; // did something change while a window was open? Then the list waits until it's closed
 
 const orders = {
   new: (a, b) => new Date(b.came) - new Date(a.came),
@@ -25,9 +26,11 @@ const nothing = "Nothing here yet. Find something under Search. Once it's downlo
 
 async function load() {
   const mine = ++asks;
+  isStale = false;
   try {
     const answer = await ask("/api/library");
     if (mine !== asks) return; // this one started before you removed something
+    if (box.open) return (isStale = true);
     const isSame = drawn === JSON.stringify(answer.items);
     if (!isSame) items = answer.items;
     notes.replaceChildren(...answer.notes.map(makeNote));
@@ -44,7 +47,9 @@ async function load() {
 
 function draw() {
   drawn = JSON.stringify(items);
+  const keyboard = covers.contains(document.activeElement) && document.activeElement.dataset.id;
   covers.replaceChildren(...[...items].sort(orders[sort.value]).map(makeCover));
+  if (keyboard) covers.querySelector(`[data-id="${keyboard}"]`)?.focus({ preventScroll: true }); // the same one, if it's still there
 }
 sort.addEventListener("change", draw);
 
@@ -63,6 +68,7 @@ function makeCover(item) {
   const cover = document.querySelector("#cover").content.firstElementChild.cloneNode(true);
   const button = cover.querySelector("button");
   button.title = button.ariaLabel = nameOf(item);
+  button.dataset.id = `${item.kind} ${item.number}`;
   button.dataset.title = item.title; // no poster? Then the box shows this
   showPoster(item, cover);
   button.addEventListener("click", () => open(item));
@@ -111,7 +117,10 @@ part(".close").addEventListener("click", () => box.close());
 // so a window that closes anyway opens again.
 const isBusy = () => part("#yes").disabled;
 box.addEventListener("cancel", (event) => isBusy() && event.preventDefault());
-box.addEventListener("close", () => isBusy() && box.showModal());
+box.addEventListener("close", () => {
+  if (isBusy()) box.showModal();
+  else if (isStale) load();
+});
 part("#yes").addEventListener("click", async () => {
   const [yes, no, x] = [part("#yes"), part("#no"), part(".close")];
   yes.disabled = no.disabled = x.disabled = true;
@@ -121,12 +130,13 @@ part("#yes").addEventListener("click", async () => {
     news = (await ask("/api/remove", { kind: shown.kind, number: shown.number }, 180)).words;
   } catch (problem) {
     say(part(".problem"), problem.message);
+    isStale = true; // some of it can be gone
   }
   yes.disabled = no.disabled = x.disabled = false;
   yes.textContent = "Delete";
   if (!part(".problem").hidden) return yes.focus();
   box.close();
-  items = items.filter((item) => item !== shown); // you see it go right away. The rest of the list can take a while
+  items = items.filter(({ kind, number }) => kind !== shown.kind || number !== shown.number); // you see it go right away. The rest of the list can take a while
   draw();
   message.textContent = news;
   message.focus(); // the cover you clicked is gone, so the keyboard waits here
@@ -135,7 +145,7 @@ part("#yes").addEventListener("click", async () => {
 
 load();
 document.addEventListener("visibilitychange", () => {
-  if (document.hidden || box.open) return;
-  news = ""; // you've read that
-  load();
+  if (document.hidden) news = ""; // you've read that. Is a Delete done while you're away? Then you still see how it went
+  else if (box.open) isStale = true;
+  else load();
 });

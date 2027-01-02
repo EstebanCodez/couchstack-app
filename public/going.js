@@ -13,7 +13,6 @@ export const rex = makeRex(document.querySelector(".find"));
 let all; // every download, and what came in lately
 let item; // the one that's on top
 let oldFile; // when its last file came in, before this download
-let wereHere; // how many episodes you had before it
 let last; // what measure() got, the last time
 let least; // the number doesn't go below this
 let quiet; // how many answers in a row said that nothing comes in
@@ -28,8 +27,9 @@ const isLate = ({ state, came }) => state === "unseen" && Date.now() - new Date(
 const isHere = () => item.came && item.came !== oldFile && ["ready", "unseen"].includes(doing(item)); // the file is in
 const isIn = () => isHere() && (doing(item) === "ready" || isLate(item)); // and you can watch it
 const isBusy = () => !isPassed() && (item.isLost || item.percent !== undefined || item.state === "searching" || isHere());
-// It doesn't move, and another one does. Then that one goes on top.
-const isPassed = () => bar.isStuck && all.some((one) => doing(one) === "downloading");
+// It doesn't move, or it isn't found yet, and another one does come in. Then that one goes on top.
+const isPassed = () => (bar.isStuck || (bar.isLooking && !filled())) && all.some((one) => doing(one) === "downloading");
+const isIdle = () => bar.isStuck && ready() < 1; // nothing comes in, and what was there is in the bar
 
 // One that's coming in goes on top. Is there none? Then one that it's looking for, or else one that waits for something.
 const ways = [(one) => doing(one) === "downloading", ({ state }) => state === "searching", ({ percent }) => percent !== undefined];
@@ -54,7 +54,6 @@ async function follow(isNew, drawList) {
   if (!item) return;
   isFree = false;
   oldFile = item.came;
-  wereHere = item.episodes?.here;
   last = {};
   quiet = 5; // it doesn't come in yet? Then he waits for it
   empty();
@@ -69,27 +68,28 @@ async function follow(isNew, drawList) {
   shown = filled();
   bar.isHollow = shown > 0;
   drawList(); // it's not in there now
-  await helper.start(isNew);
+  let isHome = isIdle(); // nothing to do for him yet? Then he sleeps on
+  if (!isHome) await helper.start(isNew);
 
   if (bar.isLooking) {
     await say(item.words, helper.look); // he finishes his round, also when it's found already
     if (!bar.isOver && !item.isLost) await say("Found one.", helper.find);
     else if (item.looked) await say("No good download found.", helper.shake);
   }
-  let isHome = false;
   while (isBusy()) {
     bar.isHollow = true;
     drawWords();
-    if (filled() < 100) {
-      if (isHome) await helper.start(true); // you picked another copy, so there's work again
+    const hasWork = () => filled() < 100 && !isIdle();
+    if (hasWork()) {
+      if (isHome) await helper.start(true); // it goes on, or you picked another copy
       isHome = false;
       await helper.bring();
-    } else if (!isHome) { // all of it is here. He dances and goes home, also when your library isn't ready for it
+    } else if (!isHome) { // all of it is here? Then he dances and goes home, also when your library isn't ready for it
       sayReady();
-      if (!isStuck()) await helper.cheer();
+      if (filled() === 100 && !isStuck()) await helper.cheer(); // nothing comes in? Then he only goes home
       await helper.goHome();
       isHome = true;
-    } else if (!isIn()) await until(() => isIn() || !isBusy() || filled() < 100);
+    } else if (!isIn()) await until(() => isIn() || !isBusy() || hasWork());
     else break;
   }
   if (isIn()) {
@@ -110,7 +110,9 @@ function close(drawList) {
   item = null;
   row.hidden = true;
   drawList();
-  if (hadKeyboard && !onPhone) document.querySelector("#box").focus();
+  if (!hadKeyboard || onPhone) return;
+  const back = document.getElementById(row.dataset.id); // is it in the list again? Then the keyboard goes along
+  (back?.querySelector(".swap:not([hidden])") ?? back ?? document.querySelector("#box")).focus();
 }
 
 // Says something else, as long as the work takes.
@@ -122,14 +124,13 @@ async function say(words, work) {
 }
 
 // How far it is. A season can come in as loose episodes. Then the ones that are in count too, and the ones that Sonarr still looks for.
-function measure({ percent, second, episodes = { here: 0, coming: 1, missing: 1 } }) {
+function measure({ percent, second, episodes = { done: 0, coming: 1, missing: 1 } }) {
   if (percent === undefined) return bar.percent;
-  const { here, coming, missing } = episodes;
-  const isSame = String([here, coming, missing]) === last.counts;
+  const { done, coming, missing } = episodes;
+  const isSame = String([done, coming, missing]) === last.counts;
   if ((second && !last.second) || (isSame && percent < last.percent - 3)) least = 0; // you picked another copy
   else if (!isSame) least = bar.percent < 100 ? bar.percent : 0; // one more, or one less. Only a full bar goes back for that
-  last = { percent, second, counts: String([here, coming, missing]) };
-  const done = second ? 0 : Math.max(0, here - (wereHere ?? here));
+  last = { percent, second, counts: String([done, coming, missing]) };
   return Math.max(least, Math.floor((100 * done + coming * percent) / (done + missing) + 0.001));
 }
 
@@ -161,7 +162,7 @@ function drawWords() {
   if (row.matches(".gone")) return; // it's leaving
   const isDone = row.matches(".done");
   const own = bar.percent < 100 || item.isLost ? (item.left ?? item.words) : "Almost there.";
-  line.textContent = isDone ? "It's in your Library." : (note ?? own);
+  line.textContent = isDone ? "It's in your Library." : ((!item.isLost && note) || own);
   row.className = isDone ? "done" : bar.isStuck && !note ? "stuck" : "";
   // Nothing to tell yet? Then the words go softer and brighter.
   line.className = !isDone && !bar.isStuck && (bar.isLooking || bar.percent === 100) ? "busy" : "";
@@ -190,7 +191,7 @@ onTick((passed) => {
 async function leave() {
   await wait(4000);
   let most = 60_000; // are you about to press Watch? Then it stays a bit longer
-  const isNear = `${onPhone ? "" : ":hover, "}:has(:focus-visible)`; // a phone thinks that your last tap is a mouse
+  const isNear = `${onPhone ? "" : ":hover, "}:focus-visible, :has(:focus-visible)`; // a phone thinks that your last tap is a mouse
   await until((passed) => (most -= passed) < 0 || !row.matches(isNear));
   await fly(poster);
   row.className = "done gone";
@@ -200,12 +201,13 @@ async function leave() {
 // Is he off, or do you not want things to move? Then the bar fills up by itself: the last piece grows, until it's big enough.
 let wanted = 0; // how big this piece gets
 const byItself = {
-  start: async () => rex.feel("busy", 0),
-  look: () => until(() => !bar.isLooking),
+  start: async () => rex.feel("busy", filled() / 100),
+  look: () => until(() => !bar.isLooking || bar.isOver),
   find: () => wait(1000),
   shake: () => wait(1500),
   async bring() {
-    await until(() => ready() > 0 || bar.isOver || filled() === 100);
+    await until(() => ready() > 0 || bar.isOver || bar.isStuck || filled() === 100);
+    if (ready() <= 0) return;
     let last = bar.pieces.at(-1);
     if (!last || last.size >= wanted) {
       wanted = pick([3, 5, 7, 9, 12, 16].filter((one) => one !== last?.size));

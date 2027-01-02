@@ -12,14 +12,20 @@ export async function ask(address, send, seconds = 35) {
     body: JSON.stringify(send),
   } : {};
   if (onPhone) options.signal = AbortSignal.timeout?.(seconds * 1000); // ?. because iOS 15 doesn't have this one
-  let reply;
+  let reply, answer;
   try {
     reply = await fetch(address, options);
+    answer = await reply.json().catch((problem) => {
+      if (problem.name !== "SyntaxError") throw problem; // the line broke halfway
+    });
   } catch {
-    if (onPhone) throw new Error("Can't reach your PC. Make sure it's awake, with Couchstack open. If that doesn't help, check your Wi-Fi, then add this phone again on your PC.", { cause: "lost" });
+    const help = location.hostname.endsWith(".ts.net") // you're away from home
+      ? "Make sure Tailscale is on, on this phone and on your PC. Your PC also has to be awake, with Couchstack open."
+      : "Make sure it's awake, with Couchstack open. If that doesn't help, check your Wi-Fi, then add this phone again on your PC.";
+    if (onPhone) throw new Error(`Can't reach your PC. ${help}`, { cause: "lost" });
     throw new Error("Couchstack isn't running. Open it, then try again.");
   }
-  const answer = await reply.json().catch(() => null); // Tailscale answers for a PC that doesn't, but with nothing in it
+  // Tailscale answers for a PC that doesn't, but with nothing in it.
   if (!answer) throw new Error("Your PC is on, but Couchstack isn't running. Open it there.");
   if (!reply.ok) throw new Error(answer.error);
   return answer;

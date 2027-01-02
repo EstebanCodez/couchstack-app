@@ -55,3 +55,24 @@ test("your own PC never gives up on a slow answer", async (t) => {
   const { ask } = await pageAt("localhost");
   assert.deepEqual(await ask(await makePC(t, '{"fine":true}')), { fine: true });
 });
+
+test("the line breaks halfway through the answer: that's not a Couchstack that's closed", async (t) => {
+  const pc = http.createServer((req, res) => {
+    res.writeHead(200, { "Content-Length": 100 });
+    res.write('{"items":');
+    setTimeout(() => res.destroy(), 50);
+  }).listen(0);
+  await once(pc, "listening");
+  t.after(() => pc.close());
+  const { ask } = await pageAt("192.168.1.20");
+  await assert.rejects(ask(`http://127.0.0.1:${pc.address().port}`), { message: /^Can't reach your PC/, cause: "lost" });
+  await assert.rejects(ask(await makePC(t, " ")), (problem) => !problem.cause && /Couchstack isn't running/.test(problem.message)); // that's what Tailscale says
+});
+
+test("you're away from home: then it's about Tailscale, and not about your Wi-Fi", async (t) => {
+  const asleep = await makePC(t);
+  const { ask } = await pageAt("mediabox.tail1234.ts.net");
+  await assert.rejects(ask(asleep, null, 0.1), { message: /^Can't reach your PC\. Make sure Tailscale is on/, cause: "lost" });
+  const home = await pageAt("192.168.1.20");
+  await assert.rejects(home.ask(asleep, null, 0.1), { message: /check your Wi-Fi/, cause: "lost" });
+});

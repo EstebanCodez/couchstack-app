@@ -117,7 +117,8 @@ async function lookNow(stack, { app, words, item }) {
 const namesOf = (downloads) => [...downloads.values()].flatMap((one) => one.names);
 
 // Two copies of the same thing? The one that's in last would win. So the old one goes, and it can't come back by itself.
-// Not when it's shared with another movie, or when it still brings episodes that the new one doesn't have. Gives back if one like that goes on.
+// Not when it's shared with another movie, when it still brings episodes that the new one doesn't have, or when nobody shares the new one.
+// Then you'd have nothing. Gives back if one like that goes on.
 async function stopOld(stack, mine, downloads, release) {
   const isNew = new Set(release.mappedEpisodeInfo?.map((one) => one.id) ?? [undefined]); // a movie has no episodes
   let goesOn = false;
@@ -125,7 +126,7 @@ async function stopOld(stack, mine, downloads, release) {
     if (!episodes.some((one) => isNew.has(one))) continue; // it's about other episodes, so leave it
     const isGoingIn = lines?.some((line) => /^import(ing|ed)$/.test(line.trackedDownloadState));
     try {
-      if (isGoingIn || !left.every((one) => isNew.has(one)) || (!id.startsWith("line ") && (await hasOthers(mine, { hash: id })))) {
+      if (release.seeders === 0 || isGoingIn || !left.every((one) => isNew.has(one)) || (!id.startsWith("line ") && (await hasOthers(mine, { hash: id })))) {
         goesOn ||= isComing;
         continue;
       }
@@ -179,9 +180,10 @@ export function makeCopies(stack) {
 
     const key = `${kind} ${number} ${season || 0}`;
     let answer = lists.get(key);
-    if (!answer || again || Date.now() - answer.at > 10 * minute) {
+    const isOther = answer?.item !== item.id; // did you delete it, and add it again? Then it has a new number, and that list is for the old one
+    if (isOther || again || Date.now() - answer.at > 10 * minute) {
       const path = `/api/v3/release?${words.id}=${item.id}${kind === "show" ? `&seasonNumber=${season}` : ""}`;
-      answer = { at: Date.now(), found: ask(app, path, { seconds: 240 }) };
+      answer = { at: Date.now(), item: item.id, found: ask(app, path, { seconds: 240 }) };
       lists.set(key, answer); // did you load the page again while it's busy? Then you wait for the same answer
       const mine = answer;
       mine.found.then(() => (mine.at = Date.now()), () => lists.get(key) === mine && lists.delete(key));
@@ -227,7 +229,7 @@ export function makeCopies(stack) {
     picks.set(`${kind} ${number}`, { at: Date.now(), id: mineNow?.downloadId });
     downloads.delete(mineNow?.downloadId); // whatever happens, never stop the one that you picked
     const goesOn = await stopOld(stack, mine, downloads, release);
-    return { coming: namesOf(downloads), words: goesOn ? "Download started. The other copy keeps downloading too." : "Download started." };
+    return { coming: namesOf(downloads), words: goesOn ? "Download started. The other copy keeps downloading too, and may replace this one when it's done." : "Download started." };
   }
 
   // Radarr needs a few seconds before a new download is on its list, and Sonarr never puts one on it that it had before.
@@ -238,19 +240,23 @@ export function makeCopies(stack) {
     if (back) picks.set(name, { at: Date.now(), id: back, isBack: true }); // you threw it away, and added it again
     const mine = picks.get(name);
     if (!mine) return row;
-    const isGoing = row.percent === undefined && !row.second && downloads instanceof Map && downloads.has(mine.id);
-    if (isGoing || (row.second && row.percent !== undefined)) Object.assign(mine, { at: Date.now(), old: mine.old ?? row.came }); // old: the file you have now
+    const own = downloads instanceof Map ? downloads.get(mine.id) : undefined; // how it's doing in qBittorrent, until it's done there
+    if (own) mine.isGone = own.state === "gone"; // somebody deleted it there
+    const isComing = own && !mine.isGone;
+    if (isComing && row.kind === "show" && row.percent !== undefined && !row.second) return row; // that can be another episode, so don't forget this one
+    if (isComing && row.percent === undefined) Object.assign(mine, { at: Date.now(), old: row.came }); // old: the file you have now
+    else if (row.second && row.percent !== undefined) Object.assign(mine, { at: Date.now(), old: mine.old ?? row.came });
     if (row.second) return row; // it's on their list
     if (!(downloads instanceof Map) && Date.now() - mine.at > 2 * minute) return row; // qBittorrent is closed, so we can't tell
-    if (row.percent !== undefined || new Date(row.came ?? 0) > mine.at || (mine.old && mine.old !== row.came) || Date.now() - mine.at > 2 * minute) {
+    if (row.percent !== undefined || new Date(row.came ?? 0) > mine.at || (mine.old && mine.old !== row.came) || (mine.isGone && !own) || Date.now() - mine.at > 2 * minute) {
       picks.delete(name);
       return row;
     }
     const app = row.kind === "movie" ? "Radarr" : "Sonarr";
     const isHere = row.state === "ready";
-    if (isHere && !isGoing && mine.old) return { ...row, ...secondWords({ words: "Moving to your library.", state: "waiting", percent: 100 }) };
-    if (!isGoing && mine.isBack && !isHere) return { ...row, looked: undefined, words: "Moving to your library.", state: "waiting", percent: 100 };
-    if (!isGoing) return { ...row, looked: undefined, words: isHere ? "Ready. The copy you picked is downloading." : "Downloading the copy you picked.", state: isHere ? "ready" : "waiting", second: "waiting" };
+    if (isHere && !own && mine.old) return { ...row, ...secondWords({ words: "Moving to your library.", state: "waiting", percent: 100 }) };
+    if (!own && mine.isBack && !isHere) return { ...row, looked: undefined, words: "Moving to your library.", state: "waiting", percent: 100 };
+    if (!own) return { ...row, looked: undefined, words: isHere ? "Ready. The copy you picked is downloading." : "Downloading the copy you picked.", state: isHere ? "ready" : "waiting", second: "waiting" };
     const now = describeDownload({ app, lines: [{ downloadId: mine.id }], downloads, paused });
     return { ...row, looked: undefined, ...(isHere ? secondWords(now) : now), second: now.state };
   }

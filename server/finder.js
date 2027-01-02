@@ -72,7 +72,10 @@ export const thisPC = {
     const numbers = stdout.match(/0x[0-9a-f]{8}/gi) ?? [];
     return Number(numbers.at(-2) ?? 0) / 60; // the last two are in seconds: plugged in, and on its battery
   },
-  stayAwake: () => run("powercfg", ["/change", "standby-timeout-ac", "0"]),
+  async stayAwake() {
+    await run("powercfg", ["/change", "standby-timeout-ac", "0"]);
+    await run("powercfg", ["/change", "hibernate-timeout-ac", "0"]).catch(() => {}); // a deeper sleep, and some PCs don't have that one
+  },
 
   // The network cards that are connected right now. Only on Windows, because there they have the same names in qBittorrent.
   cardsUp: () => (process.platform === "win32" ? Object.keys(networkInterfaces()) : null),

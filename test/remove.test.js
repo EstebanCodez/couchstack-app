@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { startAll } from "../fakes/all.js";
 import { torrentsOf } from "../fakes/shelf.js";
-import { movie, put, show } from "../fakes/world.js";
+import { minutesAgo, movie, put, show } from "../fakes/world.js";
 import * as library from "../server/library.js";
 
 const { bringBack } = library;
@@ -244,4 +244,74 @@ test("you want a show back that you threw away, and it's coming in: you see that
   assert.deepEqual(await row(), ["Moving to your library.", 100]);
   await ask("/api/hurry", { kind: "show" }); // your page sees that, and tells us
   assert.equal(world.scanned?.downloadClientId, "AGAIN");
+});
+
+test("you want it back, it's coming in, and then you delete it in qBittorrent: it doesn't say that it's moving", async (t) => {
+  const { ask, world } = await startAll(t);
+  const mine = () => put(world, show(world, "Pioneer One"), { wanted: true, seasons: [1], stage: "here", downloadId: "GONEAGAIN" });
+  mine();
+  await ask("/api/remove", pioneer);
+  Object.assign(mine(), { stage: undefined, looked: minutesAgo(20) });
+  const words = async () => (await ask("/api/status")).answer.asked[0].words;
+  world.others = [{ hash: "goneagain", state: "downloading", progress: 0.4, size: 100, amount_left: 60, eta: 360, last_activity: Date.now() / 1000 }];
+  assert.match(await words(), /^Downloading, 40%/);
+  world.others = [];
+  assert.equal(await words(), "It's not in qBittorrent anymore.");
+  const now = Date.now();
+  t.mock.timers.enable({ apis: ["Date"], now: now + 100_000 });
+  assert.equal(await words(), "It's not in qBittorrent anymore.");
+  t.mock.timers.setTime(now + 130_000);
+  assert.equal(await words(), "No good download found.");
+  assert.equal(await words(), "No good download found.");
+});
+
+test("Sonarr doesn't take the push: then the next look gives it another one", async (t) => {
+  const { ask, world } = await startAll(t);
+  put(world, show(world, "Pioneer One"), { wanted: true, seasons: [1], stage: "here", downloadId: "TWICE" });
+  await ask("/api/remove", pioneer);
+  const app = (type) => ({ type, name: type, address: world.addresses[type], key: "pretend-key" });
+  const look = () => bringBack({ sonarr: app("sonarr"), qbittorrent: app("qbittorrent") });
+  const done = { hash: "twice", state: "stalledUP", progress: 1, content_path: "C:\\data\\downloads\\P" };
+  world.others = [{ ...done, state: "moving" }]; // qBittorrent is still bringing it to the right folder
+  await look();
+  assert.equal(world.scanned, undefined);
+  world.others = [done];
+  world.hiccup = "POST /api/v3/command";
+  await assert.rejects(look());
+  assert.equal(world.scanned, undefined);
+  await Promise.all([look(), look()]);
+  assert.equal(world.scanned.downloadClientId, "TWICE");
+  world.scanned = undefined;
+  await look();
+  assert.equal(world.scanned, undefined, "once it took it, that's it");
+});
+
+test("a download with two movies goes on when Delete only works the second time. One you stopped yourself doesn't", async (t) => {
+  const { ask, world } = await startAll(t);
+  const both = () => {
+    world.list = [];
+    here(world, { downloadId: "BOTH" });
+    put(world, movie(world, "Night of the Living Dead"), { wanted: true, stage: "here", downloadId: "BOTH" });
+  };
+  both();
+  world.hiccup = "POST /api/v2/torrents/start";
+  assert.equal((await ask("/api/remove", nosferatu)).number, 502);
+  assert.deepEqual(states(world), { both: "stoppedUP" });
+  assert.equal((await ask("/api/remove", nosferatu)).number, 200);
+  assert.deepEqual(states(world), { both: "stalledUP" });
+  both();
+  world.stopped = ["both"];
+  await ask("/api/remove", nosferatu);
+  assert.deepEqual(states(world), { both: "stoppedUP" });
+});
+
+test("Radarr did take it off its list, and we never heard it: then there's nothing left to finish", async (t) => {
+  const { ask, world } = await startAll(t);
+  const mine = here(world);
+  world.trips = `DELETE /api/v3/movie/${mine.id}`;
+  await ask("/api/remove", nosferatu);
+  assert.equal(library.isHalfGone(), true);
+  world.list = [];
+  assert.match((await ask("/api/remove", nosferatu)).answer.error, /^It isn't in Radarr anymore/);
+  assert.equal(library.isHalfGone(), false);
 });

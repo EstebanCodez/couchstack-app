@@ -13,6 +13,7 @@ import { Problem } from "../server/apps.js";
 import { makeFresh } from "../server/fresh.js";
 import { links, whatsWrong } from "../server/links.js";
 import { openSettings } from "../server/settings.js";
+import { until } from "../server/wait.js";
 
 const you = { name: "sam", password: "correcthorse" };
 
@@ -47,6 +48,7 @@ async function startEmpty(t, missing) {
 
 // It couldn't start, because of something above it.
 const isWaiting = ({ state }) => state === "waiting";
+const scanner = "Your virus scanner can block an app too. You can see that in Windows Security, under Protection history. ";
 // What it says about a password that isn't the right one, after a first time that didn't get to the end.
 const notThatOne = "It has another password. If you used a different one the first time, try again with that one. ";
 
@@ -262,7 +264,7 @@ test("it couldn't get one of the five: it says which one, sets up the others, an
   const { mock } = t.mock.method(pc, "install");
   mock.mockImplementationOnce((types) => install(types.filter((type) => type !== "prowlarr")));
   assert.deepEqual(await press(), [
-    "Install the apps: Couldn't install Prowlarr. Try again first. If that doesn't help, check your internet and the free space on your C: drive, and update App Installer in the Microsoft Store. You can also install them yourself, from their own websites.",
+    `Install the apps: Couldn't install Prowlarr. Try again first. If that doesn't help, check your internet and the free space on your C: drive, and update App Installer in the Microsoft Store. ${scanner}You can also install them yourself, from their own websites.`,
   ]);
   assert.deepEqual((await look()).steps.filter(isWaiting).map((step) => step.name), ["Set up Prowlarr", "Connect the apps"]);
   assert.deepEqual((await look()).missing, ["Prowlarr"]);
@@ -307,6 +309,17 @@ test("you had qBittorrent, and it has a key already: that's in its own file, so 
   const before = structuredClone(world.setup.qbittorrent);
   assert.deepEqual(await press(), []);
   assert.deepEqual(world.setup.qbittorrent, before);
+});
+
+test("you had Radarr, with Transmission switched on in there: it still gets its link to qBittorrent, and Transmission stays yours", async (t) => {
+  const { press, world } = await startEmpty(t, ["qbittorrent"]);
+  world.setup.jellyfin.who = you;
+  const extra = { id: 9, name: "Transmission", implementation: "Transmission", protocol: "torrent", enable: true, fields: [] };
+  world.setup.radarr.links = [extra];
+  assert.deepEqual(await press(), []);
+  const [same, ...others] = world.setup.radarr.links;
+  assert.deepEqual(same, extra);
+  assert.ok(others.some((one) => one.implementation === "QBittorrent" && one.enable));
 });
 
 test("you had Jellyfin, and it looks in other folders: it says which ones to add, and leaves that to you", async (t) => {
@@ -479,6 +492,49 @@ test("you had qBittorrent, and its web page is off: it says where to switch that
   t.mock.method(pc, "open", async () => {}); // it opens, and its page stays off
   rush(t);
   assert.match((await press())[0], /^Set up qBittorrent: Its web page doesn't open\. .*Tools > Options > WebUI/);
+});
+
+test("you had qBittorrent in another folder: it isn't missing, and its settings stay yours", async (t) => {
+  const { pc, look, press, world } = await startEmpty(t);
+  world.elsewhere = ["qbittorrent"]; // only Windows knows where that is
+  const mine = { name: "me", password: "my own password" };
+  world.setup.qbittorrent.who = mine;
+  assert.deepEqual((await look()).missing, ["Radarr", "Sonarr", "Prowlarr", "Jellyfin"]);
+  const got = t.mock.method(pc, "install");
+  const { open } = pc;
+  t.mock.method(pc, "open", async (type) => type !== "qbittorrent" && open(type)); // its web page is off
+  rush(t);
+  assert.match((await press())[0], /^Set up qBittorrent: Its web page doesn't open\. .*Tools > Options > WebUI/);
+  assert.deepEqual(got.mock.calls[0].arguments[0], ["radarr", "sonarr", "prowlarr", "jellyfin"]);
+  assert.equal(world.setup.qbittorrent.who, mine);
+  assert.equal(world.network.save_path, "C:\\Users\\YOU\\Downloads");
+});
+
+test("it was still counting when it went wrong: you read what's wrong, and not how many there are", async (t) => {
+  const { pc, begin, look } = await startEmpty(t);
+  let asked = 0;
+  t.mock.method(pc, "isInstalling", async () => {
+    if (asked++) await wait(300); // Windows takes its time
+    return asked;
+  });
+  t.mock.method(pc, "install", async () => {
+    await wait(1100); // it counts once a second
+    throw new Problem("Couldn't install it.");
+  });
+  await begin();
+  await wait(1700);
+  const [first] = (await look()).steps;
+  assert.ok(asked > 1);
+  assert.deepEqual([first.state, first.words], ["problem", "Couldn't install it."]);
+});
+
+test("the first try takes all the time there is: you still get a second one", async () => {
+  let tries = 0;
+  const slow = async () => {
+    await wait(30);
+    return ++tries === 2 && "yes";
+  };
+  assert.equal(await until(slow, 0.01), "yes");
 });
 
 // Uninstalling a program leaves its settings behind. So it comes back with the name and password from then.
@@ -717,7 +773,7 @@ test("your Radarr is on another PC, and that one is off: it doesn't get you a se
   const nothing = async () => {};
   const pc = {
     drives: async () => [{ name: "C:", free: 1 }], has: () => false, doorsOf: () => [1], readConfig: async () => null,
-    makeFolders: nothing, keepInside: nothing, writeFirstSettings: nothing, install: nothing, otherVpn: nothing, sleepsAfter: async () => 0,
+    makeFolders: nothing, keepInside: nothing, writeFirstSettings: nothing, install: nothing, otherVpn: nothing, findPrograms: nothing, sleepsAfter: async () => 0,
   };
   const { "GET /api/fresh": look, "POST /api/fresh": press } = makeFresh({ stack: { radarr, list: [radarr] }, pc, first: { now() {}, last: () => ({}), async begin() {}, async finish() {} } });
   assert.deepEqual((await look()).missing, ["Sonarr", "Prowlarr", "qBittorrent", "Jellyfin"]);
@@ -809,7 +865,7 @@ test("your downloads are on another PC: then this one may sleep, and it's not a 
   const nothing = async () => {};
   const pc = {
     drives: async () => [{ name: "C:", free: 1 }], has: () => false, doorsOf: () => [1], readConfig: async () => null,
-    makeFolders: nothing, keepInside: nothing, writeFirstSettings: nothing, install: nothing, otherVpn: nothing, sleepsAfter: async () => 5,
+    makeFolders: nothing, keepInside: nothing, writeFirstSettings: nothing, install: nothing, otherVpn: nothing, findPrograms: nothing, sleepsAfter: async () => 5,
   };
   const first = { now() {}, last: () => ({}), async begin() {}, async finish() {} };
   const { "GET /api/fresh": look, "POST /api/fresh": press } = makeFresh({ stack: { qbittorrent, list: [qbittorrent] }, pc, first });

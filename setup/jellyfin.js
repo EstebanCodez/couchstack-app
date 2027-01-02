@@ -82,7 +82,7 @@ async function addLibrary(app, { name, kind, folder }) {
   if (await isSeen()) return isThere ? "already there" : "added";
   await lookNow(app);
   if (await until(isSeen, 10)) return "changed";
-  throw new Problem(`Jellyfin skipped ${folder}, because it's empty. Put a .ready file in it.`);
+  throw new Problem(`Jellyfin skipped ${folder}, because it's empty. Put a .ready file in it.`, 502, "slow"); // or it was too busy to look, so the big button tries again
 }
 
 async function findKey(app) {

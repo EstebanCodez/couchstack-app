@@ -118,7 +118,9 @@ async function fix(result, button) {
   title.className = "";
   setBusy(false);
   draw();
-  if (results.find((one) => one.id === result.id).status === "ok") title.textContent = `That worked. ${title.textContent}`;
+  if (results.find((one) => one.id === result.id).status !== "ok") return;
+  title.textContent = `That worked. ${title.textContent}`;
+  title.scrollIntoView({ block: "nearest" }); // the card is gone, and you can be all the way down
 }
 
 // "Radarr doesn't answer. Give it two minutes." The first sentence is the title. Does it send you to Apps? Then the card gets

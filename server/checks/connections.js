@@ -1,6 +1,6 @@
 // Can the apps reach each other? Each app has a test for its own links, so we let it use that.
 import { isAwake, noAnswerFrom } from "../apps.js";
-import { connect, links, otherOne, whatsWrong } from "../links.js";
+import { connect, links, otherKind, otherOne, whatsWrong } from "../links.js";
 
 const words = {
   "radarr-qbittorrent": ["Radarr can't get into qBittorrent.", "Movies you add won't download."],
@@ -25,6 +25,14 @@ function twoOfThem(from, to, other) {
   };
 }
 
+// Your own link works, and there's another program next to it. We can't look into that one.
+const notAlone = (from, { name }) => ({
+  wrong: `${from.name} can also download with ${name}.`,
+  why: `Couchstack can't see if ${name} uses your VPN. Downloads in there can go around it without a warning.`,
+  open: from,
+  steps: [`In ${from.name}, open Settings > Download Clients and click ${name}.`, "Uncheck Enable, and save. Then click Check again."],
+});
+
 export const connections = links.map((link) => {
   const id = `${link.from}-${link.to}`;
   const [wrong, why] = words[id];
@@ -39,7 +47,10 @@ export const connections = links.map((link) => {
       const other = await otherOne(stack, link);
       if (other) return twoOfThem(from, to, other);
       const said = await whatsWrong(stack, link);
-      if (!said) return null;
+      if (!said) {
+        const extra = await otherKind(stack, link);
+        return extra && notAlone(from, extra);
+      }
       return {
         wrong,
         why: `${why} ${said}`,

@@ -86,7 +86,8 @@ export function makePicked(stack) {
     if (!picks.length) return [];
     const all = await ask(stack.qbittorrent, "/api/v2/torrents/info").catch(() => []);
     const isDone = new Set(all.filter((one) => one.progress === 1 && Date.now() / 1000 - one.completion_on > 10).map((one) => one.hash.toUpperCase()));
-    return picks.filter((line) => isDone.has(line.downloadId));
+    // A season has a line for each episode, and one can be a second later than the next. It's still one download, so the newest line is enough.
+    return [...new Map(picks.toReversed().map((line) => [line.downloadId, line])).values()].filter((line) => isDone.has(line.downloadId));
   }
 
   return finish;

@@ -16,13 +16,13 @@ export function makeFirst({ stack, first, save }) {
     try {
       await save();
     } catch (error) {
-      Object.assign(first, before); // it isn't on your drive, so it didn't happen
+      for (const name of Object.keys(news)) first[name] = before[name]; // it isn't on your drive, so it didn't happen
       throw error;
     }
   }
   if (!steps.includes(first.step)) {
-    first.step = "apps";
-    if (stack.list.length) change({ step: "over" }).catch(console.error); // you had apps before we kept this, so you're past it
+    first.step = stack.list.length ? "over" : "apps"; // you had apps before we kept this? Then you're past it
+    if (isOver()) save().catch(console.error);
   }
 
   async function move({ step }) {
@@ -33,7 +33,7 @@ export function makeFirst({ stack, first, save }) {
 
   return {
     now: () => ({ first: first.step, halfway: !isOver() && Boolean(first.halfway) }),
-    last: () => (isOver() ? {} : first), // how you left it
+    last: () => (isOver() ? { drive: first.drive } : first), // how you left it. An app that you install again goes to the same drive
     begin: (drive, protonSince) => change({ step: "apps", halfway: true, isWhole: false, drive, protonSince }),
     keepProton: (protonSince) => change({ protonSince }),
     finish: () => change({ step: "rest", halfway: false, isWhole: true }),

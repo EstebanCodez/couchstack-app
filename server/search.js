@@ -35,5 +35,5 @@ function bestFirst(answers, words) {
     .map(({ item }) => item);
 }
 
-// "The Phantom Empire!" and "phantom empire" are the same thing to a person.
-const plain = (text) => text.toLowerCase().replace(/^(the|an?) /, "").replace(/[^\p{L}\p{N}]/gu, "");
+// "The Phantom Empire!" and "phantom empire" are the same thing to a person. So are "&" and "and".
+const plain = (text) => text.toLowerCase().replaceAll("&", " and ").replace(/^(the|an?) /, "").replace(/[^\p{L}\p{N}]/gu, "");

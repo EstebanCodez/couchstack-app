@@ -127,9 +127,16 @@ test("the bar needs to know how many episodes still have to come, and not only t
   const mine = put(world, show(world, "Pioneer One"), { wanted: true, seasons: [1], have: 2, looked: minutesAgo(3) });
   const read = async () => (await ask("/api/status")).answer.asked[0].episodes;
   Object.assign(mine, { other: { stage: "downloading", percent: 50, picked: [1], found: minutesAgo(2) } }); // one loose episode
-  assert.deepEqual(await read(), { here: 2, coming: 1, missing: 1 }); // it's done searching, so nobody waits for the others
+  assert.deepEqual(await read(), { done: 0, coming: 1, missing: 1 }); // it's done searching, so nobody waits for the others
   Object.assign(mine, { searching: true, began: minutesAgo(0) });
-  assert.deepEqual(await read(), { here: 2, coming: 1, missing: 4 });
+  assert.deepEqual(await read(), { done: 0, coming: 1, missing: 4 });
+  assert.match((await ask("/api/status")).answer.asked[0].left, /still looking for more/); // so nobody knows how long it takes
+  mine.have = 3; // one of them is in. Your phone asks this too, and it gets the same number
+  assert.deepEqual(await read(), { done: 1, coming: 1, missing: 3 });
+  Object.assign(mine, { searching: false, other: undefined });
+  await read(); // now nothing comes in anymore, so the next download starts at 0
+  Object.assign(mine, { other: { stage: "downloading", percent: 50, picked: [1], found: minutesAgo(0) } });
+  assert.deepEqual(await read(), { done: 0, coming: 1, missing: 1 });
 });
 
 test("a show that's half here, one that isn't out yet, and one nobody is looking for", async (t) => {

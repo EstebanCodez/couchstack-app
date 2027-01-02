@@ -71,7 +71,8 @@ export function connectAll(world) {
 // One screen with links on it, like Radarr's download clients. kinds says which forms it has.
 export function linkScreen(world, app, path, kinds) {
   const all = () => world.setup[app].links;
-  const here = () => all().filter((link) => kinds.includes(link.implementation));
+  const isExtra = ({ protocol }) => protocol && path.endsWith("/downloadclient"); // another program than qBittorrent, like Transmission
+  const here = () => all().filter((link) => kinds.includes(link.implementation) || isExtra(link));
   return {
     [`GET ${path}`]: () => [200, here()],
     [`GET ${path}/schema`]: () => [200, kinds.map(blank).map((form) => (world.setup[app].isOld ? withoutKey(form) : form))],

@@ -121,16 +121,16 @@ const seenFrom = (app) => app.inside ?? app.address;
 
 // Does this link go to your app, or to another one, like the old qBittorrent next to your VPN box, or a second Radarr for 4K?
 // 2 is yours: it has the same address. 0 is another one: on one PC you can tell by the door number.
-// 1 means maybe. One of the two is somewhere else, and one app can have more than one address.
+// 1 means maybe: the PC has another name in there. One PC can have more than one, so then you can't tell.
 const ownNames = ["localhost", "127.0.0.1"];
 function howSure(saved, stack, link) {
   if (link.to === "jellyfin") return 2; // nobody has two of those
   const yours = answersFor(stack[link.from], stack[link.to]);
   const boxes = boxesOf(saved);
   const { host, port } = URL.canParse(boxes.baseUrl) ? answersFor({}, { address: boxes.baseUrl }) : boxes; // Prowlarr keeps it in one piece
-  const isSameDoor = Number(port) === yours.port;
-  if (ownNames.includes(host) && ownNames.includes(yours.host)) return isSameDoor ? 2 : 0;
-  return isSameDoor && host === yours.host ? 2 : 1;
+  const isSamePC = host?.toLowerCase() === yours.host || [host, yours.host].every((name) => ownNames.includes(name));
+  if (!isSamePC) return 1;
+  return Number(port) === yours.port ? 2 : 0;
 }
 
 // Is there one for another qBittorrent, and is it on? Gives back its name and its address.
@@ -139,10 +139,20 @@ export async function otherOne(stack, link) {
   const on = (await savedLinks(stack, link)).filter((one) => !isOff(one));
   const sure = (one) => howSure(one, stack, link);
   const isThere = on.some((one) => sure(one) === 2); // is yours on the list for sure? Then a "maybe" next to it is another one
-  const other = on.find((one) => sure(one) < (isThere ? 2 : 1));
+  // Only maybes? If one of them has your door number, then one on that same PC with another number isn't yours.
+  const yours = answersFor(stack[link.from], stack[link.to]);
+  const likely = on.map(boxesOf).filter((boxes) => Number(boxes.port) === yours.port).map((boxes) => boxes.host);
+  const isNextToYours = ({ host, port }) => likely.includes(host) && Number(port) !== yours.port;
+  const other = on.find((one) => sure(one) < (isThere ? 2 : 1) || isNextToYours(boxesOf(one)));
   if (!other) return null;
   const { host, port } = boxesOf(other);
   return { name: other.name, address: `${host}:${port}` };
+}
+
+// Is another program for torrents switched on next to it, like Transmission? Then Radarr can hand your downloads to that one.
+export async function otherKind(stack, { from, to, list, form }) {
+  if (to !== "qbittorrent") return null;
+  return (await ask(stack[from], list)).find((one) => one.enable && one.protocol === "torrent" && one.implementation !== form) ?? null;
 }
 
 const boxesOf = ({ fields }) => Object.fromEntries(fields.map(({ name, value }) => [name, value]));

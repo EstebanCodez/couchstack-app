@@ -20,7 +20,7 @@ const isFresh = ({ since }) => Date.now() - new Date(since) < halfAYear; // is i
 // jobs: what a phone may ask once you said yes to it.
 // phones: list has the ones you said yes to, away is your Tailscale address. save writes them down.
 // The rest is only for the tests: other addresses, another number for the door, less patience.
-export function makePhoneDoor({ jobs, phones, save, homes = homeAddresses, port = 3001, patience = twoMinutes }) {
+export function makePhoneDoor({ jobs, phones, save, homes = homeAddresses, port = 3001, patience = twoMinutes, goodbye = 5000 }) {
   let ticket = null; // the code on your screen right now
   let waiting = null; // the phone that used it, while your PC asks "Allow this phone?"
   let timer;
@@ -55,9 +55,14 @@ export function makePhoneDoor({ jobs, phones, save, homes = homeAddresses, port 
     return all;
   }
 
+  // Without one there's nothing to scan.
+  function checkNetwork() {
+    if (!homes().length && !phones.away) throw new Problem("This PC isn't connected to a network. Connect it, then try again.");
+  }
+
   // 1. On the PC, you click "Add a phone".
   async function offer() {
-    if (!homes().length && !phones.away) throw new Problem("This PC isn't connected to a network. Connect it, then try again.");
+    checkNetwork();
     await open();
     ticket = randomBytes(16).toString("base64url");
     waiting = null;
@@ -71,6 +76,7 @@ export function makePhoneDoor({ jobs, phones, save, homes = homeAddresses, port 
   // You closed the page on a phone that's paired already? The same addresses, without a code in them. So these keep working.
   async function reopen() {
     if (!phones.list.length) throw new Problem("No phone is paired yet. Click Add a phone first.");
+    checkNetwork();
     await open();
     return Promise.all(places().map(async ({ name, home }) => ({ name, link: home, picture: await draw(home) })));
   }
@@ -100,7 +106,11 @@ export function makePhoneDoor({ jobs, phones, save, homes = homeAddresses, port 
     const print = waiting;
     waiting = null;
     if (!body.yes) return;
-    phones.list.push({ name: String(body.name).trim() || "Phone", since: new Date().toISOString(), print });
+    // Two with the same name? Then the next one is "Phone 2", or you can't tell which one to remove.
+    const name = String(body.name).trim() || "Phone";
+    let [mine, number] = [name, 1];
+    while (phones.list.some((phone) => phone.name === mine)) mine = `${name} ${++number}`;
+    phones.list.push({ name: mine, since: new Date().toISOString(), print });
     await save();
   }
 
@@ -139,17 +149,18 @@ export function makePhoneDoor({ jobs, phones, save, homes = homeAddresses, port 
     door.closeAllConnections(); // and whoever is still talking gets hung up on
   }
 
-  // Nobody scanned it, or nobody clicked Yes? Then forget the code and the phone, and shut the door.
+  // Nobody scanned it, or nobody clicked Yes? Then forget the code and the phone, and shut the door. Not right away, because the phone
+  // asks every two seconds, and it has to hear why.
   function giveUpLater() {
     clearTimeout(timer);
     timer = setTimeout(() => {
       ticket = waiting = null;
-      shutIfEmpty();
+      timer = setTimeout(shutIfEmpty, goodbye);
     }, patience);
   }
 
-  // You have phones already? Then the door opens when the app starts.
-  if (phones.list.some(isFresh)) open().catch((problem) => console.error(problem.message));
+  // You have phones already? Then the door opens when the app starts. Also for one that's too old, because it has to hear that.
+  if (phones.list.length) open().catch((problem) => console.error(problem.message));
 
   return {
     // What your own page may ask. These go on the main door, so a phone can't get at them.

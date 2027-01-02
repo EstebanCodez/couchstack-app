@@ -85,3 +85,12 @@ test("rubbish from an app doesn't break anything", async (t) => {
   world.moods = {};
   assert.equal((await ask("/api/search?q=phantom")).answer.problems.length, 0);
 });
+
+test('"and" is the same as "&", so what you typed still goes on top', async (t) => {
+  const { ask, world } = await startAll(t);
+  const two = ["Salt & Pepper Again", "Salt & Pepper"];
+  world.movies.unshift(...two.map((title, i) => ({ number: i + 1, title, year: 1930, minutes: 80, poster: null })));
+  for (const typed of ["salt and pepper", "salt & pepper"]) {
+    assert.deepEqual(titles(await ask(`/api/search?q=${encodeURIComponent(typed)}`)), two.toReversed(), typed);
+  }
+});

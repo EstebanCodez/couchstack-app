@@ -100,14 +100,19 @@ export function posterOf(item) {
   return image?.remoteUrl?.replace("/original/", "/w342/") ?? null; // w342 is small and quick to load
 }
 
-// The first folder with plenty of room, or else the one with the most. One in OneDrive only when there's no other.
+// The folders that something new can go to. One in OneDrive only when there's no other.
+export function goodFolders(all) {
+  const open = all.filter((folder) => folder.accessible !== false);
+  const safe = open.filter((folder) => !/[\\/]OneDrive/i.test(folder.path));
+  return safe.length ? safe : open;
+}
+
+// The first one with plenty of room, or else the one with the most.
 export async function pickFolder(app) {
   const all = await ask(app, "/api/v3/rootfolder");
   if (!all.length) throw new Problem(`${app.name} has no folder to put this in. On your PC, open Setup to fix it.`, 400);
-  const open = all.filter((folder) => folder.accessible !== false);
-  if (!open.length) throw new Problem(`${app.name} can't open ${all[0].path}. On your PC, open Setup to fix it.`, 400);
-  const safe = open.filter((folder) => !/[\\/]OneDrive/i.test(folder.path));
-  const good = safe.length ? safe : open;
+  const good = goodFolders(all);
+  if (!good.length) throw new Problem(`${app.name} can't open ${all[0].path}. On your PC, open Setup to fix it.`, 400);
   return good.find((folder) => folder.freeSpace > plenty) ?? good.sort((a, b) => b.freeSpace - a.freeSpace)[0];
 }
 

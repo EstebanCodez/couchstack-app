@@ -17,6 +17,8 @@ const kinds = {
 const unfinished = new Map();
 export const isHalfGone = () => unfinished.size > 0;
 // Did you ask for it again in the meantime? Then somebody looks for it, and it starts from nothing.
+// To delete something, qBittorrent has to stop first. Does that go wrong halfway? Then the next try still knows which ones were going.
+const stopped = new Set();
 const sizeOf = (kind, item, bytes) => bytes || (!item.monitored && unfinished.get(`${kind} ${item[kinds[kind].number]}`)) || 0;
 
 // Everything that's on your drive. Something you asked for that isn't here yet stays on the Search page.
@@ -90,8 +92,10 @@ export async function remove(stack, kind, number) {
     throw problem;
   });
   try {
-    await tell(qbittorrent, "start", staying.filter(isRunning)); // the others in there still get shared
+    await tell(qbittorrent, "start", staying.filter(wasRunning)); // the others in there still get shared
     await tell(qbittorrent, "delete", going, { deleteFiles: "true" });
+    for (const { hash } of torrents) stopped.delete(hash);
+    if (kind === "show") for (const id of ids) if (!staying.some((one) => one.hash === id)) thrownOut.set(id, number);
     // The last word means: do you have a list from the internet in there that adds movies by itself? Then it can't bring this one back.
     await ask(app, `/api/v3/${words.list}/${item.id}?deleteFiles=${isItsOwn}&${words.exclude}=true`, { method: "DELETE" });
   } catch (problem) {
@@ -99,7 +103,6 @@ export async function remove(stack, kind, number) {
   }
   unfinished.delete(key);
   if (isItsOwn) clearFolder(app, item.path).catch(() => {}); // nobody has to wait for that
-  if (kind === "show") for (const id of ids) if (!staying.some((one) => one.hash === id)) thrownOut.set(id, number);
   // It asks qBittorrent only once a minute. Until then it thinks that the download is still there, and you can't add this one again.
   await ask(app, "/api/v3/command", { method: "POST", send: { name: "RefreshMonitoredDownloads" } }).catch(() => {});
   if (jellyfin) await lookNow(jellyfin).catch(() => {}); // or it stays on your TV for a while. It finds out by itself later
@@ -121,12 +124,13 @@ export async function remove(stack, kind, number) {
 async function deleteFiles(mine, files, qbittorrent, torrents) {
   const { app, words, item } = mine;
   const lookFor = (monitored) => ask(app, `/api/v3/${words.list}/editor`, { method: "PUT", send: { [words.ids]: [item.id], monitored } });
-  const running = torrents.filter(isRunning);
+  const running = torrents.filter(wasRunning);
   await lookFor(false).catch((problem) => {
     throw Object.assign(problem, { isWhole: problem.what !== "slow" }); // it said no, so nothing happened yet
   });
   let left = files;
   try {
+    for (const { hash } of running) stopped.add(hash);
     await tell(qbittorrent, "stop", running);
     for (let tries = 1; left.length; tries++) {
       try {
@@ -143,7 +147,10 @@ async function deleteFiles(mine, files, qbittorrent, torrents) {
     if (problem.what !== "slow") left = await filesOf(mine).catch(() => []);
     // Is all of it still here? Then put everything back the way it was.
     const isWhole = left.length === files.length && problem.what !== "slow";
-    if (isWhole) await Promise.allSettled([lookFor(item.monitored), tell(qbittorrent, "start", running)]);
+    if (isWhole) {
+      const [, going] = await Promise.allSettled([lookFor(item.monitored), tell(qbittorrent, "start", running)]);
+      if (!going.reason) for (const { hash } of running) stopped.delete(hash);
+    }
     if (problem.what !== "broken") throw Object.assign(problem, { isWhole });
     const help = "If somebody is watching it, or it's open in another program, close it there and try again.";
     if (isWhole) throw Object.assign(new Problem(`${app.name} can't delete it. ${help}`), { isWhole });
@@ -159,10 +166,15 @@ export const comesBack = (number, downloads) => [...thrownOut].filter(([, show])
 
 export async function bringBack({ sonarr, qbittorrent }) {
   if (!thrownOut.size) return;
-  for (const { hash, progress, content_path: path } of await ask(qbittorrent, "/api/v2/torrents/info")) {
-    if (progress < 1 || !thrownOut.delete(hash)) continue;
+  for (const { hash, progress, state, content_path: path } of await ask(qbittorrent, "/api/v2/torrents/info")) {
+    const show = thrownOut.get(hash);
+    if (progress < 1 || state === "moving" || !show) continue;
+    thrownOut.delete(hash); // two looks at the same time? Then only one of them tells Sonarr
     const send = { name: "DownloadedEpisodesScan", path, downloadClientId: hash.toUpperCase(), importMode: "Copy" };
-    await ask(sonarr, "/api/v3/command", { method: "POST", send });
+    await ask(sonarr, "/api/v3/command", { method: "POST", send }).catch((problem) => {
+      thrownOut.set(hash, show); // it didn't hear that, so the next look tells it again
+      throw problem;
+    });
   }
 }
 
@@ -172,7 +184,10 @@ async function find(stack, kind, number) {
   if (!app) throw new Problem("That app isn't connected yet. Connect it under Apps first.", 400);
   const all = await ask(app, `/api/v3/${words.list}`);
   const item = all.find((one) => one[words.number] === number);
-  if (!item) throw new Problem(`It isn't in ${app.name} anymore. Close this and open Library again.`, 400);
+  if (!item) {
+    unfinished.delete(`${kind} ${number}`); // so there's nothing left to finish
+    throw new Problem(`It isn't in ${app.name} anymore. Close this and open Library again.`, 400);
+  }
   return { app, words, item };
 }
 
@@ -188,6 +203,7 @@ async function findTorrents({ qbittorrent }, { app, words, item }) {
 }
 
 const isRunning = ({ state }) => !/^(stopped|paused)/.test(state);
+const wasRunning = (one) => isRunning(one) || stopped.has(one.hash);
 
 // Some downloads have three movies in them. Is one of the others still on your list? Then it isn't ours to delete.
 export async function hasOthers({ app, words, item }, { hash }) {

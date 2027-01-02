@@ -147,7 +147,7 @@ function count() {
   if (ready === 5 || list.querySelectorAll(".missing").length === 5) message.textContent = ""; // the list says it
   else if (ready && sessionStorage.halfway) message.textContent = "Setup isn't finished yet. Connect the apps that ask for it, then click Finish setup.";
   else if (ready) message.textContent = `${ready} of 5 are connected.${isFirst ? " You can skip any you don't use." : ""}`;
-  else message.textContent = "None of these are connected yet.";
+  else message.textContent = `None of these are connected ${isFirst ? "yet" : "right now"}.`;
 }
 
 onward.addEventListener("click", async () => {

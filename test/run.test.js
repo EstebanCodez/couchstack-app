@@ -145,7 +145,7 @@ test("a slow download: he's gone a bit longer, and then he comes with a small on
   assert.deepEqual([page.going.hidden, field.hidden], [true, true]);
 });
 
-test("nothing comes in: he waits on the bar, and goes on when it does", async () => {
+test("nothing comes in: he waits for it, and goes on when it does", async () => {
   see(going(40));
   await page.pass(0.2, look);
   assert.equal(page.number(), "40%"); // that's in already, so it doesn't wait for him
@@ -154,14 +154,89 @@ test("nothing comes in: he waits on the bar, and goes on when it does", async ()
     see({ ...going(40), state: "stuck" });
     await page.pass(5, look);
   }
-  const spot = last.join();
-  await page.pass(5, () => (look(), assert.equal(last.join(), spot)));
+  const spot = last?.join(); // he's at home by now
+  await page.pass(5, () => (look(), assert.equal(last?.join(), spot)));
   see(going(60));
   await page.pass(15, look);
   assert.ok(filled() > 40);
   see();
   await page.pass(10, look);
   assert.equal(field.hidden, true);
+});
+
+test("nothing comes in for ten minutes: he doesn't stand there, he goes home to nap. And he's back when it goes on", async () => {
+  let still = 0;
+  let most = 0;
+  let spot;
+  const watch = () => {
+    look();
+    still = last && last.join() === spot ? still + 0.05 : 0;
+    most = Math.max(most, still);
+    spot = last?.join();
+  };
+  see(going(40));
+  await page.pass(5, watch);
+  for (let i = 0; i < 120; i++) {
+    see({ ...going(47), state: "stuck" });
+    await page.pass(5, watch);
+  }
+  assert.ok(most < 35, `he stood there for ${most} s`);
+  assert.deepEqual([field.hidden, page.going.hidden, filled()], [true, false, 47]); // what was there is in, and the download stays on top
+  see(going(60));
+  await page.pass(1, watch);
+  assert.equal(field.hidden, false);
+  await page.pass(15, watch);
+  assert.ok(filled() > 47);
+  see();
+  await page.pass(10, look);
+
+  see({ ...going(30), state: "stuck" }); // you open the page, and it's like that already. Then he doesn't even get up
+  await page.pass(5, () => assert.equal(field.hidden, true));
+  assert.equal(page.number(), "30%");
+  see(going(100));
+  await page.pass(2, look);
+  for (let i = 0; i < 8 && filled() < 100; i++) await page.pass(5, look);
+  await page.pass(0.5, look);
+  await dances(); // once
+  see(ready);
+  await page.pass(20, () => assert.equal(field.hidden, true));
+});
+
+test("he sniffs around for one, and another one comes in: he goes home first, and then he brings that one", async () => {
+  const search = { ...movie, state: "searching", words: "Looking for a good copy." };
+  const other = { ...going(40), number: 2, title: "Metropolis" };
+  see(search);
+  await page.pass(4, look);
+  see(search, other);
+  let wasHome = false;
+  await page.pass(12, () => {
+    look();
+    wasHome ||= field.hidden;
+  });
+  assert.deepEqual([wasHome, page.going.dataset.id, page.number()], [true, "movie-2", "40%"]);
+  see();
+  await page.pass(10, look);
+});
+
+test("you were on another tab, and it's a lot further now: he walks on to where his piece goes", async () => {
+  for (let i = 0; i < 20; i++) {
+    see(going(10));
+    await page.pass(3, look);
+    see(going(22));
+    while (him.hidden) await page.pass(0.05, look);
+    await page.pass(0.5 + i / 8, look);
+    see(going(85)); // more than half of the bar at once
+    let old = filled();
+    await page.pass(0.4, () => (look(), (old = filled()))); // one that was falling already, lands where it was going
+    await page.pass(6, () => {
+      look();
+      const at = last && last[0] + 40; // his middle, when his piece gets in
+      if (filled() > old) assert.ok(at > (old / 100) * wide - 45, `he's at ${at}, and the bar is at ${old}`);
+      old = filled();
+    });
+    see();
+    await page.pass(8, look);
+  }
 });
 
 test("it goes very fast while he carries something: never more than there is", async () => {

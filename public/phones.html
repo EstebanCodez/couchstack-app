@@ -29,7 +29,7 @@
 
   <main>
     <h2>Phones</h2>
-    <p class="soft">Use your phone as a remote to add movies and shows, and see what's ready. This PC has to be awake, with Couchstack open.</p>
+    <p class="soft">Use your phone as a remote to add movies and shows, and see what's ready. This PC has to be awake, with Couchstack open. To open it when your PC starts, right-click its icon next to the clock and click Start with Windows.</p>
     <ul id="phones"></ul>
     <div class="buttons">
       <button id="add">Add a phone</button>
@@ -87,6 +87,7 @@
         <li>Install Tailscale on this PC and on your phone. Sign in to the same account on both.</li>
         <li>Open PowerShell, type <code>tailscale serve --bg 3001</code> and press Enter. If it shows a link first, open that and switch on HTTPS.</li>
         <li>It shows an address that ends in .ts.net. Enter it below and click Save. Then add your phone again.</li>
+        <li>Once it's paired, delete the old Couchstack icon on your phone, and make a new one from the page that opened. The old icon only works at home.</li>
       </ol>
       <form id="away" class="buttons">
         <input name="address" placeholder="mediabox.your-tailnet.ts.net" aria-label="Your Tailscale address" autocomplete="off" spellcheck="false">

@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { readdir, readFile } from "node:fs/promises";
 import { test } from "node:test";
+import { runInNewContext } from "node:vm";
 
 const folder = new URL("../public/", import.meta.url);
 const read = (name) => readFile(new URL(name, folder), "utf8");
@@ -39,4 +40,28 @@ test("you can read every color, in light and in dark", async () => {
     }
     assert.ok(contrast(all.edge, all.panel) >= 3, `${theme}: you can't see the edge of a box`);
   }
+});
+
+const theme = await read("theme.js");
+test("you hid the T. rex: he stays away as long as you use the app, and not for one year", () => {
+  const visit = (cookie) => {
+    const written = [];
+    const root = { dataset: {}, toggleAttribute() {} };
+    const document = { documentElement: root, querySelector: () => null, addEventListener() {}, get cookie() { return cookie; }, set cookie(line) { written.push(line); } };
+    runInNewContext(theme, { document, location: { hostname: "localhost" }, addEventListener() {} });
+    return [root.dataset.rex, written.filter((line) => line.startsWith("rex="))];
+  };
+  assert.deepEqual(visit("theme=dark; rex=off"), ["off", ["rex=off; Max-Age=31536000; Path=/; SameSite=Strict"]]);
+  assert.deepEqual(visit("theme=dark"), ["on", []]);
+});
+
+test("About doesn't change under your mouse: what comes in late is at the bottom, and the T. rex is on from the start", async () => {
+  const page = await read("about.html");
+  const late = page.indexOf('<section id="updates" hidden>');
+  assert.ok(late > page.indexOf('<section id="pet">') && late > page.indexOf("<h2>Good to know</h2>"));
+  assert.match(page, /<input type="checkbox" autocomplete="off" checked> Show the T\. rex/);
+});
+
+test("the bar at the top of a phone gets its color on every page that a phone opens", async () => {
+  for (const name of ["index", "library", "pair"]) assert.ok((await read(`${name}.html`)).includes('<meta name="theme-color" content="#070a0c">'), name);
 });

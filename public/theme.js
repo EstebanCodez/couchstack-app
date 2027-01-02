@@ -13,6 +13,7 @@ use(saved());
 // Did you turn the T. rex off, under About? Then the page knows it before it draws, and keeps no room for him.
 const rexNow = () => (document.cookie.split("; ").includes("rex=off") ? "off" : "on");
 root.dataset.rex = rexNow();
+if (rexNow() === "off") document.cookie = "rex=off; Max-Age=31536000; Path=/; SameSite=Strict"; // this year starts again too
 
 // On a phone the menu only has the pages you want on the couch. This way the others don't flash by.
 root.toggleAttribute("data-phone", !["localhost", "127.0.0.1"].includes(location.hostname));

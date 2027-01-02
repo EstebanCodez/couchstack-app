@@ -189,6 +189,15 @@ test("one drive is full and there's room on the other: fine for movies. A show s
   assert.equal((await look("folder-radarr")).status, "ok");
 });
 
+test("there's room in OneDrive, and new movies never go there: the card is about the drive they do go to", async (t) => {
+  const { world, ask, look } = await startGood(t);
+  world.setup.radarr.folders = ["C:\\Users\\YOU\\OneDrive\\Movies", "D:\\movies"];
+  world.freeIn = { "D:\\movies": 6 * GB };
+  const { error } = (await ask("/api/add", { kind: "movie", number: 653 })).answer;
+  assert.match(error, /^Your D: drive is nearly full: 6 GB left\..* open Setup to see how\.$/);
+  assert.equal((await look("folder-radarr")).wrong, "Your D: drive is nearly full: 6 GB left.");
+});
+
 test("a full drive can't wait for a check-up. The main page says it too, and says it once", async (t) => {
   const { world, ask } = await startGood(t);
   world.freeSpace = 5.5 * GB;
@@ -228,6 +237,41 @@ test("a movie of two hours doesn't fit: Add sends you to the check-up, and that 
     assert.equal(other.address ?? other.open, undefined);
     assert.doesNotMatch(other.steps.join(" "), /Storage|not enough/);
   }
+});
+
+test("Transmission is switched on next to your qBittorrent: the light can't see that one, so you hear about it", async (t) => {
+  const { world, look, press } = await startGood(t);
+  const extra = { id: 9, name: "Transmission", implementation: "Transmission", protocol: "torrent", enable: true, fields: [] };
+  world.setup.radarr.links.push(extra);
+  const { status, wrong, why, button, app } = await look("radarr-qbittorrent");
+  assert.deepEqual([status, wrong, button, app], ["problem", "Radarr can also download with Transmission.", undefined, "Radarr"]);
+  assert.match(why, /^Couchstack can't see if Transmission uses your VPN\./);
+  assert.equal((await look("sonarr-qbittorrent")).status, "ok"); // it's only in Radarr
+
+  // Off, or for something else than torrents? Then it's fine.
+  for (const change of [{ enable: false }, { enable: true, protocol: "usenet" }]) {
+    Object.assign(extra, change);
+    assert.equal((await look("radarr-qbittorrent")).status, "ok");
+  }
+
+  // Your own link goes first. The button makes that one, and it leaves the other alone.
+  Object.assign(extra, { enable: true, protocol: "torrent" });
+  world.setup.radarr.links = [extra];
+  assert.equal((await look("radarr-qbittorrent")).button, "Connect them");
+  assert.equal((await press("radarr-qbittorrent")).wrong, "Radarr can also download with Transmission.");
+  assert.deepEqual(world.setup.radarr.links.map((one) => [one.implementation, one.enable]), [["Transmission", true], ["QBittorrent", true]]);
+});
+
+test("the full drive is the one with your OneDrive on it: you can keep everything", async () => {
+  const lastOf = (address, ...paths) => {
+    const all = paths.map((path) => ({ path, freeSpace: 3 * GB }));
+    return nearlyFull({ type: "radarr", address }, all[0], all).steps.at(-1);
+  };
+  const mine = "C:\\Users\\you\\OneDrive\\Movies";
+  assert.match(lastOf("http://127.0.0.1:7878", mine), /^If that's not enough, in File Explorer, right-click .* click Free up space\. It stays in OneDrive/);
+  assert.match(lastOf("http://192.168.1.20:7878", mine), /^In File Explorer, right-click/);
+  assert.match(lastOf("http://127.0.0.1:7878", "C:\\data\\media\\movies"), /^If that's not enough, open Library and pick Largest/);
+  assert.match(lastOf("http://127.0.0.1:7878", "D:\\movies"), /^Open Library and pick Largest/);
 });
 
 test("Windows sets its clock back by hours: the main page doesn't wait that long to look again", async (t) => {

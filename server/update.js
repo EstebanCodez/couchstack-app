@@ -2,6 +2,7 @@
 import { setTimeout as wait } from "node:timers/promises";
 
 const anHour = 60 * 60 * 1000;
+const failed = "Update failed";
 
 // newer: is there one? It comes from newer.js.
 // installer: gets it and installs it. Only the installed app has one. In your browser there's a link instead.
@@ -20,7 +21,7 @@ export function makeUpdate({ newer, installer, isBusy, isQuiet = () => false, up
 
   async function state() {
     const found = await newer();
-    return found.version ? { ...found, canInstall: Boolean(installer), step, percent, problem } : {};
+    return found.version ? { ...found, canInstall: Boolean(installer), step, percent, problem, hasFailed: problem === failed } : {};
   }
 
   // Did it start by itself, and do you click halfway? Then you wait for the same download.
@@ -53,14 +54,13 @@ export function makeUpdate({ newer, installer, isBusy, isQuiet = () => false, up
 
   async function goAhead(version) {
     try {
-      if (isBusy()) throw new Error("Set it all up isn't done yet");
-      await get(version);
-      if (isBusy()) throw new Error("Set it all up isn't done yet"); // somebody can press that button in the meantime
+      if (!isBusy()) await get(version);
+      if (isBusy()) return ([step, problem] = [null, "Setup isn't done yet"]); // somebody can press that button in the meantime
       if (updates.quietly) await change({ quietly: false }).catch(console.error); // you clicked, so the window opens again
       await open(false);
     } catch (error) {
       stop(error);
-      problem = "Update failed";
+      problem = error.code === "ENOSPC" ? "Not enough space on your C: drive" : failed;
     }
   }
 

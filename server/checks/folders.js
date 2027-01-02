@@ -73,9 +73,11 @@ function leftBehind(app, list) {
   };
 }
 
+const isInOneDrive = (folder) => /[\\/]OneDrive/i.test(folder.path);
+
 // Is there a folder outside OneDrive too? Then new movies go there, so all is well.
 function inOneDrive(app, all, jellyfin) {
-  if (!all.every((folder) => /[\\/]OneDrive/i.test(folder.path))) return null;
+  if (!all.every(isInOneDrive)) return null;
   const things = app.type === "radarr" ? "movies" : "shows";
   const card = {
     later: true, // it works like this, so it can wait
@@ -126,13 +128,17 @@ const cleanUp = [
 export function nearlyFull(app, folder, all) {
   if (!isFull(app, folder, all)) return null;
   const canCleanUp = isOnThisPC(app) && /^c:/i.test(folder.path);
+  // OneDrive can keep a movie for you without it taking up room here. So nothing has to go.
+  const last = isInOneDrive(folder)
+    ? "in File Explorer, right-click something you don't watch now, and click Free up space. It stays in OneDrive, but it won't play until you download it again."
+    : "open Library and pick Largest. Click something you've seen, then click Remove.";
   return {
     wrong: howFull(folder),
     why: `Free up ${Math.ceil((enough - folder.freeSpace) / GB)} GB to fit a two-hour movie.`,
     open: canCleanUp ? { name: "Storage", address: "ms-settings:storagesense" } : undefined, // that's Windows' own name for that page
     steps: [
       ...(canCleanUp ? cleanUp : []),
-      `${canCleanUp ? "If that's not enough, open" : "Open"} Library and pick Largest. Click something you've seen, then click Remove.`,
+      canCleanUp ? `If that's not enough, ${last}` : last[0].toUpperCase() + last.slice(1),
     ],
   };
 }

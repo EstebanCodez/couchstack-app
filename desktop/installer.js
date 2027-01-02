@@ -31,15 +31,15 @@ export const installer = app.isPackaged ? {
   },
   async restart(quietly) {
     await access(file); // did a virus scanner take it away? Then stop here, while the app is still open
+    // The old version goes first. Without room for the new one, Windows would stop halfway and leave a broken app.
+    for (const place of [file, process.execPath]) {
+      const { bavail, bsize } = await statfs(path.dirname(place));
+      if (bavail * bsize < 2e9) throw Object.assign(new Error("There's less than 2 GB free, so this isn't a good moment to install"), { code: "ENOSPC" });
+    }
     // You clicked? Then you see a small "Installing" window. After that the app opens again.
     if (!quietly) return autoUpdater.quitAndInstall(false, true);
 
-    // Nobody is there to help, so be more careful. Without room, Windows would stop halfway and leave a broken app.
-    for (const place of [file, process.execPath]) {
-      const { bavail, bsize } = await statfs(path.dirname(place));
-      if (bavail * bsize < 2e9) throw new Error("There's less than 2 GB free, so this isn't a good moment to install");
-    }
-    // Windows can refuse to start a file. Then once() throws, and this app stays open.
+    // Nobody is there to help, so be more careful. Windows can refuse to start a file. Then once() throws, and this app stays open.
     const setup = spawn(file, ["--updated", "/S", "--force-run"], { detached: true, stdio: "ignore" });
     await once(setup, "spawn");
     setup.unref();

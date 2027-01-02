@@ -1,6 +1,6 @@
 import test, { after } from "node:test";
 import assert from "node:assert/strict";
-import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { chmod, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { findApps } from "../server/finder.js";
@@ -11,7 +11,7 @@ const folder = await mkdtemp(path.join(tmpdir(), "couchstack-"));
 after(() => rm(folder, { recursive: true }));
 const [ProgramData, APPDATA] = ["everybody", "yours"].map((name) => path.join(folder, name));
 Object.assign(process.env, { ProgramData, APPDATA, PATH: "" });
-const { windows } = await import("../server/windows.js");
+const { windows, foldersIn } = await import("../server/windows.js");
 let firstOfSonarr; // what we write for a new one
 
 test("a new qBittorrent can't download anything yet, and your password isn't in its file", async () => {
@@ -39,6 +39,39 @@ test("did you have settings already? Then those stay", async () => {
   await windows.writeFirstSettings({ name: "sam", password: "correcthorse" }, "not-picked-yet", "D:\\data\\downloads");
   await windows.keepInside("Sonarr", 8989);
   for (const [file, text] of Object.entries(mine)) assert.equal(await readFile(file, "utf8"), text);
+});
+
+test("Windows says where a program is in three ways, and any of them will do", () => {
+  const text = [
+    'D:\\Apps\\qBittorrent|"D:\\Apps\\qBittorrent\\qbittorrent.exe",0|"D:\\Apps\\qBittorrent\\uninst.exe"',
+    "|C:\\Program Files (x86)\\qBittorrent\\qbittorrent.exe,0|C:\\Program Files (x86)\\qBittorrent\\uninst.exe /S",
+    "||MsiExec.exe /X{1234}",
+    "E:\\Radarr\\bin\\||",
+  ].join("\r\n");
+  const old = "C:\\Program Files (x86)\\qBittorrent";
+  assert.deepEqual(foldersIn(text), [...Array(3).fill("D:\\Apps\\qBittorrent"), old, old, "E:\\Radarr\\bin\\"]);
+  assert.deepEqual(foldersIn(""), []);
+});
+
+test("Windows doesn't get qBittorrent: the settings you had come back", async (t) => {
+  t.mock.method(console, "error", () => {});
+  const file = `${APPDATA}\\qBittorrent\\qBittorrent.ini`;
+  await writeFile(file, "mine");
+  await assert.rejects(windows.writeFirstSettings({ name: "sam", password: "correcthorse" }, "not-picked-yet", "D:\\data\\downloads", true), { code: "ENOENT" });
+  assert.match(await readFile(file, "utf8"), /not-picked-yet/);
+  await assert.rejects(windows.install(["qbittorrent"]), /^Error: Nothing was installed/);
+  assert.equal(await readFile(file, "utf8"), "mine");
+});
+
+test("your own qBittorrent is open, and Windows doesn't know its folder: nothing changes, and it says what to do", async (t) => {
+  const file = `${APPDATA}\\qBittorrent\\qBittorrent.ini`;
+  await writeFile(file, "mine");
+  await writeFile(path.join(folder, "tasklist"), "#!/bin/sh\necho 'qbittorrent.exe   1234 Console'\n");
+  await chmod(path.join(folder, "tasklist"), 0o755);
+  process.env.PATH = folder;
+  t.after(() => (process.env.PATH = ""));
+  await assert.rejects(windows.writeFirstSettings({ name: "sam", password: "correcthorse" }, "not-picked-yet", "D:\\data\\downloads", true), /^Error: qBittorrent is open/);
+  assert.equal(await readFile(file, "utf8"), "mine");
 });
 
 test("a qBittorrent that you uninstalled once: its old settings get another name, and the new one gets yours", async (t) => {

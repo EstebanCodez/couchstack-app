@@ -93,6 +93,7 @@ function makeCard(item) {
     button.addEventListener("click", () => pickSeasons(item, button));
   } else {
     button.textContent = "Add";
+    card.dataset.movie = item.number;
     button.addEventListener("click", () => add(item, button, card.querySelector(".problem")));
   }
   return card;
@@ -112,12 +113,17 @@ async function add(item, button, problemLine) {
   say(problemLine, "");
   try {
     await ask("/api/add", { kind: "movie", number: item.number });
-    button.textContent = "Added";
+    // Did you search again in the meantime? Then it has a new card, and that one says Add.
+    for (const one of [button, ...results.querySelectorAll(`[data-movie="${item.number}"] button`)]) {
+      one.textContent = "Added";
+      one.disabled = true;
+    }
     added();
   } catch (problem) {
     button.disabled = false;
     button.textContent = "Add";
     say(problemLine, problem.message);
+    if (document.activeElement === document.body) button.focus({ preventScroll: true }); // a button that's off loses the keyboard
     if (!button.isConnected) message.textContent = `${item.title}: ${problem.message}`; // you searched on, so its card is gone
   }
 }

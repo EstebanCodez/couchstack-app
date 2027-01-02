@@ -8,6 +8,7 @@ import { openSettings } from "../server/settings.js";
 
 const radarr = { type: "radarr", name: "Radarr", address: "http://127.0.0.1:7878", key: "pretend-key" };
 
+
 // A folder with settings in it. It's gone when the test ends.
 async function makeFolder(t) {
   const folder = await fs.mkdtemp(path.join(tmpdir(), "couchstack-"));
@@ -42,7 +43,7 @@ for (const [what, breakIt] of Object.entries(damage)) {
 
 test("a drive that's full: it says so, and the old settings stay whole", async (t) => {
   const folder = await makeFolder(t);
-  const { save, getSecret } = await openSettings(folder);
+  const { save, getSecret, apps } = await openSettings(folder);
   t.mock.method(fs, "writeFile", async () => {
     throw Object.assign(new Error("ENOSPC: no space left on device, write"), { code: "ENOSPC" });
   });
@@ -52,6 +53,7 @@ test("a drive that's full: it says so, and the old settings stay whole", async (
   syncBuiltinESMExports();
   assert.equal((await openSettings(folder)).apps[0].address, radarr.address);
   assert.equal(getSecret("RADARR_API_KEY"), radarr.key); // or the next save thinks that the new one is on your drive already
+  assert.equal(apps[0].address, radarr.address); // and the next save would put the new address on your drive anyway
 });
 
 test("a virus scanner that's still looking at the file: it tries again, and then it's saved", async (t) => {

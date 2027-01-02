@@ -214,6 +214,56 @@ test("Sonarr 5 shows its limits somewhere else, and we still find them", async (
   assert.equal(world.setup.sonarr.sizes[0].maxSize, 42);
 });
 
+test("Sonarr 5: a size that you picked yourself stays there too", async (t) => {
+  const { stack, world } = await startStack(t);
+  const { sonarr } = world.setup;
+  sonarr.isFive = true;
+  Object.assign(sonarr.sizes[1], { minSize: 3, preferredSize: 10, maxSize: 60 });
+  assert.equal(await limitSizes(stack.sonarr), "changed");
+  const { minSize, preferredSize, maxSize } = sonarr.sizes[1];
+  assert.deepEqual([minSize, preferredSize, maxSize], [3, 10, 42]);
+});
+
+test("Sonarr can leave the year out on purpose. That isn't a name with a year", async (t) => {
+  const { stack, world } = await startStack(t);
+  const { sonarr } = world.setup;
+  for (const [before, after] of Object.entries({
+    "{Series TitleWithoutYear}": "{Series TitleYear}",
+    "{Series CleanTitleTheWithoutYear} [x]": "{Series CleanTitleTheYear} [x]",
+    "{series titlewithoutyear}": "{series titleyear}",
+  })) {
+    sonarr.names.seriesFolderFormat = before;
+    assert.equal(await putYearInNames(stack.sonarr), "changed");
+    assert.equal(sonarr.names.seriesFolderFormat, after);
+  }
+  sonarr.names.seriesFolderFormat = "{Series TitleWithoutYear} ({Series Year})"; // here it does have one
+  assert.equal(await putYearInNames(stack.sonarr), "already there");
+});
+
+test("all of it on another PC: the door number still says which qBittorrent is yours", async (t) => {
+  const { findLink, otherOne } = await import("../server/links.js");
+  const { stack, world } = await startStack(t);
+  const [link] = links;
+  await connect(stack, link);
+  const [made] = world.setup.radarr.links;
+  const at = (host, port, id) => ({ ...made, id, name: `at ${port}`, fields: made.fields.map((box) => ({ ...box, value: { host, port }[box.name] ?? box.value })) });
+  const look = async (address, ...saved) => {
+    stack.qbittorrent.inside = address;
+    world.setup.radarr.links = saved;
+    return [(await findLink(stack, link))?.id, (await otherOne(stack, link))?.address];
+  };
+  const nas = "http://192.168.1.50:8080";
+  assert.deepEqual(await look(nas, at("192.168.1.50", 8080, 1)), [1, undefined]);
+  assert.deepEqual(await look(nas, at("192.168.1.50", 8081, 2)), [undefined, "192.168.1.50:8081"]);
+  assert.deepEqual(await look("http://nas:8080", at("NAS", 8080, 1)), [1, undefined]); // Windows doesn't care about capitals
+
+  // You know it as localhost, and Radarr knows it by your PC's address. One with your number is yours, and then the one next to it isn't.
+  const here = "http://localhost:8080";
+  assert.deepEqual(await look(here, at("192.168.1.5", 8080, 1)), [1, undefined]);
+  assert.deepEqual(await look(here, at("192.168.1.5", 8081, 2), at("192.168.1.5", 8080, 1)), [2, "192.168.1.5:8081"]);
+  assert.deepEqual(await look(here, at("192.168.1.5", 8081, 2)), [2, undefined]); // only maybe another one, so no false alarm
+});
+
 test("Jellyfin skipped an empty folder. There's something in it by now, so the script makes it look again", async (t) => {
   const { stack, world } = await startStack(t);
   const { jellyfin } = world.setup;

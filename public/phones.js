@@ -20,6 +20,7 @@ add.addEventListener("click", async () => {
     reopen.hidden = true;
     scan.hidden = false;
     scan.querySelector("h2").focus(); // so somebody who can't see the page hears that there's something new
+    codes.scrollIntoView({ block: "nearest" }); // in a low window, half a code can't be scanned
     look();
   } catch (problem) {
     message.textContent = problem.message;
@@ -33,8 +34,10 @@ open.addEventListener("click", async () => {
   try {
     reopen.querySelector(".codes").replaceChildren(...(await ask("/api/phones/open", {})).map(makeCode));
     scan.hidden = true;
+    add.classList.remove("quiet");
     reopen.hidden = false;
     reopen.querySelector("h2").focus();
+    reopen.querySelector(".codes").scrollIntoView({ block: "nearest" });
   } catch (problem) {
     message.textContent = problem.message;
   }
@@ -57,7 +60,10 @@ async function look() {
     allow.returnValue = ""; // it still has the Yes you gave the last one
     allow.showModal();
   }
-  if (!now.waiting && allow.open) allow.close("late");
+  if (!now.waiting && allow.open) {
+    allow.close("late");
+    message.textContent = "Nobody clicked Yes in time. Click Add a phone for a new code.";
+  }
   if (!now.code && !scan.hidden) {
     scan.hidden = true;
     add.classList.remove("quiet");

@@ -34,6 +34,9 @@ export async function listSeasons(sonarr, number) {
   }));
 }
 
+// How long one episode plays. Doesn't Sonarr know? Then it's something like this.
+const minutesOf = (show) => show.runtime || 45;
+
 export async function addShow(sonarr, number, seasonNumbers) {
   if (!seasonNumbers?.length) throw new Problem("Pick at least one season.", 400);
 
@@ -44,9 +47,10 @@ export async function addShow(sonarr, number, seasonNumbers) {
   show = await waitForEpisodes(sonarr, show.id);
 
   const picked = show.seasons.filter((season) => seasonNumbers.includes(season.seasonNumber));
-  const episodes = picked.reduce((sum, season) => sum + (season.statistics?.totalEpisodeCount ?? 0), 0);
+  const missing = ({ totalEpisodeCount: all = 0, episodeFileCount: files = 0 } = {}) => Math.max(0, all - files); // you can have some already
+  const episodes = picked.reduce((sum, season) => sum + missing(season.statistics), 0);
   try {
-    await checkRoom(sonarr, show, episodes * show.runtime);
+    await checkRoom(sonarr, show, episodes * minutesOf(show), picked.length > 1);
   } catch (problem) {
     if (isNew) await ask(sonarr, `/api/v3/series/${show.id}`, { method: "DELETE" }); // take it off again
     throw problem;
@@ -67,6 +71,9 @@ export async function addShow(sonarr, number, seasonNumbers) {
   const job = picked.length === 1 ? { name: "SeasonSearch", seasonNumber: picked[0].seasonNumber } : { name: "SeriesSearch" };
   await ask(sonarr, "/api/v3/command", { method: "POST", send: { ...job, seriesId: show.id } });
 }
+
+// How many episodes a show had before what's coming in now. Your phone asks too, and then it has to get the same number.
+const before = new Map();
 
 export async function listShows(sonarr, { downloads, paused }) {
   const lately = new Date(Date.now() - 14 * 24 * 60 * 60 * 1000).toISOString(); // two weeks ago
@@ -90,6 +97,9 @@ export async function listShows(sonarr, { downloads, paused }) {
     const looked = latest(...[...missing.records, ...undated].filter((one) => one.seriesId === show.id).map((one) => one.lastSearchTime));
     const isSearching = searches.get(show.id)?.isBusy;
     const coming = Math.max(1, lines.filter((line) => line.downloadId).length); // a line for each episode
+    const key = `${sonarr.address} ${show.id}`;
+    if (!lines.length && !isSearching) before.delete(key);
+    else if (!before.has(key)) before.set(key, here);
     const how = describe({
       app: sonarr.name,
       here: asked > 0 && here >= asked,
@@ -104,6 +114,8 @@ export async function listShows(sonarr, { downloads, paused }) {
       downloads,
       paused,
     });
+    const toCome = Math.max(coming, lines.length, isSearching ? asked - here : 0); // is it still searching? Then it can find them all
+    if (toCome > lines.length && how.state === "downloading") how.left = "Sonarr is still looking for more episodes."; // so nobody knows how long
     if (here > 0 && here < asked) how.words = `${here} of ${asked} episodes are here. ${how.words}`;
     if (how.state === "ready" && !how.second && show.monitored && seasons.some(hasMore)) how.words = "Everything that's out is here. New episodes download automatically.";
     return {
@@ -114,7 +126,7 @@ export async function listShows(sonarr, { downloads, paused }) {
       poster: posterOf(show),
       asked: latest(show.added, looked, searches.get(show.id)?.since),
       found: latest(...lines.map((line) => line.added)),
-      episodes: { here, coming, missing: Math.max(coming, lines.length, isSearching ? asked - here : 0) }, // for the bar. Is it still searching? Then it can find them all
+      episodes: { done: how.second ? 0 : Math.max(0, here - (before.get(key) ?? here)), coming, missing: toCome }, // for the bar
       came: latest(...arrived.filter((one) => one.seriesId === show.id).map((one) => one.date)),
       ...how,
     };
@@ -127,7 +139,7 @@ export async function lookForShow(sonarr, number) {
   // Only what's out and not here yet. Some old episodes have no date, and it looks for those too.
   const { episodeCount = 0, episodeFileCount = 0 } = show.statistics ?? {};
   const undated = await findUndated(sonarr, [show]);
-  await checkRoom(sonarr, show, (episodeCount - episodeFileCount + undated.length) * show.runtime);
+  await checkRoom(sonarr, show, (episodeCount - episodeFileCount + undated.length) * minutesOf(show));
   await ask(sonarr, "/api/v3/command", { method: "POST", send: { name: "SeriesSearch", seriesId: show.id } });
 }
 

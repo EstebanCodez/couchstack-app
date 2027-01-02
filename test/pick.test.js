@@ -8,6 +8,8 @@ import { movie, minutesAgo, put, show } from "../fakes/world.js";
 const nosferatu = { kind: "movie", number: 653 };
 const pioneer = { kind: "show", number: 170551 };
 
+const goesOn = /^Download started\. The other copy keeps downloading too(, and may replace this one when it's done)?\.$/;
+
 async function begin(t, extra, options) {
   const all = await startAll(t, options);
   const { world, ask } = all;
@@ -44,10 +46,18 @@ test("one that's stuck goes too. One that's going into your library right now do
   assert.equal(world.stoppedOne, undefined);
 });
 
+test("nobody shares the one that you pick: then the other one keeps coming in", async (t) => {
+  const { world, pick } = await begin(t, { stage: "downloading", percent: 40 });
+  const { answer } = await pick("DEAD");
+  assert.equal(answer.words, "Download started. The other copy keeps downloading too, and may replace this one when it's done.");
+  assert.equal(answer.coming.length, 1);
+  assert.equal(world.stoppedOne, undefined);
+});
+
 test("a download that two movies share stays", async (t) => {
   const { world, pick } = await begin(t, { stage: "downloading", downloadId: "BOTH" });
   put(world, movie(world, "Metropolis"), { wanted: true, stage: "downloading", downloadId: "BOTH" });
-  assert.equal((await pick("GOOD")).answer.words, "Download started. The other copy keeps downloading too.");
+  assert.match((await pick("GOOD")).answer.words, goesOn);
   assert.equal(world.stoppedOne, undefined);
 });
 
@@ -103,7 +113,7 @@ test("Radarr needs a moment before it shows the new one. Until then the row says
 test("one episode doesn't stop the whole season that's coming in. A season does", async (t) => {
   const { world, pick } = await begin(t);
   const mine = addShow(world, { stage: "downloading", percent: 10 });
-  assert.equal((await pick("ONE", pioneer)).answer.words, "Download started. The other copy keeps downloading too.");
+  assert.match((await pick("ONE", pioneer)).answer.words, goesOn);
   assert.equal(world.stoppedOne, undefined);
   delete mine.other;
   assert.equal((await pick("SMALL", pioneer)).answer.words, "Download started.");
@@ -124,7 +134,7 @@ test("that one stops too when you pick another", async (t) => {
   world.hadBefore = true;
   await pick("SMALL", pioneer);
   const [first] = [mine.other.downloadId];
-  assert.equal((await pick("ONE", pioneer)).answer.words, "Download started. The other copy keeps downloading too.", "one episode doesn't stop a season");
+  assert.match((await pick("ONE", pioneer)).answer.words, goesOn, "one episode doesn't stop a season");
   assert.deepEqual(world.thrownOut, []);
   Object.assign(mine.other, { downloadId: first, picked: Array.from({ length: 6 }, (_, i) => episodeId(mine, 1, i)) });
   assert.equal((await pick("GOOD", pioneer)).answer.words, "Download started.");
@@ -134,7 +144,7 @@ test("that one stops too when you pick another", async (t) => {
 test("one episode doesn't stop a better season, also when it's the only one you miss", async (t) => {
   const { world, pick } = await begin(t);
   addShow(world, { stage: "downloading", percent: 90, have: 5 });
-  assert.equal((await pick("ONE", pioneer)).answer.words, "Download started. The other copy keeps downloading too.");
+  assert.match((await pick("ONE", pioneer)).answer.words, goesOn);
   assert.equal(world.stoppedOne, undefined);
 });
 

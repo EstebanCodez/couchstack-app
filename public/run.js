@@ -127,12 +127,15 @@ export function makeRunner(rex) {
 
   // He puts one in the bar. Is there no room to stand next to it? Then he does it from the other side.
   async function put(size) {
-    const [start, wide] = spot(filled(), size);
-    const isLeft = start + wide + 22 <= bar.wide;
     const isHeavy = carried.reduce((sum, one) => sum + one, 0) > 9;
-    await walk((isLeft ? start + wide - 7 : start - 33) / bar.wide, isHeavy ? hauling : running);
-    const bend = { ...crouch, left: isLeft, nod: [2, 5] };
-    await play([{ left: isLeft, down: 1, ms: 50 }, { ...bend, ms: 90 }]);
+    let start, wide, isLeft, bend;
+    do {
+      [start, wide] = spot(filled(), size);
+      isLeft = start + wide + 22 <= bar.wide;
+      bend = { ...crouch, left: isLeft, nod: [2, 5] };
+      await walk((isLeft ? start + wide - 7 : start - 33) / bar.wide, isHeavy ? hauling : running);
+      await play([{ left: isLeft, down: 1, ms: 50 }, { ...bend, ms: 90 }]);
+    } while (spot(filled(), size)[0] !== start); // you were on another tab, so a lot came in at once? Then he walks on
     const [right, down] = spotOf(0, wide, bend);
     const from = [x * bar.wide + right, floor - 32 + down];
     carried.shift();
@@ -214,7 +217,7 @@ export function makeRunner(rex) {
       for (let to = 0.18; ; to = to < 0.5 ? 0.55 + Math.random() * 0.2 : 0.18 + Math.random() * 0.15) {
         await walk(to, sniffing);
         await play([{ ...sniffing(to < 0.5)[1], ms: 380 }, { left: to < 0.5, ms: 260 }]);
-        if (!bar.isLooking && to > 0.5) break;
+        if ((!bar.isLooking || bar.isOver) && to > 0.5) break;
       }
       sign = null;
     },
@@ -233,10 +236,6 @@ export function makeRunner(rex) {
     },
 
     async bring() {
-      if (bar.isStuck && ready() < 1) { // nothing comes in? Then he waits here
-        pose(scenes.stand);
-        return until(() => bar.isOver || !bar.isStuck || ready() >= 1);
-      }
       await walk(1 - 26 / bar.wide);
       await jump(true);
       const last = bar.pieces.at(-1)?.size ?? 0;
