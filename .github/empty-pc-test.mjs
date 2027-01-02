@@ -264,7 +264,8 @@ await step("a new Windows falls asleep by itself, and the check-up has a button 
 });
 
 // 4. Use it.
-const rowOf = (name) => app.inPage(`[...document.querySelectorAll("#asked li")].find((one) => one.innerText.includes("${name}"))?.innerText.replace(/\\s+/g, " ") ?? ""`);
+// It's on top or in the list while it comes in. Once it's ready, it leaves that page, and then it's in the Library.
+const rowOf = (name) => app.inPage(`[...document.querySelectorAll("#going, #asked li")].find((one) => one.innerText.includes("${name}"))?.innerText.replace(/\\s+/g, " ") ?? ""`);
 await step("a movie from the library folder to Ready", async () => {
   await app.goTo("/");
   const added = await until("the movie on the list", async () => {
@@ -278,11 +279,21 @@ await step("a movie from the library folder to Ready", async () => {
   const bars = "-f lavfi -i testsrc=duration=660:size=320x240:rate=1 -f lavfi -i sine=duration=660 -pix_fmt yuv420p".split(" ");
   await start(`${process.env.ProgramFiles}\\Jellyfin\\Server\\ffmpeg.exe`, [...bars, path.join(folder, "Night of the Living Dead (1968) 480p.mkv")]);
   await ask("Radarr", "/api/v3/command", { name: "DownloadedMoviesScan", path: folder, importMode: "Copy" });
-  await until("Ready", async () => (await rowOf("Night of the Living Dead")).includes("Ready."), 240);
+  const start = Date.now();
+  const age = () => `${Math.round((Date.now() - start) / 1000)} s`;
+  const said = []; // what the page says, and since when
+  await until("Ready", async () => {
+    const { asked } = await app.inPage('fetch("/api/status").then((reply) => reply.json())');
+    const { state, words } = asked.find((one) => one.title === "Night of the Living Dead") ?? {};
+    if (!said.at(-1)?.endsWith(`${state} ${words}`)) said.push(`${age()} ${state} ${words}`);
+    return state === "ready";
+  }, 240).catch((error) => { throw new Error(`${error.message} ${said.join(" | ")}`); });
   const { movieFile } = (await ask("Radarr", "/api/v3/movie")).find((one) => one.hasFile);
   assert.equal(powershell(`(Get-Item -LiteralPath '${movieFile.path}').LinkType`), "HardLink", powershell(`icacls '${folder}' /t`));
+  await app.goTo("/library.html");
+  await until("the movie in the Library", () => app.inPage('document.querySelector("#covers").innerHTML.includes("Night of the Living Dead")'));
   await app.picture("empty-5-ready");
-  return `${added} > ${await rowOf("Night of the Living Dead")}`;
+  return `${added} > ${said.join(" | ")} > in the Library`;
 });
 await step("the next day Radarr has stopped, and so has Jellyfin. A press starts Radarr, and says what to do about Jellyfin", async () => {
   run("net stop Radarr", os.tmpdir());
