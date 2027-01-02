@@ -6,6 +6,7 @@ import { execFile } from "node:child_process";
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { setTimeout as wait } from "node:timers/promises";
 import { DatabaseSync } from "node:sqlite";
 import { promisify } from "node:util";
 import { finish, here, isRunning, openApp, powershell, program as installed, run, step, until, wholeScreen, windows } from "./on-windows.mjs";
@@ -54,7 +55,7 @@ const isOver = async () => /your turn$|and connected$|isn't finished yet$/.test(
 const yourTurn = "Now it's your turn"; // the first time
 const allDone = "All five apps are installed and connected"; // and later on, when there's a menu
 // Every message that Windows has shown. It keeps them in a file, for the list next to the clock.
-function messages() {
+function messages(about = "Couchstack") {
   const from = path.join(process.env.LOCALAPPDATA, "Microsoft/Windows/Notifications");
   const to = mkdtempSync(path.join(os.tmpdir(), "messages-"));
   const name = "wpndatabase.db"; // Windows is still writing in it, so look in a copy
@@ -62,7 +63,7 @@ function messages() {
   const book = new DatabaseSync(path.join(to, name));
   const all = book.prepare("SELECT Payload FROM Notification").all().map(({ Payload }) => Buffer.from(Payload ?? "").toString("utf8"));
   book.close();
-  return all.filter((one) => one.includes("Couchstack")).map((one) => [...one.matchAll(/<text[^>]*>([^<]*)/g)].map(([, words]) => words).join(" / "));
+  return all.filter((one) => one.includes(about)).map((one) => [...one.matchAll(/<text[^>]*>([^<]*)/g)].map(([, words]) => words).join(" / "));
 }
 const makeWindow = (size) => powershell(`
   Add-Type -Namespace Real -Name Window -MemberDefinition '[DllImport("user32.dll")] public static extern bool ShowWindow(IntPtr one, int how);'
@@ -273,6 +274,7 @@ await step("a movie from the library folder to Ready", async () => {
     if (!(await rowOf("Night of the Living Dead"))) await post("/api/add", { kind: "movie", number: 10331 });
     return rowOf("Night of the Living Dead");
   }, 120);
+  await app.goTo("/library.html"); // on Search you'd see it yourself, and then Windows says nothing
   // Eleven minutes of colored bars and a beep. Jellyfin brings the program that makes them.
   const folder = `${movies}\\downloads\\Night of the Living Dead (1968) 480p`;
   mkdirSync(folder, { recursive: true });
@@ -294,6 +296,13 @@ await step("a movie from the library folder to Ready", async () => {
   await until("the movie in the Library", () => app.inPage('document.querySelector("#covers").innerHTML.includes("Night of the Living Dead")'));
   await app.picture("empty-5-ready");
   return `${added} > ${said.join(" | ")} > in the Library`;
+});
+await step("and Windows says that it's ready to watch, one time", async () => {
+  await until("the message", () => messages("Ready to watch").length, 130);
+  await wait(70_000); // the next time it looks
+  const all = messages("Ready to watch");
+  assert.deepEqual(all, ["Ready to watch / Night of the Living Dead"]);
+  return all.join(", ");
 });
 await step("the next day Radarr has stopped, and so has Jellyfin. A press starts Radarr, and says what to do about Jellyfin", async () => {
   run("net stop Radarr", os.tmpdir());

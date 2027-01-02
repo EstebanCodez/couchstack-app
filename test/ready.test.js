@@ -46,6 +46,15 @@ test("it was here before Couchstack started: that's no news", async (t) => {
   assert.equal(world.told, undefined);
 });
 
+test("you add it, and it's in before the minute is over: you still hear it, and once", async (t) => {
+  const { world, minute } = await begin(t);
+  await minute();
+  const soon = new Date(Date.now() + 60_000).toISOString(); // Radarr can be on another PC, with a clock that's a minute ahead
+  put(world, movie(world, "Nosferatu"), { wanted: true, ...now, came: soon });
+  for (let i = 0; i < 3; i++) await minute();
+  assert.deepEqual(world.told, ["Ready to watch"]);
+});
+
 test("a whole season is one message, and not six. And the next season says that there's more", async (t) => {
   const { world, minute } = await begin(t);
   const mine = put(world, show(world, "Pioneer One"), { wanted: true, seasons: [1], stage: "downloading", percent: 10 });

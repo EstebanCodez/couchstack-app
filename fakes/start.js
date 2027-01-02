@@ -135,6 +135,7 @@ Then load the page again, and click "Setup":
   break all
   shows            your only search site has no movies
   site             you add one in Prowlarr that has movies and shows
+  older            there's a newer qBittorrent and Jellyfin
 And to see what somebody sees the first time, or when you've made a new version:
   forget           your app doesn't know the five yet
                    (for Jellyfin, the name is practice and the password is popcorn)
@@ -170,6 +171,7 @@ const commands = {
     const site = { id: 1, name: "Pretend site", enable: true, enableAutomaticSearch: true, capabilities: { categories: [{ id: 2000 }, { id: 5000 }] } };
     prowlarr.sites = sonarr.sites = radarr.sites = [site];
   },
+  older: () => (world.versions = { qbittorrent: { mine: "5.3.1", all: ["5.3.2", "5.3.1"] }, jellyfin: { mine: "12.3.0", all: ["12.4", "12.3"] } }),
   forget: () => {
     world.setup.qbittorrent.keys = 0; // like most people's: nobody made a key in there yet
     return startOurs([]);

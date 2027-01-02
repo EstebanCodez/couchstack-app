@@ -38,7 +38,8 @@ await step("both of them set up, the way we do that", async () => {
   await until("qBittorrent", () => isAwake(qbittorrent), 90);
   await setUpQbittorrent(qbittorrent, who);
   await ask(qbittorrent, "/api/v2/torrents/add", { method: "POST", form: { urls: `magnet:?xt=urn:btih:${"1".repeat(40)}&dn=pretend` } });
-  await until("Jellyfin", () => isAwake(jellyfin), 120);
+  // While it starts, it says so on a page of its own. That's an answer too, so look who it is.
+  await until("Jellyfin", async () => (await (await fetch(`${jellyfin.address}/System/Info/Public`)).json()).ProductName, 120);
   const places = { movies: path.join(folder, "movies"), tv: path.join(folder, "tv") };
   for (const place of Object.values(places)) mkdirSync(place);
   await setUpJellyfin(jellyfin, who, places);
