@@ -1,6 +1,5 @@
 // Does our button really get a newer qBittorrent and Jellyfin? On a real Windows computer, that starts with older ones.
 import assert from "node:assert/strict";
-import { mkdirSync } from "node:fs";
 import path from "node:path";
 import { ask, isAwake } from "../server/apps.js";
 import { findNewer, update } from "../server/versions.js";
@@ -16,7 +15,6 @@ const qbittorrent = { name: "qBittorrent", type: "qbittorrent", address: "http:/
 const jellyfin = { name: "Jellyfin", type: "jellyfin", address: "http://127.0.0.1:8096", key: "" };
 const stack = { pc: windows, qbittorrent, jellyfin };
 const folder = "C:\\data"; // Jellyfin may not look in your own folders
-mkdirSync(folder, { recursive: true });
 const wanted = {}; // the newest one that we'd take
 
 await step("what there is", async () => {
@@ -40,8 +38,8 @@ await step("both of them set up, the way we do that", async () => {
   await ask(qbittorrent, "/api/v2/torrents/add", { method: "POST", form: { urls: `magnet:?xt=urn:btih:${"1".repeat(40)}&dn=pretend` } });
   // While it starts, it says so on a page of its own. That's an answer too, so look who it is.
   await until("Jellyfin", async () => (await (await fetch(`${jellyfin.address}/System/Info/Public`)).json()).ProductName, 120);
-  const places = { movies: path.join(folder, "movies"), tv: path.join(folder, "tv") };
-  for (const place of Object.values(places)) mkdirSync(place);
+  const places = { downloads: path.join(folder, "downloads"), movies: path.join(folder, "movies"), tv: path.join(folder, "tv") };
+  await windows.makeFolders(places);
   await setUpJellyfin(jellyfin, who, places);
   assert.ok(qbittorrent.key && jellyfin.key, "there's a key missing");
 });
