@@ -51,16 +51,25 @@ export function startQbittorrent({ port, world }) {
       "POST /api/v2/app/setPreferences": ({ body }) => {
         const { web_ui_username: name, web_ui_password: password, ...rest } = JSON.parse(body.json);
         if (name) mine().who = { name, password };
-        // Another card? Then it looks for that one. With the one it has already, it does nothing.
-        const { current_network_interface: old } = world.network;
-        Object.assign(world.network, rest);
-        if (world.network.current_network_interface !== old) {
-          world.isDeaf = false;
-          world.tiedName = cardsOf(world).find((card) => card.value === world.network.current_network_interface)?.name ?? world.tiedName; // a card that isn't there: it keeps the old name
+        if (rest.dht && world.trips) {
+          world.trips = false; // it stops halfway, and only once
+          return [500];
         }
+        const old = { ...world.network };
+        Object.assign(world.network, rest);
+        const isNew = (key) => world.network[key] !== old[key];
+        // Another card? Then it looks for that one. With the one it has already, it does nothing.
+        if (isNew("current_network_interface")) world.tiedName = cardsOf(world).find((card) => card.value === world.network.current_network_interface)?.name ?? world.tiedName; // a card that isn't there: it keeps the old name
+        // Another card or port is a new door, and then it forgets everybody it knew. Until its DHT goes off and on. No card, no door.
+        if (isNew("current_network_interface") || (isNew("listen_port") && world.isDeaf !== true)) world.isDeaf = "alone";
+        if (isNew("dht") && world.network.dht && world.isDeaf === "alone") world.isDeaf = false;
         return [200];
       },
-      "GET /api/v2/transfer/info": () => [200, { connection_status: world.isDeaf ? "disconnected" : "connected", dl_info_speed: 0 }],
+      "GET /api/v2/transfer/info": () => [200, { connection_status: world.isDeaf === true ? "disconnected" : "connected", dl_info_speed: 0, dht_nodes: world.isDeaf ? 0 : 300 }],
+      "POST /api/v2/torrents/reannounce": ({ body }) => {
+        world.asked = body.hashes;
+        return [200];
+      },
       "GET /api/v2/app/networkInterfaceList": () => [200, cardsOf(world).map(({ name, value }) => ({ name, value }))],
       "GET /api/v2/app/networkInterfaceAddressList": ({ params }) => [
         200,

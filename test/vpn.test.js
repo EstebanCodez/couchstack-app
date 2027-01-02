@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { mkdir, mkdtemp, readFile, rm, utimes, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { setTimeout as wait } from "node:timers/promises";
 import { startAll } from "../fakes/all.js";
 import { makeBox } from "../fakes/box.js";
 import { movie, put } from "../fakes/world.js";
@@ -47,16 +48,25 @@ test("no VPN on this PC: that's up to you, so it can wait. Is there one, and nob
   assert.deepEqual([card.later, card.wrong], [true, "Your downloads don't go through a VPN."]);
 });
 
-test("after a restart, qBittorrent was there before your VPN: within a minute it gets its card again, and looks again", async (t) => {
+test("qBittorrent is stuck, because your VPN came on after it, or stopped for a moment: it gets woken up", async (t) => {
   t.mock.timers.enable({ apis: ["setInterval"] }); // here we say when a minute is over
   const { ask, world } = await startAll(t);
   put(world, movie(world, "Nosferatu"), { wanted: true, stage: "downloading", percent: 40 });
-  world.isDeaf = true;
   const comesIn = async () => /^Downloading, 40%\. About/.test((await ask("/api/status")).answer.asked[0].words);
-  assert.equal(await comesIn(), false);
-  t.mock.timers.tick(60_000);
-  assert.ok(await until(comesIn, 5));
-  assert.equal(world.network.current_network_interface, "vpn-card");
+  // No door at all: it helps right away. A door, and nobody it knows: that can be a new start, so it gets a minute for it.
+  // And once more, with a qBittorrent that stops halfway. Then the next minute finishes it.
+  for (const [isDeaf, minutes, trips] of [[true, 1], ["alone", 2], ["alone", 3, true]]) {
+    Object.assign(world, { isDeaf, trips, asked: undefined });
+    for (let minute = 1; minute <= minutes; minute++) {
+      assert.equal(await comesIn(), false, `${isDeaf}, before look ${minute}`);
+      t.mock.timers.tick(60_000);
+      await wait(300);
+    }
+    assert.ok(await until(comesIn, 5), String(isDeaf));
+    assert.deepEqual([world.network.current_network_interface, world.network.dht, world.asked], ["vpn-card", true, "all"]);
+    t.mock.timers.tick(60_000); // a minute where all is well
+    await wait(300);
+  }
 });
 
 test("a fixed address that isn't your VPN's: the light doesn't say that it's on, and your pick takes it away", async (t) => {
@@ -136,7 +146,7 @@ test("Proton VPN is here, but not on: one click opens it. Isn't it here? Then it
 
 test("Proton VPN comes on: qBittorrent gets its card and its port, and you did nothing", async (t) => {
   t.mock.timers.enable({ apis: ["setInterval"] });
-  const { world } = await startAll(t);
+  const { ask, world } = await startAll(t);
   Object.assign(world.network, { current_network_interface: "not-picked-yet", listen_port: 6881, upnp: true });
   world.proton.port = 36652;
   t.mock.timers.tick(60_000);
@@ -145,6 +155,9 @@ test("Proton VPN comes on: qBittorrent gets its card and its port, and you did n
   world.proton.port = 41999; // you connected again
   t.mock.timers.tick(60_000);
   assert.ok(await until(async () => world.network.listen_port === 41999, 5));
+  world.proton.port = 42000; // and once more, while you have the VPN page open
+  await ask("/api/vpn");
+  assert.deepEqual([world.network.listen_port, world.isDeaf], [42000, false], "another port is a new door, so it has to find the others again");
 });
 
 test("you picked another VPN, and qBittorrent has to look for it again: Proton never takes its place", async (t) => {

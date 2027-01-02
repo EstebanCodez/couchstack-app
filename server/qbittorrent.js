@@ -155,8 +155,8 @@ export async function syncProton(stack) {
 
 export async function givePort(stack, now) {
   if (!now.more?.port || now.more.isSame) return now;
-  const wanted = JSON.stringify({ listen_port: now.more.port, random_port: false, upnp: false });
-  await ask(stack.qbittorrent, "/api/v2/app/setPreferences", { method: "POST", form: { json: wanted } });
+  await change(stack.qbittorrent, { listen_port: now.more.port, random_port: false, upnp: false });
+  await findOthers(stack).catch(() => {}); // the look every minute does it too
   return now;
 }
 
@@ -177,23 +177,50 @@ export async function pickVpn(stack, value) {
   const { cards } = await readVpn(stack);
   if (!cards.some((card) => card.value === value)) throw new Problem("That VPN is gone. Turn it back on, and it shows up here again.", 400);
   await tieTo(stack.qbittorrent, value, { current_interface_address: "" });
+  await findOthers(stack).catch(() => {}); // the look every minute does it too
   stack.protonFailed = false; // you have one now
   return readVpn(stack);
 }
 
-function tieTo(qbittorrent, card, more) {
-  const wanted = JSON.stringify({ current_network_interface: card, ...more });
-  return ask(qbittorrent, "/api/v2/app/setPreferences", { method: "POST", form: { json: wanted } });
+const tieTo = (qbittorrent, card, more) => change(qbittorrent, { current_network_interface: card, ...more });
+const change = (qbittorrent, settings) =>
+  ask(qbittorrent, "/api/v2/app/setPreferences", { method: "POST", form: { json: JSON.stringify(settings) } });
+
+// qBittorrent can get stuck, in two ways. Once a minute we look if it is, and then we help.
+export async function lookAgain(stack) {
+  const { qbittorrent, box, pc } = stack;
+  if (!qbittorrent) return;
+  const light = box ? box.light() : await checkVpn(qbittorrent, pc);
+  if (light.paused) stack.alone = 1; // is your VPN back at the next look? Then one look is enough
+  if (light.paused || light.state === "unknown") return;
+  const [line, settings] = await Promise.all([ask(qbittorrent, "/api/v2/transfer/info"), ask(qbittorrent, "/api/v2/app/preferences")]);
+
+  // 1. It has no door. After a restart of your PC, it's often there before your VPN is, and on Windows it never looks for its card
+  // again. Take that card away and give it back, and it does.
+  const isQuiet = line.dl_info_speed === 0; // is something coming in? Then we leave it alone
+  const hasNoDoor = isQuiet && !box && light.state === "on" && line.connection_status === "disconnected";
+  // Not noCard, because that one means you never picked. Then Proton VPN could take the place of the VPN you did pick.
+  if (hasNoDoor) for (const card of ["looking-again", settings.current_network_interface]) await tieTo(qbittorrent, card);
+
+  // 2. It has a door, and it knows nobody. That's fine when it started a moment ago, so we look twice. Still nobody after that? Then
+  // it can be your VPN that keeps them out, so we only try again every ten minutes.
+  stack.alone = isQuiet && settings.dht && line.dht_nodes === 0 ? (stack.alone ?? 0) + 1 : 0;
+  const isStuck = stack.alone === 2 || (stack.alone > 0 && stack.alone % 10 === 0);
+  if (hasNoDoor || isStuck || stack.isHalfway) await findOthers(stack);
 }
 
-// On Windows, qBittorrent looks for its card when it starts, and never again. After a restart, that's often before your VPN is on.
-// Then the light is green, and still nothing comes in. Take its card away and give it back, and it looks again.
-export async function lookAgain(stack) {
-  const { light, picked } = await readVpn(stack);
-  const { connection_status: line, dl_info_speed: speed } = await ask(stack.qbittorrent, "/api/v2/transfer/info");
-  if (light.state !== "on" || line !== "disconnected" || speed > 0) return;
-  // Not noCard, because that one means you never picked. Then Proton VPN could take the place of the VPN you did pick.
-  for (const card of ["looking-again", picked]) await tieTo(stack.qbittorrent, card);
+// Did your VPN stop for a moment, or does qBittorrent have another card or port? Then it gets a new door, and it forgets everybody
+// it knew. Its globe is green, it says 0 nodes, and nothing comes in until you close it and open it again. That's a mistake in
+// qBittorrent. DHT is how it finds others, so that goes off and on. And it asks your sites again who has your movies.
+async function findOthers(stack) {
+  const { qbittorrent } = stack;
+  const { dht } = await ask(qbittorrent, "/api/v2/app/preferences");
+  if (dht || stack.isHalfway) {
+    stack.isHalfway = true; // does qBittorrent close in between? Then it still gets its DHT back, a minute later
+    for (const isOn of [false, true]) await change(qbittorrent, { dht: isOn });
+    stack.isHalfway = false;
+  }
+  await ask(qbittorrent, "/api/v2/torrents/reannounce", { method: "POST", form: { hashes: "all" } });
 }
 
 // Everything that isn't finished, by its id. Radarr and Sonarr know these ids too, but in capitals.
