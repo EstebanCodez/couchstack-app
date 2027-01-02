@@ -498,7 +498,7 @@ test("from Proton's own folder to an answer. It remembers your server, because t
 
 test("qBittorrent closed while it was looking for your VPN again: it gets its own card back, whatever VPN that is", async (t) => {
   const { pc, world } = await startAll(t);
-  world.cards.push({ name: "NordLynx", value: "nord-card", addresses: ["10.5.0.2"] }, { name: "Ethernet", value: "eth-card", addresses: ["192.168.1.22"] });
+  world.cards.push({ name: "NordLynx", value: "nord-card", addresses: ["10.9.0.5"] }, { name: "Ethernet", value: "eth-card", addresses: ["192.168.1.22"] });
   const qbittorrent = { type: "qbittorrent", name: "qBittorrent", address: world.addresses.qbittorrent, key: "pretend-key" };
   const box = { light: () => ({ name: "VPN on", state: "on" }) };
   const again = "looking-again";

@@ -332,6 +332,7 @@ await step("the button opens Proton VPN, and until you sign in, no VPN is on the
 
 async function pressAgain(button) {
   await app.click(button);
+  await until("the form", () => app.inPage('!document.querySelector("#fresh").hidden'), 60); // it asks Windows a few things first
   await app.inPage(`(() => {
     const form = document.querySelector("#fresh");
     form.name.value = ${JSON.stringify(username)};
@@ -339,7 +340,7 @@ async function pressAgain(button) {
     form.querySelector("[type=checkbox][required]").checked = true;
     form.querySelector("button").click();
   })()`);
-  await until("the start", async () => !/again$/.test(await title()), 60);
+  await until("the start", async () => !/^Finish setup$|again$/.test(await title()), 60);
   await until("the end", isOver, 300);
 }
 

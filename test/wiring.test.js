@@ -259,9 +259,9 @@ test("all of it on another PC: the door number still says which qBittorrent is y
 
   // You know it as localhost, and Radarr knows it by your PC's address. One with your number is yours, and then the one next to it isn't.
   const here = "http://localhost:8080";
-  assert.deepEqual(await look(here, at("192.168.1.5", 8080, 1)), [1, undefined]);
-  assert.deepEqual(await look(here, at("192.168.1.5", 8081, 2), at("192.168.1.5", 8080, 1)), [2, "192.168.1.5:8081"]);
-  assert.deepEqual(await look(here, at("192.168.1.5", 8081, 2)), [2, undefined]); // only maybe another one, so no false alarm
+  assert.deepEqual(await look(here, at("10.2.0.2", 8080, 1)), [1, undefined]);
+  assert.deepEqual(await look(here, at("10.2.0.2", 8081, 2), at("10.2.0.2", 8080, 1)), [2, "10.2.0.2:8081"]);
+  assert.deepEqual(await look(here, at("10.2.0.2", 8081, 2)), [2, undefined]); // only maybe another one, so no false alarm
 });
 
 test("Jellyfin skipped an empty folder. There's something in it by now, so the script makes it look again", async (t) => {
