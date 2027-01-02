@@ -47,7 +47,7 @@ const write = (one) => {
   if (Array.isArray(one)) return Buffer.concat([Buffer.from("l"), ...one.map(write), Buffer.from("e")]);
   return Buffer.concat([Buffer.from("d"), ...Object.keys(one).sort().flatMap((key) => [write(key), write(one[key])]), Buffer.from("e")]);
 };
-const hosts = (port, file = "") => ["192.0.2.1", "site.leak-test.example", "[2001:db8:2::1]"].map((host) => `http://${host}:${port}/${file}`);
+const hosts = (port, file = "") => ["192.0.2.1", "site.leak-test.example", "[2001:db8:2::1]", `site${count}.leak-test.invalid`].map((host) => `http://${host}:${port}/${file}`);
 let count = 0;
 async function addOne() {
   const name = `pretend-${++count}.bin`;
@@ -62,37 +62,48 @@ async function addOne() {
 // Everything that makes qBittorrent talk, and our own switch in between.
 async function poke() {
   await addOne();
-  await set({ dht: false });
-  await set({ dht: true });
+  await set({ dht: false, upnp: false, lsd: false });
+  await set({ dht: true, upnp: true, lsd: true });
   await post("reannounce", { hashes: "all" });
   const hashes = (await ask(app, "/api/v2/torrents/info")).map((one) => one.hash).join("|");
   await post("addPeers", { hashes, peers: "192.0.2.50:6881|192.0.2.51:6882|[2001:db8:2::50]:6881" });
 }
 
 // What Windows saw go out while the job ran. Every packet has the address it came from, and the card it was on.
-let cards = {};
+const nameCards = (list) => Object.fromEntries(list.flatMap((one) => one.Components ?? [one]).map((one) => [one.Id, one.Name]));
 async function watch(job, seconds = 12) {
-  await ps(`pktmon stop; pktmon filter remove; pktmon filter add four -i 192.0.2.0/24; pktmon filter add six -i 2001:db8:2::/48; pktmon start --capture --comp nics --pkt-size 0 --file-name '${temp("seen.etl")}'`);
+  await ps(`pktmon stop; pktmon filter remove; pktmon filter add four -i 192.0.2.0/24; pktmon filter add six -i 2001:db8:2::/48; pktmon filter add names -p 53; pktmon filter add router -p 5351; pktmon filter add home -i 239.192.152.143; pktmon start --capture --comp nics --pkt-size 0 --file-name '${temp("seen.etl")}'`);
   await job();
   await wait(seconds * 1000);
-  const said = await ps(`pktmon stop; pktmon etl2txt '${temp("seen.etl")}' --out '${temp("seen.txt")}'`);
-  const text = readFileSync(temp("seen.txt"), "utf8");
-  const seen = {};
-  for (const one of text.split(/\n(?=\S*\d\d:\d\d:\d\d)/)) {
-    const [, from, to] = /([\da-f.:]+)[.:]\d+ > ((?:192\.0\.2\.|2001:db8:2:)[\da-f.:]+)/i.exec(one) ?? [];
+  const cards = nameCards(JSON.parse(await ps("pktmon list --json")));
+  await ps(`pktmon stop; pktmon etl2txt '${temp("seen.etl")}' --out '${temp("seen.txt")}'`);
+  const raw = readFileSync(temp("seen.txt"));
+  const text = raw.toString(raw[0] === 0xff ? "utf16le" : "utf8"); // Windows writes two bytes for every letter
+  const seen = {}, names = {};
+  let card, home = 0, all = 0;
+  for (const line of text.split("\n")) {
+    card = /Component (\d+)/.exec(line)?.[1] ?? card;
+    const [, from, to, port] = /([\da-f.:]+)\.\d+ > ([\da-f.:]+)\.(\d+):/i.exec(line) ?? [];
     if (!from) continue;
-    const card = cards[/Component (\d+)/.exec(one)?.[1]] ?? `card ${/Component (\d+)/.exec(one)?.[1]}`;
-    const what = /\.7090|7090:/.test(to) ? "website" : /7080/.test(to) ? "site" : /7081/.test(to) ? "site (udp)" : /7001/.test(to) ? "DHT" : "others";
-    const key = `${card} from ${from}`;
+    const name = /([\w-]+\.leak-test\.invalid)/.exec(line)?.[1];
+    if (port === "53") {
+      if (name) names[`${name} by ${cards[card] ?? card}`] = (names[`${name} by ${cards[card] ?? card}`] ?? 0) + 1;
+      continue;
+    }
+    if (!/^(192\.0\.2\.|2001:db8:2:|239\.)/.test(to) && port !== "5351") continue; // an answer, and that comes in
+    all++;
+    const isVpn = [me, "2001:db8:9::2"].includes(from) && /wireguard|^undefined$/i.test(String(cards[card]));
+    if (!isVpn) home++;
+    const what = { 7090: "website", 7080: "site", 7081: "site (udp)", 7001: "DHT", 5351: "router", 6771: "home network" }[port] ?? "others";
+    const key = `${isVpn ? "VPN" : `HOME (${cards[card] ?? card})`} from ${from}`;
     (seen[key] ??= {})[what] = (seen[key][what] ?? 0) + 1;
   }
-  const isHome = (key) => !key.includes("WireGuard") && !key.includes("HomeVPN");
-  return { home: Object.entries(seen).filter(([key]) => isHome(key)), all: JSON.stringify(seen), said, text };
+  return { home, all, text, said: `${JSON.stringify(seen)}${Object.keys(names).length ? `, names asked: ${JSON.stringify(names)}` : ""}` };
 }
 const safe = async (job, seconds) => {
-  const { home, all } = await watch(job, seconds);
-  if (home.length) throw new Error(`Something left by your home line: ${all}`);
-  return `nothing by your home line. Seen: ${all}`;
+  const { home, said } = await watch(job, seconds);
+  if (home) throw new Error(`Something left by your home line: ${said}`);
+  return `nothing by your home line. Seen: ${said}`;
 };
 
 await step("the two programs", () => ps("winget install qBittorrent.qBittorrent WireGuard.WireGuard --exact --source winget --silent --accept-package-agreements --accept-source-agreements --disable-interactivity | Select-Object -Last 2"));
@@ -110,20 +121,15 @@ await step("a qBittorrent like ours, and a home line with the new internet too",
   const build = await ask(app, "/api/v2/app/buildInfo");
   return `${await (await fetch(`${app.address}/api/v2/app/version`, { headers: { Authorization: `Bearer ${app.key}` } })).text()}, libtorrent ${build.libtorrent}. Home line: ${line}`;
 });
-await step("nobody picked a VPN yet, and everything that makes it talk", () => safe(async () => { await set({ dht_bootstrap_nodes: "192.0.2.1:7001,[2001:db8:2::1]:7001", lsd: false, upnp: false }); await poke(); }));
-await step("the VPN goes on, and the cards get their names", async () => {
-  await up();
-  const list = JSON.parse(await ps("pktmon list --json"));
-  const all = list.flatMap ? list.flatMap((one) => one.Components ?? [one]) : [];
-  cards = Object.fromEntries(all.map((one) => [one.Id, one.Name]));
-  return JSON.stringify(cards);
-});
+await step("nobody picked a VPN yet, and everything that makes it talk", () => safe(async () => { await set({ dht_bootstrap_nodes: "192.0.2.1:7001,[2001:db8:2::1]:7001", lsd: true, upnp: true }); await poke(); }));
+await step("the VPN goes on", up);
 // Without this one, the rest says nothing. Here we do want to see your home line.
 await step("does Windows see it, when qBittorrent may use everything?", async () => {
   await set({ current_network_interface: "" });
-  const { home, all, text, said } = await watch(poke);
-  if (!home.length) throw new Error(`It sees nothing, so this test is worth nothing. ${all} ${said.slice(-300)} ${text.slice(0, 600)}`);
-  return all;
+  const { home, text, said } = await watch(poke);
+  const lines = text.split("\n").filter((line) => / > /.test(line));
+  if (!home) throw new Error(`It sees nothing, so this test is worth nothing. ${said} ${lines.length} lines, like ${lines.slice(0, 3).join(" ")}`);
+  return `${said}. A line looks like this: ${lines[0]}`;
 });
 const pick = async () => ours.pickVpn(stack, (await ours.readVpn(stack)).cards.find((one) => one.name === "HomeVPN").value);
 let card;
@@ -173,8 +179,8 @@ await step("the VPN comes back, and our app helps", () => safe(async () => {
 }));
 await step("and once more: would Windows have seen it?", async () => {
   await set({ current_network_interface: "" });
-  const { home, all } = await watch(poke);
-  if (!home.length) throw new Error(`No. So this test is worth nothing. ${all}`);
-  return all;
+  const { home, said } = await watch(poke);
+  if (!home) throw new Error(`No. So this test is worth nothing. ${said}`);
+  return said;
 });
 finish();
