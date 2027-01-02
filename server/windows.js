@@ -102,11 +102,17 @@ export const windows = {
       "<Config>", "  <BindAddress>127.0.0.1</BindAddress>", `  <Port>${door}</Port>`, "  <LaunchBrowser>False</LaunchBrowser>", "</Config>",
     ]),
 
-  // qBittorrent shows its web page only when its settings say so. So we write those before it starts for the first time.
-  // Did you uninstall it once? Then those from last time get another name.
+  // qBittorrent shows its web page only when its settings say so, and with these it can't download anything until you pick a VPN.
+  // So we write them before it starts for the first time. Did you uninstall it once? Then those from last time get another name.
   async writeFirstSettings({ name, password }, card, folder, wasGone) {
     const file = `${APPDATA}\\qBittorrent\\qBittorrent.ini`;
-    if (wasGone) await rename(file, `${file}.${Date.now()}.old`).catch(() => {}); // usually there are none
+    if (wasGone) {
+      await rename(file, `${file}.${Date.now()}.old`).catch((error) => {
+        if (error.code === "ENOENT") return; // there are none, and that's how it usually is
+        console.error(error);
+        throw new Problem("Old settings of qBittorrent are in the way. Restart your PC, then try again."); // it would start with those
+      });
+    }
     const isNew = await writeFirst(file, [
       "[LegalNotice]", "Accepted=true", // you checked that on our page
       "[BitTorrent]", `Session\\Interface=${card}`, `Session\\InterfaceName=${card}`,

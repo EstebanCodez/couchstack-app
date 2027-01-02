@@ -79,7 +79,17 @@ function isCleanedUp({ network, setup }, item) {
 export function seeds(world) {
   const hashes = (body) => body.hashes.split("|");
   return {
-    "POST /api/v2/torrents/stop": ({ body }) => [200, void world.stopped.push(...hashes(body))],
+    // A download that stops lets go of everybody it was talking to.
+    "POST /api/v2/torrents/stop": ({ body }) => {
+      (world.letGo ??= []).push(...hashes(body));
+      world.stopped.push(...hashes(body));
+      return [200];
+    },
+    "POST /api/v2/torrents/setForceStart": ({ body }) => {
+      (world.forced ??= []).push(...hashes(body));
+      world.stopped = world.stopped.filter((one) => !hashes(body).includes(one));
+      return [200];
+    },
     "POST /api/v2/torrents/start": ({ body }) => [200, void (world.stopped = world.stopped.filter((one) => !hashes(body).includes(one)))],
     "POST /api/v2/torrents/delete": ({ body }) => {
       if (body.deleteFiles === "true") world.thrownOut.push(...hashes(body));

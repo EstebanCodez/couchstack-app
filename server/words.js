@@ -1,4 +1,5 @@
 // The translator. It turns what the apps say into sentences.
+import { withoutKeys } from "./apps.js";
 
 // What qBittorrent calls it, and what it means. "downloading" isn't here, because that one gets a number.
 const downloadWords = {
@@ -119,7 +120,7 @@ function describeMove(app, lines) {
   const said = [...new Set(lines.flatMap(messagesOf))].join(" "); // twelve episodes can all say the same thing
   if (!said) return { words: "Moving to your library.", state: "waiting", percent: 100 };
   const known = translations.find(([piece]) => said.includes(piece));
-  return { words: known ? known[1].replaceAll("APP", app) : `${app} says: ${said}`, state: "stuck" };
+  return { words: known ? known[1].replaceAll("APP", app) : `${app} says: ${withoutKeys(said)}`, state: "stuck" };
 }
 
 // Radarr and Sonarr give a list of messages, sometimes with only a title, or one sentence somewhere else.

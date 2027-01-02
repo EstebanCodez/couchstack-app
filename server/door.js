@@ -20,7 +20,11 @@ const labels = {
 // themoviedb, Sonarr from thetvdb, and data: is a picture that comes as text, like the QR code.
 // The last part keeps our page out of other people's pages.
 const posters = "https://image.tmdb.org https://artworks.thetvdb.com";
-const rules = `default-src 'self'; img-src 'self' data: ${posters}; frame-ancestors 'none'`;
+const rules = {
+  "Content-Security-Policy": `default-src 'self'; img-src 'self' data: ${posters}; frame-ancestors 'none'`,
+  "Referrer-Policy": "same-origin", // those two don't get to hear which page you're on
+  "X-Content-Type-Options": "nosniff", // the label below is right, so don't guess
+};
 
 // files: the only ones anybody can get.
 // home: which of them you get when you don't ask for one.
@@ -68,7 +72,7 @@ async function readJson(req) {
 }
 
 function sendJson(res, number, data) {
-  res.writeHead(number, { "Content-Type": "application/json" });
+  res.writeHead(number, { ...rules, "Content-Type": "application/json" });
   res.end(JSON.stringify(data));
 }
 
@@ -76,6 +80,6 @@ async function sendFile(res, name, dress = (page) => page) {
   const contents = await readFile(new URL(name, publicFolder));
   const kind = name.split(".").at(-1);
   const label = labels[kind];
-  res.writeHead(200, { "Content-Type": label, "Content-Security-Policy": rules });
+  res.writeHead(200, { ...rules, "Content-Type": label });
   res.end(kind === "html" ? dress(contents) : contents);
 }

@@ -140,6 +140,8 @@ test("Radarr's words become ours", () => {
   const short = "One or more episodes expected in this release were not imported or missing from the release"; // the others can be in
   assert.match(movie({ line: { statusMessages: [{ title: short, messages: [] }] } }).words, /^Episodes are missing in this copy/);
   assert.equal(movie({ line: { errorMessage: "Too windy" } }).words, "Radarr says: Too windy");
+  const errorMessage = 'No: http://site.example/get?torrent_pass=abc123&id=7 {"apiKey":"abc123"}';
+  assert.equal(movie({ line: { errorMessage } }).words, 'Radarr says: No: http://site.example/get?torrent_pass=...&id=7 {"apiKey":"..."}');
 });
 
 test("it's in, and Radarr's last look was before that: what it said then is old news", () => {

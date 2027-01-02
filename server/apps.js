@@ -92,7 +92,7 @@ function reasons(text) {
 }
 
 // Some apps put the whole address in their error, with the key in it. The page never gets to see one.
-export const withoutKeys = (text) => text.replace(/(key|token|password)=[^&\s\]]+/gi, "$1=...");
+export const withoutKeys = (text) => text.replace(/(key|token|pass|password)(=|":")[^&\s\]"]+/gi, "$1$2...");
 
 // Any answer below 500 means awake, even "who are you?". No answer in 4 seconds means closed.
 export async function isAwake(app) {

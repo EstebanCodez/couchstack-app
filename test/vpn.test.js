@@ -12,6 +12,13 @@ import { until } from "../server/wait.js";
 
 const namesIn = ({ answer }) => answer.cards.map((card) => card.name);
 
+// Puts a movie on its way, and gives back how qBittorrent knows it.
+async function one(world, title) {
+  put(world, movie(world, title), { wanted: true, stage: "downloading", percent: 40 });
+  const list = await fetch(`${world.addresses.qbittorrent}/api/v2/torrents/info`, { headers: { Authorization: "Bearer pretend-key" } });
+  return (await list.json())[0];
+}
+
 test("your downloads wait until you pick your VPN", async (t) => {
   const { ask, home, world } = await startAll(t);
   world.network.current_network_interface = "not-picked-yet"; // like in a new qBittorrent
@@ -33,10 +40,28 @@ test("your downloads wait until you pick your VPN", async (t) => {
 });
 
 test("a qBittorrent you had already can use anything: then nothing waits, so the page may not say that it does", async (t) => {
-  const { ask, world } = await startAll(t);
+  const { ask, pc, world } = await startAll(t);
+  world.cards.push({ name: "Ethernet", value: "eth-card", addresses: ["192.168.1.22"] });
   world.network.current_network_interface = "";
   const { light, picked } = (await ask("/api/vpn")).answer;
   assert.deepEqual([light.name, light.paused, picked], ["VPN not set", undefined, ""]);
+
+  // Stuck or not, we don't help it on its way without a VPN.
+  const qbittorrent = { type: "qbittorrent", name: "qBittorrent", address: world.addresses.qbittorrent, key: "pretend-key" };
+  for (const card of ["", "eth-card"]) {
+    Object.assign(world.network, { current_network_interface: card });
+    Object.assign(world, { isDeaf: "alone", asked: undefined });
+    for (let i = 0; i < 12; i++) await lookAgain({ qbittorrent, pc });
+    assert.deepEqual([world.isDeaf, world.asked, world.network.dht], ["alone", undefined, true], card);
+  }
+
+  // You pick your VPN. Everybody it was talking to is still on your own line then, so it hangs up. What you stopped stays that way.
+  const { hash } = await one(world, "Nosferatu");
+  world.others = [{ hash: "aa", name: "Mine", state: "forcedUP" }, { hash: "bb", name: "Old", state: "stoppedUP" }, { hash: "cc", name: "Broken", state: "missingFiles" }];
+  assert.equal((await ask("/api/vpn", { card: "vpn-card" })).answer.light.name, "VPN on");
+  assert.deepEqual([world.letGo.sort(), world.stopped, world.forced], [[hash, "aa"].sort(), [], ["aa"]]);
+  await ask("/api/vpn", { card: "vpn-card" }); // it was on already, so there's nobody to hang up on
+  assert.equal(world.letGo.length, 2);
 });
 
 test("no VPN on this PC: that's up to you, so it can wait. Is there one, and nobody picked it? Then it can't", async (t) => {
@@ -82,13 +107,20 @@ test("qBittorrent is stuck, because your VPN came on after it, or stopped for a 
 
 test("a fixed address that isn't your VPN's: the light doesn't say that it's on, and your pick takes it away", async (t) => {
   const { ask, world } = await startAll(t);
-  const fixed = { "": "on", "0.0.0.0": "on", "::": "on", "10.2.0.2": "on", "192.168.1.20": "off", "10.9.9.9": "off" };
+  const fixed = { "": "on", "10.2.0.2": "on", "0.0.0.0": "off", "::": "off", "192.168.1.20": "off", "10.9.9.9": "off" };
   for (const [address, state] of Object.entries(fixed)) {
     world.network.current_interface_address = address;
     assert.equal((await ask("/api/vpn")).answer.light.state, state, address);
   }
   const { answer } = await ask("/api/vpn", { card: "vpn-card" });
   assert.deepEqual([answer.light.name, world.network.current_interface_address], ["VPN on", ""]);
+
+  // And when your VPN is off: its own address is gone too, so that one is fine. "All of them" still isn't.
+  world.vpn = false;
+  for (const [address, name] of Object.entries({ "10.2.0.2": "VPN off", "0.0.0.0": "VPN not set" })) {
+    world.network.current_interface_address = address;
+    assert.equal((await ask("/api/vpn")).answer.light.name, name, address);
+  }
 });
 
 test("your own line is never on the list, in any language, and neither is a VPN that's off", async (t) => {
@@ -103,6 +135,10 @@ test("your own line is never on the list, in any language, and neither is a VPN 
     "Teredo Tunneling Pseudo-Interface": "tunnel_32768", // Windows makes this one
     Tailscale: "iftype53_32768", // the same kind as a VPN, so only its name tells
     eth0: "eth0", // in a container
+    br0: "br0", // in a box with disks, like a NAS
+    "Something new": "iftype999_1", // nobody knows what it is, so it isn't your VPN
+    NetBird: "iftype53_32773", // this one and the next only connect your own computers
+    "Radmin VPN": "ethernet_32774",
   };
   for (const [name, value] of Object.entries(home)) add(name, value, "192.168.1.22");
   add("VPN", "ethernet_32772", "10.9.0.2"); // an old one says that it's a cable, so here its name tells too

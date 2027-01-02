@@ -141,11 +141,16 @@ function wordsFor(error) {
 // Proton VPN comes along if you left it checked, so Windows still asks once. It's last on the list, and nobody waits for it.
 // Didn't it work? Then the five go on without it, and the VPN page has a link to get it.
 async function getPrograms(job, say) {
-  const { stack, pc, first, missing, ours, noLogin, proton } = job;
+  const { stack, pc, first, missing, ours, noLogin, who, places, proton } = job;
   const wanted = [...missing.map((app) => app.type), ...(proton ? ["proton"] : [])];
   if (!wanted.length) return;
   for (const { type, name } of missing) {
     if (["radarr", "sonarr", "prowlarr"].includes(type)) await pc.keepInside(name, pc.doorsOf(type)[0]);
+  }
+  // Somebody can open qBittorrent while the others are still on their way. Without these it would start downloading without a VPN.
+  if (wanted.includes("qbittorrent")) {
+    await pc.writeFirstSettings(who, noCard, places.downloads, true);
+    job.isSafe = true;
   }
   const isHere = (app) => pc.has(app.type);
   let isGoing = false; // it only starts after you click Yes. Until then there's nothing to count, and the page tells you to click it
@@ -204,15 +209,16 @@ const noAnswer = {
 async function setUpDownloads(job) {
   const { stack, save, pc, who, places, noLogin } = job;
   if (stack.qbittorrent && !noLogin.has("qbittorrent")) return; // it's connected already
-  let app = await wake(job, "qbittorrent", () => pc.writeFirstSettings(who, noCard, places.downloads, noLogin.has("qbittorrent")));
+  const isOurs = noLogin.has("qbittorrent");
+  let app = await wake(job, "qbittorrent", () => job.isSafe || pc.writeFirstSettings(who, noCard, places.downloads, isOurs));
   // Is there a key already, from you or in its own file? Then its login is fine.
   if (app.state === "found" && stack.qbittorrent?.key) app = stack.qbittorrent;
   else await setUpQbittorrent(app, who);
   // Is it still tied to no card? Then we wrote its settings, with your folder. Did you pick another drive this time? Then it
   // gets that one. In your own qBittorrent, that's up to you.
   const { current_network_interface: card } = await ask(app, "/api/v2/app/preferences");
-  const wanted = JSON.stringify({ save_path: places.downloads });
-  if (card === noCard) await ask(app, "/api/v2/app/setPreferences", { method: "POST", form: { json: wanted } });
+  const wanted = JSON.stringify({ save_path: places.downloads, ...(!card && { current_network_interface: noCard }) });
+  if (card === noCard || (isOurs && !card)) await ask(app, "/api/v2/app/setPreferences", { method: "POST", form: { json: wanted } });
   await connectApp(app, save);
   noLogin.delete("qbittorrent");
 }

@@ -44,6 +44,7 @@ async function open() {
   await once(server, "listening");
   const home = `http://127.0.0.1:${server.address().port}`;
 
+  session.defaultSession.setPermissionRequestHandler((page, what, answer) => answer(false)); // our page never needs your camera or your location
   const [theme] = await session.defaultSession.cookies.get({ name: "theme" }); // see public/theme.js
   win = makeWindow(home, settings.apps, theme?.value === "light" ? "#f3f6f7" : "#070a0c");
   tray = makeTray(home);

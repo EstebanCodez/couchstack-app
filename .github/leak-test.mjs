@@ -4,6 +4,7 @@
 import { execFile } from "node:child_process";
 import { createHash, generateKeyPairSync } from "node:crypto";
 import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
+import net from "node:net";
 import os from "node:os";
 import path from "node:path";
 import { setTimeout as wait } from "node:timers/promises";
@@ -98,7 +99,7 @@ async function watch(job, seconds = 12) {
     const key = `${isVpn ? "VPN" : `HOME (${cards[card] ?? card})`} from ${from}`;
     (seen[key] ??= {})[what] = (seen[key][what] ?? 0) + 1;
   }
-  return { home, all, text, said: `${JSON.stringify(seen)}${Object.keys(names).length ? `, names asked: ${JSON.stringify(names)}` : ""}` };
+  return { home, all, text, said: `${JSON.stringify(seen)}${Object.keys(names).length ? `, and Windows looked up ${new Set(Object.keys(names).map((one) => one.split(" ")[0])).size} names of sites by your home line` : ""}` };
 }
 const safe = async (job, seconds) => {
   const { home, said } = await watch(job, seconds);
@@ -106,12 +107,14 @@ const safe = async (job, seconds) => {
   return `nothing by your home line. Seen: ${said}`;
 };
 
+await step("our settings are there before the program is, like in setup", () => windows.writeFirstSettings(who, ours.noCard, os.tmpdir(), true));
 await step("the two programs", () => ps("winget install qBittorrent.qBittorrent WireGuard.WireGuard --exact --source winget --silent --accept-package-agreements --accept-source-agreements --disable-interactivity | Select-Object -Last 2"));
 await step("a qBittorrent like ours, and a home line with the new internet too", async () => {
-  await windows.writeFirstSettings(who, ours.noCard, os.tmpdir());
-  await windows.open("qbittorrent");
+  await windows.open("qbittorrent"); // like somebody who can't wait for the rest
   await until("qBittorrent awake", () => isAwake(app));
   await setUpQbittorrent(app, who);
+  const { current_network_interface: now } = await ask(app, "/api/v2/app/preferences");
+  if (now !== ours.noCard) throw new Error(`It starts with card "${now}"`);
   const { privateKey, publicKey } = generateKeyPairSync("x25519"); // made up here, and only for this test
   const mine = privateKey.export({ type: "pkcs8", format: "der" }).subarray(-32).toString("base64");
   const theirs = publicKey.export({ type: "spki", format: "der" }).subarray(-32).toString("base64");
@@ -133,11 +136,43 @@ await step("does Windows see it, when qBittorrent may use everything?", async ()
 });
 const pick = async () => ours.pickVpn(stack, (await ours.readVpn(stack)).cards.find((one) => one.name === "HomeVPN").value);
 let card;
-await step("your VPN is on and picked", async () => {
+// Somebody who was downloading before there was a VPN. The other one is on this PC too, at the address of its home line.
+const lines = async () => (await ps("Get-NetTCPConnection -OwningProcess (Get-Process qbittorrent).Id -State Established, SynSent -ErrorAction SilentlyContinue | ForEach-Object { $_.LocalAddress }")).split(/\r?\n/).filter((one) => one && !["127.0.0.1", "::1"].includes(one));
+await step("you were downloading already, and then you pick your VPN: it hangs up on everybody", async () => {
+  const friends = new Set();
+  const friend = net.createServer((line) => {
+    friends.add(line);
+    line.on("error", () => {}).on("close", () => friends.delete(line));
+    line.once("data", (hello) => line.write(Buffer.concat([hello.subarray(0, 48), Buffer.from("-XX0001-abcdefghijkl"), Buffer.from([0, 0, 0, 2, 5, 255])])));
+  }).listen(6999, "0.0.0.0");
+  const home = await ps(`(Get-NetIPAddress -AddressFamily IPv4 -InterfaceAlias (Get-NetRoute -DestinationPrefix 0.0.0.0/0 | Sort-Object RouteMetric | Select-Object -First 1).InterfaceAlias | Select-Object -First 1).IPAddress`);
+  const hashes = (await ask(app, "/api/v2/torrents/info")).map((one) => one.hash).join("|");
+  await post("addPeers", { hashes, peers: `${home}:6999` });
+  await until("a friend", () => friends.size > 0, 30);
+  const before = [...new Set(await lines())];
+  const olds = [...friends];
   await pick();
+  await until("everybody gone", () => olds.every((one) => one.destroyed), 10);
+  const after = [...new Set(await lines())];
+  friend.close();
+  for (const one of friends) one.destroy();
+  if (after.some((one) => ![me, "2001:db8:9::2"].includes(one))) throw new Error(`Still from ${after}. It was ${before}`);
+  return `before: from ${before}. After: from ${after.length ? after : "nowhere"}`;
+});
+await step("your VPN is on and picked", async () => {
   card = (await ask(app, "/api/v2/app/preferences")).current_network_interface;
   await wait(20_000); // what it started before may still be on its way
   return safe(poke);
+});
+await step("all IPv4 addresses, in its own settings: our light says it, and your pick repairs it", async () => {
+  await set({ current_interface_address: "0.0.0.0" });
+  const light = await ours.checkVpn(app, stack.pc);
+  const { said } = await watch(poke);
+  await pick();
+  const after = await ours.checkVpn(app, stack.pc);
+  if (light.state === "on" || after.state !== "on") throw new Error(`The light said ${light.name}, and then ${after.name}`);
+  await wait(5000);
+  return `the light: ${light.name}, and then ${after.name}. With that setting: ${said.slice(0, 500)}. After: ${await safe(poke)}`;
 });
 await step("our own fix, ten times", () => safe(async () => {
   for (let i = 0; i < 10; i++) {

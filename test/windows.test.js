@@ -41,7 +41,7 @@ test("did you have settings already? Then those stay", async () => {
   for (const [file, text] of Object.entries(mine)) assert.equal(await readFile(file, "utf8"), text);
 });
 
-test("a qBittorrent that you uninstalled once: its old settings get another name, and the new one gets yours", async () => {
+test("a qBittorrent that you uninstalled once: its old settings get another name, and the new one gets yours", async (t) => {
   const texts = async () => {
     const names = (await readdir(folder, { recursive: true })).filter((name) => name.includes("qBittorrent.ini"));
     return Promise.all(names.sort().map((name) => readFile(path.join(folder, name), "utf8")));
@@ -51,6 +51,12 @@ test("a qBittorrent that you uninstalled once: its old settings get another name
   const [now, old] = await texts();
   assert.match(now, /WebUI\\Enabled=true/);
   assert.match(old, /WebUI\\Enabled=false/);
+
+  // Can't those old ones go away? Then it would start with them, and download without a VPN. So that's a no.
+  t.mock.method(console, "error", () => {});
+  t.mock.method(Date, "now", () => 7);
+  await mkdir(`${APPDATA}\\qBittorrent\\qBittorrent.ini.7.old`);
+  await assert.rejects(windows.writeFirstSettings({ name: "sam", password: "correcthorse" }, "not-picked-yet", "D:\\data\\downloads", true), /in the way/);
 });
 
 test("Windows didn't get Sonarr after all: its settings file still says at which door it will be", async () => {

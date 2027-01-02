@@ -20,8 +20,8 @@ export async function checkVpn(qbittorrent, pc) {
 
   const tiedTo = settings.current_network_interface;
   const card = cards.find((one) => one.value === tiedTo);
-  if (!tiedTo || isHome(card)) {
-    const hasVpn = cards.some((one) => !isHome(one)); // no? Then maybe you don't have one, and that's fine too
+  if (!tiedTo || (card && !isVpn(card))) {
+    const hasVpn = cards.some(isVpn); // no? Then maybe you don't have one, and that's fine too
     return {
       name: "VPN not set",
       state: "off",
@@ -46,7 +46,21 @@ export async function checkVpn(qbittorrent, pc) {
       note: { title: "Waiting for your VPN", words: "On your PC, the VPN page shows what to do." },
     };
   }
-  if (addresses.every(isMadeUp) || isUnplugged(card, cards, pc)) {
+  // Next to a card, qBittorrent can have one fixed address. 0.0.0.0 and :: mean all of them, and then it also goes out around your
+  // VPN, with the right card picked and all. So does one that isn't your VPN's.
+  const fixed = settings.current_interface_address;
+  const isOff = addresses.every(isMadeUp) || isUnplugged(card, cards, pc);
+  if (["0.0.0.0", "::"].includes(fixed) || (fixed && !isOff && !addresses.includes(fixed))) {
+    return {
+      name: "VPN not set",
+      state: "off",
+      note: {
+        title: "Your downloads can go around your VPN",
+        words: `A setting in qBittorrent does that. On your PC, ${isOff ? "turn on your VPN and pick it" : "pick your VPN"} again on the VPN page.`,
+      },
+    };
+  }
+  if (isOff) {
     return {
       name: "VPN off",
       state: "off",
@@ -56,19 +70,6 @@ export async function checkVpn(qbittorrent, pc) {
         words:
           "The VPN on your PC is off. Turn it on and they'll resume. " +
           "If it's already on, open the VPN page on your PC and pick it again.",
-      },
-    };
-  }
-  // Next to a card, qBittorrent can have one fixed address. Isn't it one of this card's? Then it still goes out there, around
-  // your VPN. Or it can't get out at all.
-  const fixed = settings.current_interface_address;
-  if (fixed && !["0.0.0.0", "::", ...addresses].includes(fixed)) {
-    return {
-      name: "VPN not set",
-      state: "off",
-      note: {
-        title: `qBittorrent uses ${fixed}, and that isn't your VPN's address`,
-        words: "On your PC, pick your VPN again, on the VPN page.",
       },
     };
   }
@@ -99,15 +100,18 @@ function isUnplugged(card, cards, pc) {
   return cards.some(({ name }) => up.includes(name)) && !up.includes(card.name);
 }
 
-// These are never a VPN: your own cable, Wi-Fi and SIM card, and what Windows and other programs make. value starts with the
-// kind of card, and that's the same word in every language. Some VPNs are the same kind as your own line. Then the name tells.
-const isHome = ({ name, value } = {}) =>
-  /^(eth|en|wl|wireless|iftype24|ppp|lo|tunnel)/.test(value) ? !/vpn|tap|protun/i.test(name) : /^tailscale/i.test(name);
+// Is this card a VPN? value starts with the kind of card, and that's the same word in every language. Windows says iftype53 when a
+// program made the card, and the others are from Linux. Some VPNs are the same kind as your own cable. Then the name tells.
+// A kind we don't know counts as your own line. Saying that your VPN is on when it isn't is the worst mistake we can make.
+const isVpn = ({ name, value }) =>
+  (/^(iftype53|tun\d|utun|wg|proton|nord|mullvad|surfshark)/.test(value) || /vpn|tap|protun|wireguard/i.test(name)) && !forFriends.test(name);
+// These only connect your own computers to each other.
+const forFriends = /^(tailscale|netbird|zerotier|hamachi|radmin)/i;
 
 // The cards that can be your VPN. One that's switched off isn't on the list.
 async function findVpns(qbittorrent, pc) {
   const all = await ask(qbittorrent, "/api/v2/app/networkInterfaceList");
-  const cards = all.filter((card) => !isHome(card) && !isUnplugged(card, all, pc));
+  const cards = all.filter((card) => isVpn(card) && !isUnplugged(card, all, pc));
   const addresses = await Promise.all(cards.map((card) => addressesOf(qbittorrent, card.value)));
   return cards.filter((card, i) => !addresses[i].every(isMadeUp));
 }
@@ -174,12 +178,25 @@ export async function openProton({ pc }) {
 // From now on qBittorrent only uses this card. When it's gone, everything stops.
 // Somebody can have a fixed address in there too, like the one of an old VPN. That one would win, so it goes.
 export async function pickVpn(stack, value) {
-  const { cards } = await readVpn(stack);
+  const { cards, light } = await readVpn(stack);
   if (!cards.some((card) => card.value === value)) throw new Problem("That VPN is gone. Turn it back on, and it shows up here again.", 400);
   await tieTo(stack.qbittorrent, value, { current_interface_address: "" });
+  if (light.state === "off" && !light.paused) await hangUp(stack.qbittorrent); // until now they could go around it
   await findOthers(stack).catch(() => {}); // the look every minute does it too
   stack.protonFailed = false; // you have one now
   return readVpn(stack);
+}
+
+// Was it downloading already? Everybody it was talking to stays on your own line, because another card only counts for new ones.
+// A download that stops lets go of everybody. So stop them, and start them again. The ones you stopped yourself stay that way.
+async function hangUp(qbittorrent) {
+  const going = (await ask(qbittorrent, "/api/v2/torrents/info")).filter(({ state }) => !/^(stopped|error|missing)/.test(state));
+  const tell = (what, some, more) =>
+    some.length && ask(qbittorrent, `/api/v2/torrents/${what}`, { method: "POST", form: { hashes: some.map(({ hash }) => hash).join("|"), ...more } });
+  const isForced = ({ state }) => state.startsWith("forced"); // you told it to go first, and a normal start would forget that
+  await tell("stop", going);
+  await tell("start", going.filter((one) => !isForced(one)));
+  await tell("setForceStart", going.filter(isForced), { value: true });
 }
 
 const tieTo = (qbittorrent, card, more) => change(qbittorrent, { current_network_interface: card, ...more });
@@ -192,13 +209,13 @@ export async function lookAgain(stack) {
   if (!qbittorrent) return;
   const light = box ? box.light() : await checkVpn(qbittorrent, pc);
   if (light.paused) stack.alone = 1; // is your VPN back at the next look? Then one look is enough
-  if (light.paused || light.state === "unknown") return;
+  if (light.state !== "on") return; // not sure that your VPN is on? Then nothing in here happens
   const [line, settings] = await Promise.all([ask(qbittorrent, "/api/v2/transfer/info"), ask(qbittorrent, "/api/v2/app/preferences")]);
 
   // 1. It has no door. After a restart of your PC, it's often there before your VPN is, and on Windows it never looks for its card
   // again. Take that card away and give it back, and it does.
   const isQuiet = line.dl_info_speed === 0; // is something coming in? Then we leave it alone
-  const hasNoDoor = isQuiet && !box && light.state === "on" && line.connection_status === "disconnected";
+  const hasNoDoor = isQuiet && !box && line.connection_status === "disconnected";
   // Not noCard, because that one means you never picked.
   if (hasNoDoor) for (const card of ["looking-again", settings.current_network_interface]) await tieTo(qbittorrent, card);
 

@@ -93,8 +93,16 @@ test("your name and password work everywhere, and everything is on the drive you
 });
 
 test("before Windows gets Radarr, Sonarr and Prowlarr, they have to know that only this PC may come in", async (t) => {
-  const { press, world } = await startEmpty(t);
+  const { pc, press, world } = await startEmpty(t);
+  // And qBittorrent may not download anything yet, because you could open it while the others are still on their way.
+  const install = pc.install;
+  let card;
+  t.mock.method(pc, "install", (types) => {
+    card = world.network.current_network_interface;
+    return install(types);
+  });
   await press();
+  assert.equal(card, "not-picked-yet");
   const { radarr, sonarr, prowlarr } = world.setup;
   assert.deepEqual([radarr, sonarr, prowlarr].map((app) => app.host.bindAddress), Array(3).fill("127.0.0.1"));
 });
@@ -673,7 +681,7 @@ test("your Radarr is on another PC, and that one is off: it doesn't get you a se
   const nothing = async () => {};
   const pc = {
     drives: async () => [{ name: "C:", free: 1 }], has: () => false, doorsOf: () => [1], readConfig: async () => null,
-    makeFolders: nothing, keepInside: nothing, install: nothing, otherVpn: nothing, sleepsAfter: async () => 0,
+    makeFolders: nothing, keepInside: nothing, writeFirstSettings: nothing, install: nothing, otherVpn: nothing, sleepsAfter: async () => 0,
   };
   const { "GET /api/fresh": look, "POST /api/fresh": press } = makeFresh({ stack: { radarr, list: [radarr] }, pc, first: { now() {}, last: () => ({}), async begin() {}, async finish() {} } });
   assert.deepEqual((await look()).missing, ["Sonarr", "Prowlarr", "qBittorrent", "Jellyfin"]);
@@ -765,7 +773,7 @@ test("your downloads are on another PC: then this one may sleep, and it's not a 
   const nothing = async () => {};
   const pc = {
     drives: async () => [{ name: "C:", free: 1 }], has: () => false, doorsOf: () => [1], readConfig: async () => null,
-    makeFolders: nothing, keepInside: nothing, install: nothing, otherVpn: nothing, sleepsAfter: async () => 5,
+    makeFolders: nothing, keepInside: nothing, writeFirstSettings: nothing, install: nothing, otherVpn: nothing, sleepsAfter: async () => 5,
   };
   const first = { now() {}, last: () => ({}), async begin() {}, async finish() {} };
   const { "GET /api/fresh": look, "POST /api/fresh": press } = makeFresh({ stack: { qbittorrent, list: [qbittorrent] }, pc, first });
