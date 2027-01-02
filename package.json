@@ -1,6 +1,6 @@
 {
   "name": "couchstack",
-  "version": "0.14.0",
+  "version": "0.15.0",
   "description": "Find a film, press one button, watch it in Jellyfin. And a check-up for the apps behind it.",
   "license": "GPL-3.0-or-later",
   "author": "couchstack",
