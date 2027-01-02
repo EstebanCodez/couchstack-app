@@ -65,6 +65,7 @@ export function startQbittorrent({ port, world }) {
         if (isNew("dht") && world.network.dht && world.isDeaf === "alone") world.isDeaf = false;
         return [200];
       },
+      "GET /api/v2/sync/maindata": () => [200, { server_state: { free_space_on_disk: world.freeForDownloads ?? 900 * 1024 ** 3 } }],
       "GET /api/v2/transfer/info": () => [200, { connection_status: world.isDeaf === true ? "disconnected" : "connected", dl_info_speed: 0, dht_nodes: world.isDeaf ? 0 : 300 }],
       "POST /api/v2/torrents/reannounce": ({ body }) => {
         world.asked = body.hashes;

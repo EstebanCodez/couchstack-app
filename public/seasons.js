@@ -74,7 +74,7 @@ form.addEventListener("submit", async (event) => {
   seasons.inert = true; // it's asking for these now. A box you check now wouldn't go along
   say(problemLine, "");
   try {
-    await ask("/api/add", { kind: "show", number: mine.number, seasons: ticks.map((tick) => Number(tick.value)) });
+    await ask("/api/add", { kind: "show", number: mine.number, seasons: ticks.map((tick) => Number(tick.value)) }, 120); // a phone waits that long too. Sonarr can need a while
     mine.button.textContent = left ? "Added. Pick more" : "Added"; // the list can be far below the posters
     if (isHere()) picker.close();
     mine.button.disabled = !left;

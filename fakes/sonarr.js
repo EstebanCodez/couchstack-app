@@ -154,6 +154,7 @@ export function start({ port, world }) {
         if (body.name === "RefreshMonitoredDownloads") world.askedSonarr = true; // it asks qBittorrent what's there, right now
         const show = mine().find((one) => one.id === body.seriesId);
         if (show) lookAgain(show);
+        if (show) (world.jobs ??= []).push(body.name === "SeasonSearch" ? body.seasonNumber : body.name);
         for (const { seriesId } of body.files ?? []) swapIn(mine().find((one) => one.id === seriesId));
         if (body.name === "ApplicationUpdate") update(world);
         if (body.name === "DownloadedEpisodesScan") world.scanned = body;

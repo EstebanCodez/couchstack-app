@@ -11,7 +11,7 @@ export async function clean(text, findNumber) {
   const lines = [];
   for (const full of text.split(/\r?\n/)) {
     const line = full.replace(/#.*/, "").trim(); // without notes, and without spaces around it
-    const [name, value] = line.split(/\s*=\s*(.*)/); // cut at the first = only, because keys can end with one
+    const [name, value] = line.split(/\s*=\s*(.*)/); // cut at the first = only, so value is everything behind it
     if (hooks.test(line)) continue;
     if (name === "Address") {
       const short = value.split(/\s*,\s*/).filter((one) => !one.includes(":")); // the long ones with colons are IPv6

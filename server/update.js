@@ -3,6 +3,7 @@ import { setTimeout as wait } from "node:timers/promises";
 
 const anHour = 60 * 60 * 1000;
 const failed = "Update failed";
+const notYet = "Setup isn't done yet";
 
 // newer: is there one? It comes from newer.js.
 // installer: gets it and installs it. Only the installed app has one. In your browser there's a link instead.
@@ -21,6 +22,7 @@ export function makeUpdate({ newer, installer, isBusy, isQuiet = () => false, up
 
   async function state() {
     const found = await newer();
+    if (problem === notYet && !isBusy()) problem = null; // it's done now
     return found.version ? { ...found, canInstall: Boolean(installer), step, percent, problem, hasFailed: problem === failed } : {};
   }
 
@@ -55,7 +57,7 @@ export function makeUpdate({ newer, installer, isBusy, isQuiet = () => false, up
   async function goAhead(version) {
     try {
       if (!isBusy()) await get(version);
-      if (isBusy()) return ([step, problem] = [null, "Setup isn't done yet"]); // somebody can press that button in the meantime
+      if (isBusy()) return ([step, problem] = [null, notYet]); // somebody can press that button in the meantime
       if (updates.quietly) await change({ quietly: false }).catch(console.error); // you clicked, so the window opens again
       await open(false);
     } catch (error) {

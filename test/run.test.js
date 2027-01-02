@@ -299,3 +299,17 @@ test("an answer comes in while he jumps home: the row stays away", async () => {
   assert.deepEqual([isGone, page.going.hidden], [true, true]);
   await page.pass(5, look);
 });
+
+test("the bar isn't on your screen yet when he starts: he waits for that, and then he brings it", async () => {
+  const { clientWidth } = bar.place;
+  bar.place.clientWidth = bar.wide = 0;
+  see(going(40));
+  await page.pass(3);
+  bar.place.clientWidth = clientWidth;
+  await page.pass(3, look);
+  see(going(60));
+  await page.pass(15, look);
+  assert.ok(filled() > 40, `it's at ${filled()}%`);
+  see();
+  await page.pass(10, look);
+});

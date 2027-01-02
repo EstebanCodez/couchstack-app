@@ -258,3 +258,16 @@ test("you add a season while the first one comes in: the title says so", async (
   see();
   await page.pass(3);
 });
+
+test("it's ready, and right then you ask for another season: the row goes on with that one", async () => {
+  see({ ...show, ...going(90), episodes: { done: 0, coming: 1, missing: 1 } });
+  await page.pass(4);
+  see({ ...show, ...here("2026-12-08T20:00:00Z") });
+  await page.pass(1);
+  assert.equal(page.number(), "Ready");
+  see({ ...show, ...going(20), came: "2026-12-08T20:00:00Z", episodes: { done: 0, coming: 5, missing: 5 } });
+  await page.pass(0.5);
+  assert.deepEqual([page.going.className, page.words()], ["", "About 6 minutes left."]);
+  see();
+  await page.pass(20);
+});

@@ -112,7 +112,7 @@ async function add(item, button, problemLine) {
   button.textContent = "Adding...";
   say(problemLine, "");
   try {
-    await ask("/api/add", { kind: "movie", number: item.number });
+    await ask("/api/add", { kind: "movie", number: item.number }, 120);
     // Did you search again in the meantime? Then it has a new card, and that one says Add.
     for (const one of [button, ...results.querySelectorAll(`[data-movie="${item.number}"] button`)]) {
       one.textContent = "Added";

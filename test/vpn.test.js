@@ -107,6 +107,35 @@ test("that pick went wrong halfway, and a new download started on your own line 
   assert.deepEqual([[...new Set(world.letGo)].sort(), world.stopped], [["aa", "bb"], []]);
 });
 
+test("that pick went wrong halfway, and then your VPN stops: a minute later it still hangs up", async (t) => {
+  t.mock.timers.enable({ apis: ["setInterval"] });
+  const { ask, world } = await startAll(t);
+  world.network.current_network_interface = "";
+  world.others = [{ hash: "aa", name: "Mine", state: "downloading" }];
+  world.hiccup = "POST /api/v2/torrents/stop";
+  await ask("/api/vpn", { card: "vpn-card" });
+  Object.assign(world, { letGo: [], vpn: false });
+  t.mock.timers.tick(60_000);
+  await wait(300);
+  assert.deepEqual([world.letGo, world.stopped], [["aa"], []]);
+});
+
+test("you pick your VPN in qBittorrent itself: whoever it was talking to on your own line, it hangs up on", async (t) => {
+  t.mock.timers.enable({ apis: ["setInterval"] });
+  const { world } = await startAll(t);
+  world.network.current_network_interface = "";
+  world.others = [{ hash: "aa", name: "Mine", state: "downloading" }, { hash: "bb", name: "Old", state: "stoppedDL" }];
+  const aMinute = async () => {
+    t.mock.timers.tick(60_000);
+    await wait(300);
+    return world.letGo;
+  };
+  assert.equal(await aMinute(), undefined); // without a VPN, that's up to you
+  world.network.current_network_interface = "vpn-card";
+  assert.deepEqual(await aMinute(), ["aa"]);
+  assert.deepEqual(await aMinute(), ["aa"]); // once is enough
+});
+
 test("qBittorrent is stuck, because your VPN came on after it, or stopped for a moment: it gets woken up", async (t) => {
   t.mock.timers.enable({ apis: ["setInterval"] }); // here we say when a minute is over
   const { ask, world } = await startAll(t);

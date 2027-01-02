@@ -46,6 +46,7 @@ export function start({
   function fill() {
     stack.list = apps.map((app) => ({ ...app, key: getSecret(app.key) }));
     for (const app of stack.list) stack[app.type] = app;
+    for (const app of [stack.radarr, stack.sonarr]) if (app) app.qbittorrent = stack.qbittorrent; // what they get lands there first
     if (stack.gluetun && stack.qbittorrent) stack.qbittorrent.inBox = true; // then it isn't a program that you open
   }
   fill();
@@ -64,9 +65,9 @@ export function start({
     finishPicked().catch(() => {});
     copies.recall().catch(() => {}); // Sonarr can start later than we do
   }, 15_000).unref();
-  const saveAndFill = async (app) => {
+  const saveAndFill = async (app, isFresh) => { // isFresh: it has brand-new settings, also when it was here before
     if (!stack.list.length) await saveFirst(); // your first app. So next time we still know that setup isn't over
-    const isNew = app.type === "qbittorrent" && app.address !== stack.qbittorrent?.address;
+    const isNew = app.type === "qbittorrent" && (isFresh || app.address !== stack.qbittorrent?.address);
     await save(app);
     fill();
     if (!isNew) return;

@@ -227,7 +227,7 @@ async function setUpDownloads(job) {
   const { current_network_interface: card } = await ask(app, "/api/v2/app/preferences");
   const wanted = JSON.stringify({ save_path: places.downloads, ...(!card && { current_network_interface: noCard }) });
   if (card === noCard || (isOurs && !card)) await ask(app, "/api/v2/app/setPreferences", { method: "POST", form: { json: wanted } });
-  await connectApp(app, save);
+  await connectApp(app, (one) => save(one, isOurs));
   noLogin.delete("qbittorrent");
 }
 

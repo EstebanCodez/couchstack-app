@@ -255,8 +255,11 @@ export async function lookAgain(stack) {
   await finishLooking(stack);
   const light = box ? box.light() : await checkVpn(qbittorrent, pc);
   if (light.paused) stack.alone = 1; // is your VPN back at the next look? Then one look is enough
-  if (light.state !== "on") return; // not sure that your VPN is on? Then nothing in here happens
-  if (stack.hasOldLines) await hangUp(stack); // you picked your VPN, and that went wrong halfway
+  // No VPN in there? Then it talks to others on your own line. You can also pick your VPN in qBittorrent itself, and then it still does.
+  if (!box && light.state === "off" && !light.paused) stack.hasOldLines = true;
+  // So hang up once there's a VPN in there. Did it stop right after that? Then too, because nothing new gets out.
+  if (stack.hasOldLines && (light.state === "on" || light.paused)) await hangUp(stack);
+  if (light.state !== "on") return; // not sure that your VPN is on? Then the rest doesn't happen
   const [line, settings] = await Promise.all([ask(qbittorrent, "/api/v2/transfer/info"), ask(qbittorrent, "/api/v2/app/preferences")]);
 
   // 1. It has no door. After a restart of your PC, it's often there before your VPN is, and on Windows it never looks for its card

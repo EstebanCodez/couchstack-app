@@ -93,6 +93,7 @@ test("you click while Set it all up is busy: it says so, and nothing failed", as
   const { step, problem, hasFailed } = await look();
   assert.deepEqual({ step, problem, hasFailed }, { step: null, problem: "Setup isn't done yet", hasFailed: false });
   busy = false;
+  assert.equal((await look()).problem, null); // it's done, so your page doesn't say that anymore
   await click();
   await wait(50);
   assert.deepEqual(installer.done, ["download", "restart"]);

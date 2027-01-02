@@ -145,6 +145,10 @@ function update() {
   bar.isOver = isIn() || !isBusy();
   if (filled() > bar.percent) fill(bar.percent); // you picked another copy, so it starts again
   if (ready() > 50) fill(bar.percent - 20); // you were on another tab for a while
+  if (row.className === "done" && !isIn()) { // you asked for more of it, right after it was ready
+    row.className = "";
+    bar.wave = null;
+  }
   sayReady(); // he can still be dancing
   drawWords();
 }

@@ -22,7 +22,7 @@ const labels = {
 const posters = "https://image.tmdb.org https://artworks.thetvdb.com";
 const rules = {
   "Content-Security-Policy": `default-src 'self'; img-src 'self' data: ${posters}; frame-ancestors 'none'`,
-  "Referrer-Policy": "same-origin", // those two don't get to hear which page you're on
+  "Referrer-Policy": "same-origin", // those two don't get to hear where your app lives
   "X-Content-Type-Options": "nosniff", // the label below is right, so don't guess
 };
 

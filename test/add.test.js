@@ -238,6 +238,25 @@ test("more than one season doesn't fit: you can pick fewer. Is the drive nearly 
   assert.match(await add(1, 2, 3), /open Setup to see how\.$/);
 });
 
+test("your downloads go to another drive, and that one is full: then it doesn't fit either", async (t) => {
+  const { ask, world } = await startAll(t);
+  world.freeForDownloads = 30 * GB;
+  assert.match((await ask("/api/add", beyond)).answer.error, /^The drive that qBittorrent downloads to has 30 GB left\. Free up \d+ GB there to fit these episodes\.$/);
+  assert.equal(world.list.length, 0);
+  world.moods.qbittorrent = "closed"; // can't tell
+  assert.equal((await ask("/api/add", beyond)).number, 200);
+});
+
+test("you pick two seasons, and another one that's on still misses episodes: nobody asked for that one, so it stays out of it", async (t) => {
+  const { ask, world } = await startAll(t);
+  assert.equal((await ask("/api/add", { ...beyond, seasons: [1, 2] })).number, 200);
+  assert.deepEqual(world.jobs, ["SeriesSearch"]);
+  Object.assign(world, { jobs: [], list: [] });
+  put(world, show(world, "One Step Beyond"), { wanted: true, seasons: [1] });
+  assert.equal((await ask("/api/add", { ...beyond, seasons: [2, 3] })).number, 200);
+  assert.deepEqual(world.jobs, [2, 3]);
+});
+
 test("a season that won't fit is refused, and the show is off the list again", async (t) => {
   const { ask, world } = await startAll(t);
   world.freeSpace = 37 * GB;

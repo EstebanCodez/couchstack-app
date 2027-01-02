@@ -768,6 +768,18 @@ test("you lost your password, so you uninstall all five to start over: it gets t
   for (const [name, app] of Object.entries(setup)) assert.equal(app.who.password, "a new password", name);
 });
 
+test("you get qBittorrent a second time, at the same address: it doesn't know when to stop sharing, so it gets told again", async (t) => {
+  const { folder, press, restart, world } = await startEmpty(t);
+  await press();
+  const file = path.join(folder, "seeding.json");
+  await writeFile(file, JSON.stringify({ isSet: true }));
+  world.programs.qbittorrent = "missing";
+  world.moods.qbittorrent = "closed";
+  await restart();
+  assert.deepEqual(await press(), []);
+  assert.equal(JSON.parse(await readFile(file, "utf8")).isSet, false);
+});
+
 test("your Radarr is on another PC, and that one is off: it doesn't get you a second one, and it doesn't wait for it", { timeout: 20_000 }, async () => {
   const radarr = { type: "radarr", name: "Radarr", address: "http://nas.invalid:7878", key: "abc" }; // invalid is a name that never works
   const nothing = async () => {};

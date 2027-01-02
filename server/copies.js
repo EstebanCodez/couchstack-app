@@ -184,6 +184,7 @@ export function makeCopies(stack) {
     if (isOther || again || Date.now() - answer.at > 10 * minute) {
       const path = `/api/v3/release?${words.id}=${item.id}${kind === "show" ? `&seasonNumber=${season}` : ""}`;
       answer = { at: Date.now(), item: item.id, found: ask(app, path, { seconds: 240 }) };
+      for (const [name, one] of lists) if (Date.now() - one.at > 28 * minute) lists.delete(name); // nobody can use those anymore
       lists.set(key, answer); // did you load the page again while it's busy? Then you wait for the same answer
       const mine = answer;
       mine.found.then(() => (mine.at = Date.now()), () => lists.get(key) === mine && lists.delete(key));

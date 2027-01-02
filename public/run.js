@@ -198,7 +198,7 @@ export function makeRunner(rex) {
   // What the row on top asks him to do
   return {
     async start(isNew) {
-      await wait(1); // the row is on the page for the first time. Now we know how wide the bar is
+      await until(() => bar.wide > 0); // the row can be on the page for the first time. Then we don't know how wide the bar is yet
       const [start, wide] = spot(0, filled());
       const end = start + wide;
       const to = filled() ? (end + 32 <= bar.wide ? end + 3 : end - 38) / bar.wide : 0.4;

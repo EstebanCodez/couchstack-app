@@ -20,7 +20,7 @@ box.addEventListener("change", async () => {
     say(problem, error.message);
   }
   box.disabled = false;
-  box.focus(); // a box that's off loses the keyboard
+  if (document.activeElement === document.body) box.focus(); // a box that's off loses the keyboard
 });
 
 ask("/api/updates").then(draw).catch(() => {}); // Couchstack doesn't answer? Then there's nothing to choose

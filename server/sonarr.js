@@ -67,9 +67,12 @@ export async function addShow(sonarr, number, seasonNumbers) {
   const switchOn = { episodeIds: off.map((one) => one.id), monitored: true };
   if (off.length) await ask(sonarr, "/api/v3/episode/monitor", { method: "PUT", send: switchOn });
   // More than one season? Then it's one search for the whole show. Sonarr does three jobs at a time, and with a search
-  // for each season, your next show has to wait in line.
-  const job = picked.length === 1 ? { name: "SeasonSearch", seasonNumber: picked[0].seasonNumber } : { name: "SeriesSearch" };
-  await ask(sonarr, "/api/v3/command", { method: "POST", send: { ...job, seriesId: show.id } });
+  // for each season, your next show has to wait in line. But that one also gets seasons that were on already, and nobody asked for
+  // those now. Are there any, with episodes missing? Then each season you picked gets a search of its own.
+  const isMore = show.seasons.some((season) => season.seasonNumber > 0 && season.monitored && !picked.includes(season) && missing(season.statistics));
+  const each = picked.map(({ seasonNumber }) => ({ name: "SeasonSearch", seasonNumber }));
+  const jobs = picked.length === 1 || isMore ? each : [{ name: "SeriesSearch" }];
+  for (const job of jobs) await ask(sonarr, "/api/v3/command", { method: "POST", send: { ...job, seriesId: show.id } });
 }
 
 // How many episodes a show had before what's coming in now. Your phone asks too, and then it has to get the same number.
