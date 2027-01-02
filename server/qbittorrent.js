@@ -197,13 +197,24 @@ export async function lookAgain(stack) {
 }
 
 // Everything that isn't finished, by its id. Radarr and Sonarr know these ids too, but in capitals.
+let downloads = new Map(); // the last answer
 export async function readDownloads(qbittorrent) {
   try {
     const going = await ask(qbittorrent, "/api/v2/torrents/info?filter=downloading", { seconds: 4 });
-    return new Map(going.map((one) => [one.hash.toUpperCase(), { ...one, state: withoutForce(one) }]));
+    downloads = new Map(going.map((one) => {
+      const id = one.hash.toUpperCase();
+      const state = withoutForce(one);
+      return [id, { ...one, state, since: sinceWhen(downloads.get(id), state) ?? one.last_activity }];
+    }));
+    return downloads;
   } catch {
     return null; // can't tell
   }
+}
+
+// Since when is it doing this? qBittorrent has a clock too, but that one stands still when nothing comes in.
+function sinceWhen(before, state) {
+  return before && before.state !== state ? Date.now() / 1000 : before?.since;
 }
 
 // Did you press Force Start? From then on it says "forced", also when nobody sends anything. So look at the speed.

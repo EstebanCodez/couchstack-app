@@ -151,6 +151,7 @@ export function start({ port, world }) {
       },
       "GET /api/v3/command": () => [200, [...searches(mine(), "SeasonSearch", (show) => ({ seriesId: show.id })), ...(world.isImporting ? [{ name: "ManualImport", status: "started" }] : [])]],
       "POST /api/v3/command": ({ body }) => {
+        if (body.name === "RefreshMonitoredDownloads") world.askedSonarr = true; // it asks qBittorrent what's there, right now
         const show = mine().find((one) => one.id === body.seriesId);
         if (show) lookAgain(show);
         for (const { seriesId } of body.files ?? []) swapIn(mine().find((one) => one.id === seriesId));

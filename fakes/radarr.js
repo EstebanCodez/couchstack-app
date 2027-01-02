@@ -65,6 +65,7 @@ export function start({ port, world }) {
       },
       "GET /api/v3/command": () => [200, [...searches(mine(), "MoviesSearch", (movie) => ({ movieIds: [movie.id] })), ...(world.isImporting ? [{ name: "ManualImport", status: "started" }] : [])]],
       "POST /api/v3/command": ({ body }) => {
+        if (body.name === "RefreshMonitoredDownloads") world.askedRadarr = true; // it asks qBittorrent what's there, right now
         for (const movie of mine()) if (body.movieIds?.includes(movie.id)) lookAgain(movie);
         world.putIn = body.files ?? world.putIn;
         for (const { movieId } of body.files ?? []) swapIn(mine().find((movie) => movie.id === movieId));

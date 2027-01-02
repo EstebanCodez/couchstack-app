@@ -155,6 +155,6 @@ export const download = (world, item) => ({
   progress: item.percent / 100,
   completion_on: item.percent === 100 ? Math.floor(Date.now() / 1000) - 30 : -1, // when it was done, in seconds
   amount_left: (100 - item.percent) * 100,
-  eta: item.dead ? 8_640_000 : (100 - item.percent) * 6, // seconds. The big number means: no idea
+  eta: item.dead || !canDownload(world) ? 8_640_000 : (100 - item.percent) * 6, // seconds. The big number means: no idea
   last_activity: Math.floor(Date.now() / 1000) - (item.dead ? 3 * 86_400 : 0), // in seconds too. Three days ago, or now
 });

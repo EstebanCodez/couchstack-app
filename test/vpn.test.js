@@ -52,7 +52,7 @@ test("after a restart, qBittorrent was there before your VPN: within a minute it
   const { ask, world } = await startAll(t);
   put(world, movie(world, "Nosferatu"), { wanted: true, stage: "downloading", percent: 40 });
   world.isDeaf = true;
-  const comesIn = async () => /^Downloading, 40%/.test((await ask("/api/status")).answer.asked[0].words);
+  const comesIn = async () => /^Downloading, 40%\. About/.test((await ask("/api/status")).answer.asked[0].words);
   assert.equal(await comesIn(), false);
   t.mock.timers.tick(60_000);
   assert.ok(await until(comesIn, 5));

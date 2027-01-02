@@ -26,6 +26,7 @@ test("remove a movie: the file, the download and its place on the list", async (
   assert.deepEqual([world.removed.withFolder, world.removed.excluded, world.refreshed], [true, true, true]);
   assert.deepEqual(world.thrownOut, ["pretend1"], "with its files, or the space doesn't come back");
   assert.deepEqual(states(world), { abc: "uploading", pretend2: "stoppedUP" }, "nobody else's download may go");
+  assert.equal(world.askedRadarr, true, "or you can't add it again for a minute");
 });
 
 test("remove a show: all of its episodes", async (t) => {
@@ -33,6 +34,7 @@ test("remove a show: all of its episodes", async (t) => {
   put(world, show(world, "Pioneer One"), { wanted: true, seasons: [1], stage: "here" });
   assert.equal((await ask("/api/remove", pioneer)).answer.words, "Pioneer One was deleted. That freed up 7.2 GB.");
   assert.deepEqual([world.list, torrentsOf(world)], [[], []]);
+  assert.equal(world.askedSonarr, true);
 });
 
 test("somebody is watching it: nothing goes, and everything is back the way it was", async (t) => {

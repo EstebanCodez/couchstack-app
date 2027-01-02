@@ -167,6 +167,7 @@ test("a show whose download was cleaned up already, deleted and added again: we 
   const address = `http://127.0.0.1:${server.address().port}`;
   const stack = { sonarr: { name: "Sonarr", type: "sonarr", address, key: "k" }, qbittorrent: { name: "qBittorrent", type: "qbittorrent", address, key: "k" } };
   await remove(stack, "show", 70);
+  sent.length = 0; // that one was about the download that's gone
   await bringBack(stack);
   assert.equal(sent.length, 0, "it isn't back yet");
   torrents = [{ hash, progress: 1, content_path: "/downloads/x" }];

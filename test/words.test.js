@@ -1,5 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { once } from "node:events";
+import { createServer } from "node:http";
+import { readDownloads } from "../server/qbittorrent.js";
 import { describe } from "../server/words.js";
 
 const ago = (minutes) => new Date(Date.now() - minutes * 60_000).toISOString();
@@ -65,11 +68,43 @@ test("nobody sent a piece for days: say so, and how to get another copy", () => 
   assert.match(quiet("stoppedDL", 3), /^Paused in qBittorrent/); // and you stopped this one yourself
 });
 
+test("a moment without a piece isn't a problem: it has to connect first", () => {
+  const still = (seconds) => movie({ download: { state: "stalledDL", eta: 8_640_000, since: Date.now() / 1000 - seconds } });
+  assert.deepEqual([still(20).words, still(20).state], ["Downloading, 40%.", "downloading"]);
+  assert.match(still(300).words, /^Nobody is sharing/);
+});
+
+test("qBittorrent's own clock stands still when nothing comes in, so we keep the time", async (t) => {
+  const now = Date.now() / 1000;
+  let one = { hash: "one", state: "stalledDL", time_active: 2, last_activity: now - 3600 };
+  const server = createServer((_, res) => res.end(JSON.stringify([one]))).listen(0);
+  t.after(() => server.close());
+  await once(server, "listening");
+  const app = { name: "qBittorrent", type: "qbittorrent", address: `http://localhost:${server.address().port}`, key: "x" };
+  const look = async (state) => {
+    one = { ...one, state };
+    return Math.round(((await readDownloads(app)).get("ONE").since - now) / 60); // minutes after this test began
+  };
+  assert.equal(await look("stalledDL"), -60); // never seen before? Then since the last piece
+  assert.equal(await look("queuedDL"), 0);
+  assert.equal(await look("stalledDL"), 0); // it was its turn, a moment ago
+  t.mock.timers.enable({ apis: ["Date"], now: (now + 600) * 1000 });
+  assert.equal(await look("stalledDL"), 0); // ten minutes later it's still that same moment
+  assert.equal(await look("downloading"), 10); // and this began just now
+});
+
 test("while it's looking, it says so. After that you see when it looked", () => {
   const looked = (extra) => movie({ lines: [], looked: ago(180), ...extra });
   assert.match(looked({ searching: true }).words, /^Looking for/); // a search can take two minutes
   assert.equal(looked({}).looked, "Last searched 3 hours ago");
   assert.match(looked({ looked: ago(1) }).words, /^Looking for/); // what it found can take a minute to show up
+});
+
+test("Radarr stopped and started again in the middle of a download: then it isn't looking", () => {
+  const back = (looked, started) => movie({ lines: [], looked: ago(looked), justStarted: started && ago(started) });
+  assert.deepEqual([back(1, 0.2).words, back(1, 0.2).isLost], ["Radarr started a moment ago. Give it a minute.", true]); // the page keeps the bar where it was
+  assert.equal(back(0.2, 1).state, "searching"); // you added it after Radarr started
+  assert.equal(back(0.2, false).state, "searching");
 });
 
 test("qBittorrent's words become ours", () => {

@@ -96,6 +96,8 @@ export async function remove(stack, kind, number) {
   unfinished.delete(key);
   if (isItsOwn) clearFolder(app, item.path).catch(() => {}); // nobody has to wait for that
   if (kind === "show") for (const id of ids) if (!staying.some((one) => one.hash === id)) thrownOut.add(id);
+  // It asks qBittorrent only once a minute. Until then it thinks that the download is still there, and you can't add this one again.
+  await ask(app, "/api/v3/command", { method: "POST", send: { name: "RefreshMonitoredDownloads" } }).catch(() => {});
   if (jellyfin) await lookNow(jellyfin).catch(() => {}); // or it stays on your TV for a while. It finds out by itself later
   return { words: `${item.title} was deleted${howItWent()}` };
 

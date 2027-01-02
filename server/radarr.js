@@ -138,5 +138,5 @@ export async function findSearches(app) {
 // It starts with an empty queue. Only after half a minute or more does it ask qBittorrent what was coming in.
 export async function hasJustStarted(app) {
   const { startTime } = await ask(app, "/api/v3/system/status");
-  return Date.now() - new Date(startTime) < 90_000;
+  return Date.now() - new Date(startTime) < 90_000 && startTime;
 }

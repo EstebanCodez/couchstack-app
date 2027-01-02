@@ -56,8 +56,9 @@ export function describe({ app, here, lines, health, wanted, out, searching, jus
 
   // It can take a minute before something it found shows up as a download. Don't say "nothing there" too soon.
   const minutes = (Date.now() - new Date(looked ?? added)) / 60_000;
-  if (searching || minutes < 1.5) return { words: "Looking for a good copy.", state: "searching" };
-  if (justStarted) return { words: `${app} started a moment ago. Give it a minute.`, state: "waiting" };
+  const isBack = new Date(justStarted) > new Date(looked ?? added); // it stopped and started again after that
+  if (searching || (minutes < 1.5 && !isBack)) return { words: "Looking for a good copy.", state: "searching" };
+  if (justStarted) return { words: `${app} started a moment ago. Give it a minute.`, state: "waiting", isLost: true };
   if (!looked) return { words: `${app} hasn't searched for it yet.`, state: "looking" };
   return {
     words: "No good download found.",
@@ -102,11 +103,13 @@ export function describeDownload({ app, lines, downloads, paused }) {
     const advice = "If your PC and VPN were on, nobody is sharing this copy. On your PC, click Pick another copy.";
     return { words: `Nothing has downloaded for ${amount(quiet)}. ${advice}`, state: "stuck", percent };
   }
-  if (busy.state === "metaDL" && busy.time_active > 600) { // ten minutes is a lot for this
+  const still = (Date.now() / 1000 - busy.since) / 60; // minutes that it's doing this
+  if (busy.state === "metaDL" && still > 10) { // that's a lot for this
     const advice = "On your PC, check the VPN page first. If your VPN is on, close qBittorrent with File > Exit and open it again.";
-    return { words: `No details yet after ${amount(busy.time_active / 60)}. ${advice}`, state: "stuck", percent };
+    return { words: `No details yet after ${amount(still)}. ${advice}`, state: "stuck", percent };
   }
-  if (downloadWords[busy.state]) return { words: downloadWords[busy.state], left: shortWords[busy.state], state: "stuck", percent };
+  const isConnecting = busy.state === "stalledDL" && still < 2; // it has to find people first
+  if (downloadWords[busy.state] && !isConnecting) return { words: downloadWords[busy.state], left: shortWords[busy.state], state: "stuck", percent };
   const longest = Math.max(...going.map((one) => one.eta)); // a few episodes at once? Then the slowest one counts
   const left = timeLeft(longest);
   return { words: `Downloading, ${percent}%. ${left}`.trim(), left: left || "Downloading.", state: "downloading", percent }; // left is for next to a big number
