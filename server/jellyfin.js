@@ -29,6 +29,11 @@ export const folderName = (path) => path.split(slash).at(-1);
 export async function lookNow(jellyfin) {
   await ask(jellyfin, "/Library/Refresh", { method: "POST" });
 }
+// Is it doing that already?
+export async function isLooking(jellyfin) {
+  const jobs = await ask(jellyfin, "/ScheduledTasks");
+  return jobs.some(({ Key, State }) => Key === "RefreshLibrary" && State !== "Idle");
+}
 
 // On your phone, "localhost" means the phone. So use the name the phone called this PC by.
 function linkTo(jellyfin, id, host) {

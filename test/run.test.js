@@ -7,6 +7,7 @@ const page = makePage();
 const { tell } = await import("../public/going.js");
 const { bar, filled, floor } = await import("../public/bar.js");
 const [field, him] = page.all.filter(({ name }) => name === "div");
+const [, canvas] = page.all.filter(({ name }) => name === "canvas"); // the first one is for on the search box
 const wide = 340;
 
 const movie = { kind: "movie", number: 1, title: "Nosferatu" };
@@ -52,8 +53,33 @@ test("he brings all of it, and the number waits for him", async () => {
     });
   }
   assert.ok(filled() > 38);
-  see(ready);
+
+  // It's all here, and it isn't in the library yet. So he dances until it is, and he never stands there staring.
+  const moving = { ...movie, state: "waiting", percent: 100, words: "Moving to your library." };
+  see(moving);
   await page.pass(25, look);
+  assert.deepEqual([page.words(), page.number()], ["Almost there.", "100%"]);
+  const poses = new Set();
+  let same = 0;
+  for (let i = 0; i < 12; i++) {
+    see(moving);
+    await page.pass(5, () => {
+      look();
+      assert.equal(last[0], wide / 2 - 40, "in the middle");
+      same = poses.has(canvas.key) && canvas.key === look.before ? same + 1 : 0;
+      poses.add((look.before = canvas.key));
+      assert.ok(same < 20, "he stands still");
+    });
+  }
+  assert.ok(poses.size > 15, `more than one dance: ${poses.size}`);
+  see({ ...moving, state: "stuck", words: "There's no room." });
+  for (let i = 0; i < 8; i++) await page.pass(1, look), see({ ...moving, state: "stuck", words: "There's no room." });
+  const pose = canvas.key;
+  await page.pass(2, look);
+  assert.equal(canvas.key, pose, "something's wrong, so there's nothing to dance about");
+
+  see(ready);
+  await page.pass(3, look);
   assert.equal(page.number(), "Ready");
   const sizes = bar.pieces.map(({ size }) => size);
   assert.equal(filled(), 100);

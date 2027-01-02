@@ -7,6 +7,7 @@ import { watchFolders } from "./folderwatch.js";
 import { makeFirst } from "./first.js";
 import { makeFresh } from "./fresh.js";
 import { refuse } from "./guard.js";
+import { makeHurry } from "./hurry.js";
 import { lookNow } from "./jellyfin.js";
 import { bringBack, isHalfGone, lookInside, readLibrary, remove } from "./library.js";
 import { watchReleases } from "./newer.js";
@@ -82,6 +83,7 @@ export function start({
     return mine;
   };
 
+  const hurry = makeHurry(stack);
   // What you can ask from the couch, on a phone too.
   const remote = {
     "GET /api/search": ({ params }) => search(stack, params.get("q")?.trim()),
@@ -89,6 +91,7 @@ export function start({
     "GET /api/status": ({ req }) => readStatus(stack, req.headers.host),
     "POST /api/add": ({ body }) => inTurn(`${body.kind} ${body.number}`, () =>
       body.kind === "show" ? addShow(stack.sonarr, body.number, body.seasons) : addMovie(stack.radarr, body.number)),
+    "POST /api/hurry": ({ body }) => hurry(body),
     "GET /api/library": ({ req }) => readLibrary(stack, req.headers.host),
     "GET /api/library/item": ({ params }) => lookInside(stack, params.get("kind"), Number(params.get("number"))),
   };

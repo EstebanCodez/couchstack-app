@@ -40,8 +40,17 @@ function draw(status, mine) {
   coming = status.asked;
   tellTop(coming, { movie: isLost("Radarr"), show: isLost("Sonarr") }, drawDownloads);
   drawDownloads();
+  hurry(coming);
   document.querySelector("#nothing").hidden = status.lights.length > 0; // no app, so nothing to find movies with
   say(document.querySelector("#rest"), status.more ? `And ${status.more} more, in Radarr and Sonarr.` : "");
+}
+
+// Downloaded, and not in your Library yet? Radarr, Sonarr and Jellyfin only look for that once a minute. So tell them to do it now.
+function hurry(items) {
+  for (const { kind, state, second = state, percent, came } of items) {
+    const isIn = second === "unseen" && Date.now() - new Date(came) < 180_000; // longer than that? Then it's something else
+    if (isIn || (second === "waiting" && percent === 100)) ask("/api/hurry", { kind, isIn }).catch(() => {});
+  }
 }
 
 // Here's what's coming in. What you have is in your Library. Jellyfin gets an hour to find something new, before you have to do something about it.

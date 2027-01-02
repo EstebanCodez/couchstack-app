@@ -146,6 +146,7 @@ export function startJellyfin({ port, world }) {
         mine().keys.push(params.get("app"));
         return [204];
       },
+      "GET /ScheduledTasks": () => [200, [{ Key: "RefreshGuide", State: "Idle" }, { Key: "RefreshLibrary", State: mine().isLooking ? "Running" : "Idle" }]],
       "POST /Library/Refresh": () => {
         for (const item of world.list) item.unseen = false;
         mine().skipped = [];
