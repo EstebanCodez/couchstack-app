@@ -62,6 +62,15 @@ export function pretendPC(world) {
       }
       if (!types.includes("proton")) count(-1);
     },
+    versionOf: async (type) => world.versions?.[type]?.mine ?? null,
+    allVersions: async (type) => (world.lists = (world.lists ?? 0) + 1, world.versions[type].all),
+    isOpen: async (type) => world.moods[type] !== "closed",
+    async update(type, version) {
+      if (world.saysNo) throw world.saysNo; // you clicked No
+      // The real one says that it worked, and then the old one is still there.
+      if (type !== "qbittorrent" || world.moods.qbittorrent === "closed") world.versions[type].mine = version;
+      (world.updated ??= []).push(`${type} ${version}`);
+    },
     isInstalling: async () => Number(world.isInstalling ?? 0), // how many are busy
     readProton: async () => ({ ...world.proton, port: world.proton.p2p === false ? null : world.proton.port }), // there's no port on the wrong server
     otherVpn: async () => world.otherVpn ?? null,

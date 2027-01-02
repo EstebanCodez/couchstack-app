@@ -7,6 +7,8 @@ on:
     paths:
       - ".github/apps-test.mjs"
       - ".github/workflows/apps.yml"
+      - "server/versions.js"
+      - "server/windows.js"
   workflow_dispatch:
 
 permissions:

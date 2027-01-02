@@ -32,6 +32,11 @@ const isOpen = async (name) => (await run("tasklist", ["/fi", `imagename eq ${na
 // What Windows knows about every program that's installed. It's in three places.
 const installed = ["HKLM:\\Software", "HKLM:\\Software\\WOW6432Node", "HKCU:\\Software"].map((one) => `${one}\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\*`).join(", ");
 
+const flags = "--exact --source winget --silent --accept-package-agreements --accept-source-agreements --disable-interactivity";
+// Windows asks if this may change your PC. Did you click No? Then this is an error.
+const asAdmin = (words) =>
+  powershell(`$null = Get-Command winget -ErrorAction Stop; $it = Start-Process powershell '-NoProfile -Command ${words.replaceAll("'", "''")}' -Verb RunAs -WindowStyle Hidden -PassThru -ErrorAction Stop; $it.WaitForExit(); if ($it.ExitCode -eq 9) { throw 'no winget' }`);
+
 // One line for each program, with up to three things that say where it is: "D:\Apps\qBittorrent\uninst.exe", for example.
 export const foldersIn = (text) =>
   text.split(/[|\r\n]+/).map((one) => one.match(/[a-z]:\\[^"]*/i)?.[0]).filter(Boolean)
@@ -75,8 +80,7 @@ export const windows = {
   // install. Proton VPN starts when the five are there, and this doesn't wait for it: its installer can take minutes.
   async install(types) {
     const five = types.filter((type) => type !== "proton");
-    const flags = "--exact --source winget --silent --no-upgrade --accept-package-agreements --accept-source-agreements --disable-interactivity";
-    const get = (type) => `Start-Process winget 'install ${programs[type].id} ${flags}' -WindowStyle Hidden -PassThru`;
+    const get = (type) => `Start-Process winget 'install ${programs[type].id} --no-upgrade ${flags}' -WindowStyle Hidden -PassThru`;
     const words = [
       "if (!(Get-Command winget -ErrorAction SilentlyContinue)) { exit 9 }", // somebody else said Yes, and never signed in here
       "winget source update --name winget", // the first time winget runs, it gets its list. Five at once would get in each other's way
@@ -85,7 +89,7 @@ export const windows = {
       ...five.map((type) => `if (!(Test-Path '${programs[type].file}')) { (${get(type)}).WaitForExit() }`), // a download can stop halfway, so once more
       ...(types.includes("proton") ? [get("proton")] : []),
     ].join("; ");
-    await powershell(`$null = Get-Command winget -ErrorAction Stop; $it = Start-Process powershell '-NoProfile -Command ${words.replaceAll("'", "''")}' -Verb RunAs -WindowStyle Hidden -PassThru -ErrorAction Stop; $it.WaitForExit(); if ($it.ExitCode -eq 9) { throw 'no winget' }`).catch((error) => {
+    await asAdmin(words).catch((error) => {
       console.error(error.message);
       throw new Problem("Nothing was installed. Try again, and click Yes when Windows asks. If it didn't ask anything, get App Installer from the Microsoft Store first. If it asked for somebody else's password, that person has to sign in to this PC once first.");
     }).finally(putBack);
@@ -93,6 +97,24 @@ export const windows = {
     const isOnList = existsSync(`${APPDATA}\\Microsoft\\Windows\\Start Menu\\Programs\\Startup\\Sonarr.lnk`);
     if (types.includes("sonarr") && windows.has("sonarr") && !isOnList) await startWithPC("Sonarr", `"${programs.sonarr.file}" /nobrowser`);
   },
+
+  // Which version do you have? Only when it's in the usual folder, because that's where a newer one goes.
+  versionOf: async (type) => (existsSync(programs[type].usual) ? (await powershell(`(Get-Item '${programs[type].usual}').VersionInfo.ProductVersion`)).match(/\d+(\.\d+)+/)?.[0] : null),
+
+  // And which ones are there? winget's list goes from new to old, with words around it in your own language.
+  async allVersions(type) {
+    const found = await powershell(`winget show --id ${programs[type].id} --versions --exact --source winget --accept-source-agreements --disable-interactivity`);
+    return found.split(/\r?\n/).map((line) => line.trim()).filter((line) => /^\d+(\.\d+)+$/.test(line));
+  },
+
+  isOpen: (type) => isOpen(path.win32.basename(programs[type].usual)),
+
+  // --force: did somebody update it while it was open? Then winget thinks that you have this one already.
+  update: (type, version) =>
+    asAdmin(`winget install ${programs[type].id} --version ${version} --force ${flags}`).catch((error) => {
+      console.error(error.message);
+      throw new Problem("Nothing was updated. Try again, and click Yes when Windows asks.");
+    }),
 
   // Is winget still getting something? This says how many of them are busy.
   isInstalling: async () => (await run("tasklist", ["/fi", "imagename eq winget.exe"]).catch(() => ({ stdout: "" }))).stdout.split("winget.exe").length - 1,

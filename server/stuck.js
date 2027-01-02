@@ -79,7 +79,7 @@ export function makeStuck({ stack, inTurn, tell = () => {} }) {
       // blocklist: not this one again. skipRedownload=false: and look for another one right away.
       await ask(app, `/api/v3/queue/${line.id}?removeFromClient=true&blocklist=true&skipRedownload=false`, { method: "DELETE" });
       tried++;
-      tell(`${item.title} gets another copy`, `Nobody is sharing the last one anymore, so ${app.name} looks for another one.`);
+      tell(`${item.title} gets another copy`, `Nobody is sharing the last one anymore, so ${app.name} looks for another one.`, { isQuiet: true });
       return true;
     });
   }

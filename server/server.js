@@ -16,6 +16,7 @@ import { makePhoneDoor } from "./phone.js";
 import { makePicked } from "./picked.js";
 import { givePort, lookAgain, openProton, pickVpn, readVpn, syncProton } from "./qbittorrent.js";
 import { addMovie, lookForMovie } from "./radarr.js";
+import { makeReady } from "./ready.js";
 import { search } from "./search.js";
 import { stopSeeding } from "./seeding.js";
 import { openSettings, usualFolder } from "./settings.js";
@@ -24,6 +25,7 @@ import { makeStartup } from "./startup.js";
 import { readStatus } from "./status.js";
 import { makeStuck } from "./stuck.js";
 import { makeUpdate } from "./update.js";
+import { makeNews } from "./versions.js";
 import { watchBox } from "./vpnbox.js";
 import { windows } from "./windows.js";
 
@@ -95,6 +97,11 @@ export function start({
   const clearLeftovers = makeLeftovers({ stack, inTurn });
   setInterval(() => clearLeftovers().catch(() => {}), 60_000).unref();
 
+  if (tell) { // only the installed app can show you a message
+    const lookForReady = makeReady({ stack, tell });
+    setInterval(() => lookForReady().catch(() => {}), 60_000).unref();
+  }
+
   const hurry = makeHurry(stack);
   // What you can ask from the couch, on a phone too.
   const remote = {
@@ -121,6 +128,8 @@ export function start({
   const isQuiet = () => isWindowShut() && !isHalfGone() && Date.now() - phoneAsked > 10 * 60_000;
   const { byItself, ...update } = makeUpdate({ newer: watchReleases(releases), installer, isBusy, isQuiet, updates, save: saveUpdates });
   setInterval(byItself, 60_000).unref();
+  const lookForVersions = tell && makeNews({ stack, updates, save: saveUpdates, tell });
+  if (tell) setInterval(() => firstTime.now().first === "over" && lookForVersions().catch(() => {}), 60 * 60_000).unref();
 
   // What only this PC can ask.
   const jobs = {

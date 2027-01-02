@@ -46,6 +46,10 @@ export function startQbittorrent({ port, world }) {
         return [200, { apiKey: "pretend-key" }];
       },
       "GET /api/v2/app/version": () => [200, "v5.3.1"],
+      "POST /api/v2/app/shutdown": () => {
+        if (!world.staysOpen) world.moods.qbittorrent = "closed";
+        return [200];
+      },
       "GET /api/v2/app/buildInfo": () => [200, { libtorrent: "2.1.3.0" }],
       "GET /api/v2/app/preferences": () => [200, { ...world.network, current_interface_name: world.tiedName ?? "", web_ui_api_key: mine().keys ? "pretend-key" : "" }],
       "POST /api/v2/app/setPreferences": ({ body }) => {
@@ -148,6 +152,7 @@ export function startJellyfin({ port, world }) {
         if (world.moods.jellyfin === "newkey") delete world.moods.jellyfin; // you're in, so you can get at the new key
         return [200, { AccessToken: pass }];
       }),
+      "GET /Sessions": () => [200, world.isWatching ? [{}, { NowPlayingItem: { Name: "Nosferatu" } }] : [{}]],
       "POST /Sessions/Logout": ({ headers }) => {
         key.splice(key.indexOf(headers.authorization), 1);
         return [204];

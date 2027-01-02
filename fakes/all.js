@@ -57,7 +57,10 @@ export async function startAll(t, { key = "pretend-key", box = null, fresh = fal
       ...settings,
       engine: pretendEngine(world),
       pc,
-      tell: (title) => (world.told ??= []).push(title), // what Windows would show you
+      tell(title, words, how) { // what Windows would show you
+        (world.told ??= []).push(title);
+        world.lastTold = { words, ...how };
+      },
       login, // what Windows knows about starting with your PC
       phoneDoor: { port: 0, homes: () => world.homes ?? [{ name: "Wi-Fi", address: "127.0.0.1" }], ...phoneDoor },
     });

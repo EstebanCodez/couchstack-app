@@ -25,7 +25,7 @@ async function startGood(t) {
 test("a good setup: everything is ok, and nothing is a false alarm", async (t) => {
   const { ask } = await startGood(t);
   const { answer } = await ask("/api/checkup", {});
-  assert.equal(answer.filter((one) => one.id !== "risky").length, 22);
+  assert.equal(answer.length, 25);
   assert.deepEqual(answer.filter((one) => one.status !== "ok"), []);
 });
 

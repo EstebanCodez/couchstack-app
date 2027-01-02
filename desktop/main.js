@@ -59,9 +59,12 @@ const isWindowShut = () => shutSince !== null && Date.now() - shutSince > 10 * 6
 
 // Something that took minutes is done. So Windows shows a message, with a sound. Are you looking at another window? Then the
 // icon in the taskbar lights up too, because Windows can be told to keep messages quiet.
-function tell(title, body) {
+// isQuiet: this one can come at three in the morning, so without the sound. seenOn: where you can see it already. Are you looking at
+// that page? Then you don't need a message.
+function tell(title, body, { isQuiet = false, seenOn = [] } = {}) {
+  if (win?.isFocused() && seenOn.includes(new URL(win.webContents.getURL()).pathname)) return;
   if (win && !win.isFocused()) win.flashFrame(true);
-  note = new Notification({ title, body });
+  note = new Notification({ title, body, silent: isQuiet });
   note.on("click", show);
   note.on("failed", (event, why) => console.error("Windows didn't show the message:", why));
   note.show();

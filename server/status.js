@@ -9,7 +9,7 @@ import { vpnLight } from "./vpnbox.js";
 
 const most = 20;
 const twoWeeks = 14 * 24 * 60 * 60 * 1000;
-const isIn = ({ state, second }) => state === "ready" && !second;
+export const isIn = ({ state, second }) => state === "ready" && !second;
 const isMoving = ({ state, second, percent }) => percent !== undefined || state === "searching" || Boolean(second);
 
 // When did something last happen to it? You asked for it, it found one, or it came in.
