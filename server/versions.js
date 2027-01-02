@@ -51,12 +51,14 @@ const how = {
     }
   },
 
-  // This one stops and starts by itself. But whoever is watching doesn't know that.
+  // This one stops and starts by itself. But whoever is watching doesn't know that. While it starts, it shows a page that says so,
+  // and then it's gone again for a second. So wait until it tells who it is.
   async jellyfin({ jellyfin }, getIt) {
     const screens = await ask(jellyfin, "/Sessions");
     if (screens.some((one) => one.NowPlayingItem)) throw new Problem("Somebody is watching something right now. Try again when they're done.", 400);
     await getIt();
-    if (!(await until(() => isAwake(jellyfin), 300))) throw new Problem("Jellyfin is still starting. After an update that can take a while.", 502);
+    const isBack = () => ask(jellyfin, "/System/Info").then(() => true, () => false);
+    if (!(await until(isBack, 300))) throw new Problem("Jellyfin is still starting. After an update that can take a while.", 502);
   },
 };
 

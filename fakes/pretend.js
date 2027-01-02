@@ -7,6 +7,9 @@ import { text } from "node:stream/consumers";
 // key is what you have to send along. Is there more than one way in? Then it's a list.
 export function pretend({ port, name, world, key, answers }) {
   const server = http.createServer(async (req, res) => {
+    world.questions = (world.questions ?? 0) + 1; // a test can wait until nobody asks anything: see quiet in all.js
+    world.busy = (world.busy ?? 0) + 1;
+    res.once("close", () => world.busy--);
     const send = (number, data, label = "application/json", more = {}) => {
       res.writeHead(number, { "Content-Type": label, ...more });
       res.end(data);

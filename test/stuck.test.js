@@ -117,13 +117,13 @@ test("three other ones, and still nothing comes in: then it isn't the copy, so i
 
 test("the app does this every minute, and only while your VPN is on a good server", { timeout: 60_000 }, async (t) => {
   t.mock.timers.enable({ apis: ["setInterval"] });
-  const { world } = await startAll(t);
+  const { world, quiet } = await startAll(t);
   const mine = put(world, movie(world, "Nosferatu"), { wanted: true, stage: "downloading", percent: 10, dead: true });
   mine.diary = [byItself(`PRETEND${mine.id}`)];
   const pass = async (minutes) => {
     for (let i = 0; i < minutes; i++) {
       t.mock.timers.tick(60_000);
-      await new Promise((done) => setTimeout(done, 15));
+      await quiet(2);
     }
     return world.stoppedOne;
   };

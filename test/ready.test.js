@@ -9,7 +9,7 @@ async function begin(t) {
   const all = await startAll(t);
   const minute = async () => {
     t.mock.timers.tick(60_000);
-    await new Promise((done) => setTimeout(done, 150));
+    await all.quiet();
   };
   return { ...all, minute };
 }
@@ -122,12 +122,12 @@ test("Radarr doesn't answer for a minute: it still knows what was coming", async
 
 test("Jellyfin isn't connected: it's in your library, and that's what it says", async (t) => {
   t.mock.timers.enable({ apis: ["setInterval"] });
-  const { world } = await startAll(t, { without: "jellyfin" });
+  const { world, quiet } = await startAll(t, { without: "jellyfin" });
   const mine = put(world, movie(world, "Nosferatu"), { wanted: true, stage: "downloading", percent: 40 });
   for (const change of [{}, now]) {
     Object.assign(mine, change);
     t.mock.timers.tick(60_000);
-    await new Promise((done) => setTimeout(done, 150));
+    await quiet();
   }
   assert.deepEqual([world.told, world.lastTold.words], [["In your library"], "Nosferatu"]);
 });

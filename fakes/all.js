@@ -87,5 +87,12 @@ export async function startAll(t, { key = "pretend-key", box = null, fresh = fal
     });
     return { number: reply.status, answer: await reply.json() };
   };
-  return { world, pc, apps, folder, home: homeOf(app), homeNow: () => homeOf(app), ask, restart };
+  // Waits until nobody asks the pretend apps anything anymore. So then everything that happens once a minute is done.
+  const quiet = async (times = 5) => {
+    for (let still = 0, last; still < times; last = world.questions) {
+      await new Promise((done) => setTimeout(done, 10));
+      still = !world.busy && world.questions === last ? still + 1 : 0;
+    }
+  };
+  return { world, pc, apps, folder, quiet, home: homeOf(app), homeNow: () => homeOf(app), ask, restart };
 }

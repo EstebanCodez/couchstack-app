@@ -1,7 +1,6 @@
 // Does our button really get a newer qBittorrent and Jellyfin? On a real Windows computer, that starts with older ones.
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync } from "node:fs";
-import os from "node:os";
+import { mkdirSync } from "node:fs";
 import path from "node:path";
 import { ask, isAwake } from "../server/apps.js";
 import { findNewer, update } from "../server/versions.js";
@@ -16,7 +15,8 @@ const who = { name: "practice", password: "popcorn-popcorn" }; // only for this 
 const qbittorrent = { name: "qBittorrent", type: "qbittorrent", address: "http://127.0.0.1:8080", key: "" };
 const jellyfin = { name: "Jellyfin", type: "jellyfin", address: "http://127.0.0.1:8096", key: "" };
 const stack = { pc: windows, qbittorrent, jellyfin };
-const folder = mkdtempSync(path.join(os.tmpdir(), "media-"));
+const folder = "C:\\data"; // Jellyfin may not look in your own folders
+mkdirSync(folder, { recursive: true });
 const wanted = {}; // the newest one that we'd take
 
 await step("what there is", async () => {
@@ -56,7 +56,7 @@ const check = async (type) => {
   await update(stack, type);
   const mine = await windows.versionOf(type);
   assert.equal(await findNewer(stack, type), null, `it's still ${mine}`);
-  assert.ok(await isAwake(stack[type]), "it isn't running");
+  await ask(stack[type], type === "jellyfin" ? "/System/Info" : "/api/v2/app/preferences"); // is it really back?
   return `${mine}, in ${Math.round((Date.now() - start) / 1000)} s`;
 };
 const isAsBefore = async () => {

@@ -70,6 +70,9 @@ export function pretendPC(world) {
       // The real one says that it worked, and then the old one is still there.
       if (type !== "qbittorrent" || world.moods.qbittorrent === "closed") world.versions[type].mine = version;
       (world.updated ??= []).push(`${type} ${version}`);
+      if (type !== "jellyfin" || !world.startsSlowly) return;
+      world.moods.jellyfin = "rubbish"; // a page that says that it's starting
+      setTimeout(() => delete world.moods.jellyfin, 300);
     },
     isInstalling: async () => Number(world.isInstalling ?? 0), // how many are busy
     readProton: async () => ({ ...world.proton, port: world.proton.p2p === false ? null : world.proton.port }), // there's no port on the wrong server

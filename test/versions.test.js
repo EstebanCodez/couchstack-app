@@ -48,8 +48,9 @@ test("a newer Jellyfin: not while somebody watches", async (t) => {
   const { answer } = await press("jellyfin");
   assert.match(answer.error, /^Somebody is watching something/);
   assert.equal(world.updated, undefined);
-  world.isWatching = false;
+  Object.assign(world, { isWatching: false, startsSlowly: true });
   assert.equal((await press("jellyfin")).answer.status, "ok");
+  assert.equal(world.moods.jellyfin, undefined, "it says that it worked, and Jellyfin isn't back yet");
   assert.deepEqual(world.updated, ["jellyfin 12.4"]);
 });
 
@@ -105,10 +106,10 @@ test("it asks Windows once a day, and not every time you look", async (t) => {
 
 test("you hear it from Windows, once for each version, and not while you're still setting up", async (t) => {
   t.mock.timers.enable({ apis: ["setInterval"] });
-  const { world } = await begin(t);
+  const { world, quiet } = await begin(t);
   const hour = async () => {
     t.mock.timers.tick(60 * 60_000);
-    await new Promise((done) => setTimeout(done, 200));
+    await quiet();
   };
   for (let i = 0; i < 3; i++) await hour();
   const about = () => world.told.filter((one) => / is out$/.test(one));
@@ -116,6 +117,6 @@ test("you hear it from Windows, once for each version, and not while you're stil
   const second = await begin(t, {}, { fresh: true });
   await second.ask("/api/find", {}); // the five are connected, and setup isn't over
   t.mock.timers.tick(60 * 60_000);
-  await new Promise((done) => setTimeout(done, 200));
+  await second.quiet();
   assert.deepEqual((second.world.told ?? []).filter((one) => / is out$/.test(one)), []);
 });

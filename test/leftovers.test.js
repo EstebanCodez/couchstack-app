@@ -116,11 +116,11 @@ test("Radarr is closed: Sonarr's leftovers still go", async (t) => {
 
 test("the app does this by itself, once a minute", async (t) => {
   t.mock.timers.enable({ apis: ["setInterval"] });
-  const { world } = await withMovie(t);
+  const { world, quiet } = await withMovie(t);
   for (let i = 0; i < 2; i++) {
     assert.equal(world.stoppedOne, undefined);
     t.mock.timers.tick(60_000);
-    await new Promise((done) => setTimeout(done, 300));
+    await quiet();
   }
   assert.ok(world.stoppedOne);
 });
