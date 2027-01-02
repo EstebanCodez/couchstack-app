@@ -240,6 +240,9 @@ test("you want a show back that you threw away, and it's coming in: you see that
   const torrent = { hash: "again", state: "downloading", progress: 0.4, size: 100, amount_left: 60, eta: 360, last_activity: Date.now() / 1000, content_path: "C:\\data\\downloads\\P" };
   world.others = [torrent];
   assert.deepEqual(await row(), ["Downloading, 40%. About 6 minutes left.", 40]);
+  world.moods.qbittorrent = "closed";
+  assert.deepEqual(await row(), ["Waiting for qBittorrent to answer.", undefined]); // and not that it's in
+  delete world.moods.qbittorrent;
   world.others = [{ ...torrent, state: "stalledUP", progress: 1, amount_left: 0 }];
   assert.deepEqual(await row(), ["Moving to your library.", 100]);
   await ask("/api/hurry", { kind: "show" }); // your page sees that, and tells us

@@ -55,6 +55,22 @@ test("Gluetun restarted alone: qBittorrent gets restarted too, once", async (t) 
   assert.deepEqual(world.box.restarted, ["qbittorrent"]);
 });
 
+test("it has another key: the light says so, because that never repairs itself", async (t) => {
+  const { world, look } = await startBox(t);
+  for (const [name, words] of [["qbittorrent", /^qBittorrent doesn't accept the saved key/], ["gluetun", /^Gluetun doesn't accept the saved key/]]) {
+    world.moods = { [name]: "newkey" };
+    const { light } = await look();
+    assert.equal(light.state, "unknown", name);
+    assert.match(light.note.words, words);
+  }
+  world.box.inside = world.box.here; // and the worst one still goes first
+  assert.equal((await look()).light.note.title, "Your downloads don't go through the VPN");
+  world.moods = { qbittorrent: "closed" };
+  assert.equal((await look()).light.note.title, "Your downloads don't go through the VPN");
+  world.box.inside = "198.51.100.42";
+  assert.equal((await look()).light.note.title, "The download box isn't answering");
+});
+
 test("you stopped one yourself: then it stays off, and the light says so", async (t) => {
   const { world, look } = await startBox(t);
   world.box.started.gluetun = new Date();

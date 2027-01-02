@@ -98,8 +98,12 @@ export async function listShows(sonarr, { downloads, paused }) {
     const isSearching = searches.get(show.id)?.isBusy;
     const coming = Math.max(1, lines.filter((line) => line.downloadId).length); // a line for each episode
     const key = `${sonarr.address} ${show.id}`;
+    const ids = lines.map((line) => line.downloadId).filter(Boolean);
+    const last = before.get(key);
     if (!lines.length && !isSearching) before.delete(key);
-    else if (!before.has(key)) before.set(key, here);
+    // Other downloads than the last time somebody looked? Then that one is over, and it starts again.
+    else if (!last || (!isSearching && !ids.some((id) => last.ids.has(id)))) before.set(key, { here, ids: new Set(ids) });
+    else for (const id of ids) last.ids.add(id);
     const how = describe({
       app: sonarr.name,
       here: asked > 0 && here >= asked,
@@ -126,7 +130,7 @@ export async function listShows(sonarr, { downloads, paused }) {
       poster: posterOf(show),
       asked: latest(show.added, looked, searches.get(show.id)?.since),
       found: latest(...lines.map((line) => line.added)),
-      episodes: { done: how.second ? 0 : Math.max(0, here - (before.get(key) ?? here)), coming, missing: toCome }, // for the bar
+      episodes: { done: how.second ? 0 : Math.max(0, here - (before.get(key)?.here ?? here)), coming, missing: toCome }, // for the bar
       came: latest(...arrived.filter((one) => one.seriesId === show.id).map((one) => one.date)),
       ...how,
     };

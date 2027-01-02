@@ -142,6 +142,56 @@ test("a fixed address that isn't your VPN's: the light doesn't say that it's on,
   }
 });
 
+test("Proton's old number belongs to another VPN now: that isn't Proton, so the light isn't on, and it goes back to Proton by itself", async (t) => {
+  t.mock.timers.enable({ apis: ["setInterval"] });
+  const { ask, world } = await startAll(t);
+  const look = async () => (await ask("/api/vpn")).answer;
+  assert.equal((await look()).light.name, "VPN on");
+  world.tiedName = "ProtonVPN";
+  world.vpn = false;
+  world.cards.push({ name: "OtherVPN", value: "vpn-card", addresses: ["10.9.0.2"] }, { name: "Wi-Fi VPN", value: "wireless_32770", addresses: ["192.168.1.20"] });
+  const { light, cards, isWaiting, next } = await look();
+  assert.deepEqual([light.name, Boolean(light.paused), light.note.title], ["VPN not set", false, "qBittorrent uses OtherVPN, and not Proton VPN"]);
+  assert.deepEqual([cards.map(({ name }) => name), isWaiting, next], [["OtherVPN"], true, undefined]); // and your own Wi-Fi is never a VPN
+
+  // You do want that one? Then it gets its own name, and it's fine.
+  assert.equal((await ask("/api/vpn", { card: "vpn-card" })).answer.light.name, "VPN on");
+  assert.equal(world.tiedName, "OtherVPN");
+
+  // Proton is back, under another number.
+  world.tiedName = "ProtonVPN";
+  world.cards.push({ name: "ProtonVPN", value: "iftype53_9", addresses: ["10.2.0.2"] });
+  assert.equal((await look()).next, "iftype53_9");
+  t.mock.timers.tick(60_000);
+  await wait(300);
+  assert.deepEqual([(await look()).light.name, world.network.current_network_interface], ["VPN on", "iftype53_9"]);
+});
+
+test("it still has to hang up on everybody, and that goes wrong: then the page doesn't say that all is well", async (t) => {
+  const { ask, world } = await startAll(t);
+  world.network.current_network_interface = "";
+  const { hash } = await one(world, "Nosferatu");
+  world.trips = "POST /api/v2/torrents/stop";
+  assert.equal((await ask("/api/vpn", { card: "vpn-card" })).number, 502);
+  assert.equal((await ask("/api/vpn")).number, 502);
+  delete world.trips;
+  assert.equal((await ask("/api/vpn")).answer.light.name, "VPN on");
+  assert.deepEqual([world.letGo.includes(hash), world.stopped], [true, []]);
+});
+
+test("your VPN is off, and there's a fixed address of your own line: that one still goes out, so it doesn't say paused", async (t) => {
+  const { ask, world } = await startAll(t);
+  world.cards.push({ name: "Ethernet", value: "ethernet_1", addresses: ["192.168.1.20"] });
+  world.vpn = false;
+  const look = async (address) => {
+    world.network.current_interface_address = address;
+    const { light } = (await ask("/api/vpn")).answer;
+    return [light.name, Boolean(light.paused)];
+  };
+  assert.deepEqual(await look("192.168.1.20"), ["VPN not set", false]);
+  assert.deepEqual(await look("10.9.9.9"), ["VPN off", true]); // an old one that nobody has anymore
+});
+
 test("your own line is never on the list, in any language, and neither is a VPN that's off", async (t) => {
   const { ask, world } = await startAll(t);
   const add = (name, value, ...addresses) => world.cards.push({ name, value, addresses });

@@ -433,6 +433,7 @@ h2.done::before { display: inline-block; width: 13px; height: 25px; margin: 0 20
 #go { view-transition-name: go; }
 #title, #message, #then, #steps, #left li { view-transition-class: row; }
 #old, #go { view-transition-class: late; }
+#left.still li, #left.still ~ #old { view-transition-class: none; } /* these stay the same at the end, so they only slide */
 ::view-transition-group(*) { animation-duration: 0.7s; }
 ::view-transition-old(.row) { animation-duration: 0.25s; } /* the old words are nearly gone when the new ones come. So you never read two at once */
 ::view-transition-new(.row) { animation-duration: 0.5s; animation-delay: 0.1s; }

@@ -44,11 +44,16 @@ export async function lookOnce({ gluetun, qbittorrent }, engine) {
     return { light: off("The download box isn't running", "Open Docker Desktop and give it a minute.") };
   }
 
+  let wrongKey; // that one never repairs itself, so you have to know
+  const noAnswer = (words) => (problem) => {
+    if (problem.what === "key") wrongKey ??= words ?? problem.message;
+    return null;
+  };
   const [here, inside, settings, port] = await Promise.all([
     engine.addressHere(),
     engine.addressInside(),
-    ask(qbittorrent, "/api/v2/app/preferences", { seconds: 4 }).catch(() => null),
-    ask(gluetun, "/v1/portforward", { seconds: 4 }).then((answer) => answer.port, () => null), // 0: no port to hand over. null: no answer
+    ask(qbittorrent, "/api/v2/app/preferences", { seconds: 4 }).catch(noAnswer()),
+    ask(gluetun, "/v1/portforward", { seconds: 4 }).then((answer) => answer.port, noAnswer(gluetunKey)), // 0: no port to hand over. null: no answer
   ]);
 
   // 2. Parked. Gluetun puts qBittorrent on a dead end when it stops, and sometimes forgets to bring it back.
@@ -58,26 +63,28 @@ export async function lookOnce({ gluetun, qbittorrent }, engine) {
     say("qBittorrent was still parked, so it got its port back.");
     return { light: cantTell, repaired: true };
   }
-  return { light: vpnLight({ here, inside, settings, port }) };
+  return { light: vpnLight({ here, inside, settings, port, wrongKey }) };
 }
 
 const isParked = (settings, port) =>
   settings.current_network_interface !== card || (port > 0 && settings.listen_port !== port);
 
 // Green only when every single thing is right. "Can't tell" is never green.
-export function vpnLight({ here, inside, settings, port }) {
-  if (!settings) return off("The download box isn't answering", "It usually repairs itself within a minute or two.");
+export function vpnLight({ here, inside, settings, port, wrongKey }) {
+  if (isIP(inside) && inside === here) { // the worst one, so it goes first
+    return off("Your downloads don't go through the VPN", "Stop the box now, and do the checks in the VPN guide again.");
+  }
+  if (!settings && !wrongKey) return off("The download box isn't answering", "It usually repairs itself within a minute or two.");
   if (inside === null && isIP(here)) { // this PC gets out, and the box doesn't
     return { ...off("Downloads are paused", "The VPN in the box is off. They'll resume when it's back."), paused: true };
   }
+  if (wrongKey) return { ...cantTell, note: { title: "Can't check your VPN box", words: wrongKey } };
   if (!isIP(inside) || !isIP(here)) return cantTell; // like "try again later". That isn't an address
-  if (inside === here) {
-    return off("Your downloads don't go through the VPN", "Stop the box now, and do the checks in the VPN guide again.");
-  }
   if (isParked(settings, port)) return off("Downloads are stuck", "qBittorrent is waiting for its port. Give it a minute.");
   if (port === null) return cantTell; // qBittorrent may have the wrong port
   return { name: "VPN on", state: "on" };
 }
 
+const gluetunKey = "Gluetun doesn't accept the saved key. Check GLUETUN_KEY in secrets.env, and restart Couchstack.";
 const off = (title, words) => ({ name: "VPN off", state: "off", note: { title, words } });
 const say = (words) => console.log(`${new Date().toLocaleTimeString()} ${words}`);

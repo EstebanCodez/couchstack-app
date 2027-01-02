@@ -7,6 +7,10 @@ export function glide(cards, change) {
   const where = (card) => card.getBoundingClientRect();
   const old = cards.map(where);
   change();
+  // Were you about to press Add? Another movie can be under your mouse now. So these cards don't hear a click yet.
+  const hear = (how) => cards.forEach((card) => (card.style.pointerEvents = how));
+  hear("none");
+  setTimeout(hear, 600, "");
   if (isCalm.matches || (innerWidth < 901 && scrollY > 200)) return; // on a phone, further down, you see nothing of it
   cards.forEach((card, i) => {
     const now = where(card);

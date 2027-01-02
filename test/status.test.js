@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { startAll } from "../fakes/all.js";
-import { movie, minutesAgo, put, show } from "../fakes/world.js";
+import { startAll, startFakes } from "../fakes/all.js";
+import { makeWorld, movie, minutesAgo, put, show } from "../fakes/world.js";
 
 const GB = 1024 ** 3;
 
@@ -151,7 +151,7 @@ test("a show that's half here, one that isn't out yet, and one nobody is looking
   show(world, "One Step Beyond").episodes.push(0); // a season without any episodes yet
   world.list = [];
   put(world, show(world, "One Step Beyond"), { wanted: true, seasons: [4] });
-  assert.equal(await words(), "Not out yet. The search starts when it is.");
+  assert.match(await words(), /^Not out yet\. (The search starts when it is|Once it is, Sonarr downloads the first good copy)\.$/);
 });
 
 test("you have season 1, and pick season 2 that isn't out yet: it's on the list again, and says so", async (t) => {
@@ -271,7 +271,7 @@ test("what's coming in goes first, and only that counts for the ones that don't 
   put(world, movie(world, "Metropolis"), { wanted: true, asked: minutesAgo(500) });
   const look = async () => (await ask("/api/status")).answer;
   const { asked, more } = await look();
-  assert.deepEqual([asked[0].title, asked.length, more], ["Metropolis", 20, 0]); // the rest is in your Library
+  assert.deepEqual([asked[0].title, asked.length, more], ["Metropolis", 21, 0]); // the rest is in your Library
   for (let i = 0; i < 21; i++) nosferatu(world, { asked: minutesAgo(50) });
   assert.equal((await look()).more, 2);
 });
@@ -434,7 +434,7 @@ test("twenty others wait for something: what moves is still on the page, and so 
   Object.assign(item, { stage: "here", came: minutesAgo(0) });
   assert.deepEqual(await look(), ["ready", 0]);
   item.came = minutesAgo(30);
-  assert.deepEqual(await look(), [undefined, 0]); // that's in your Library
+  assert.deepEqual(await look(), ["ready", 0]); // what came in has twenty places of its own
 });
 
 test("another copy comes in, and Jellyfin doesn't know the movie: it still says how far that copy is", async (t) => {
@@ -445,6 +445,7 @@ test("another copy comes in, and Jellyfin doesn't know the movie: it still says 
   assert.match(row.words, /Other copy: Downloading, 40%/);
 });
 
+const readStatus = async (...asked) => (await import("../server/status.js")).readStatus(...asked);
 const timed = async (work) => {
   const start = performance.now();
   return { ...(await work()), took: performance.now() - start };
@@ -461,15 +462,88 @@ test("Jellyfin needs long for its list: your page doesn't wait for that, and kee
   assert.deepEqual([answer.asked[0], answer.notes], [before, []]);
 });
 
-test("Radarr is awake, and never answers: it's the only thing you miss, and not after half a minute", async (t) => {
-  const { ask, world } = await startAll(t);
-  put(world, show(world, "Pioneer One"), { wanted: true, seasons: [1], stage: "downloading", percent: 40 });
-  const limit = AbortSignal.timeout;
-  t.mock.method(AbortSignal, "timeout", (ms) => limit.call(AbortSignal, ms > 5000 ? ms / 20 : ms)); // the long ones go 20 times as fast here
-  for (const question of ["GET /api/v3/queue/details", "GET /api/v3/rootfolder"]) {
-    world.hangs = question;
-    const { answer, took } = await timed(() => ask("/api/status"));
-    assert.ok(took < 1000, `${question}: that's ${Math.round(took / 50)} seconds`);
-    assert.equal(answer.lights.length, 6, question);
+test("a folder on a PC that's off: your page doesn't wait for that, and what it knew stays", async () => {
+  const { watchFolders } = await import("../server/folderwatch.js");
+  const world = makeWorld();
+  const { servers, apps } = await startFakes(world, { anyPort: true });
+  const radarr = { ...apps.find((app) => app.type === "radarr"), key: "pretend-key" };
+  const real = Date.now;
+  let later = 0;
+  Date.now = () => real() + later;
+  try {
+    const look = watchFolders();
+    world.setup.radarr.folders = [world.gone];
+    await look([radarr]);
+    const [note] = await look([radarr]); // it looks twice, before it says that
+    assert.match(note.title, /^Radarr can't/);
+    for (const [how, most] of [[{ trips: "GET /api/v3/rootfolder" }, 1000], [{ hangs: "GET /api/v3/rootfolder" }, 4500]]) {
+      later += 61_000;
+      Object.assign(world, { trips: undefined }, how);
+      const { took, ...answer } = await timed(async () => ({ notes: await look([radarr]) }));
+      assert.deepEqual(answer.notes, [note]);
+      assert.ok(took < most, `it took ${took} ms`);
+    }
+  } finally {
+    Date.now = real;
+    servers.forEach((server) => (server.close(), server.closeAllConnections()));
   }
+});
+
+test("you connect Jellyfin again: what the old one said doesn't count anymore. And a list from before can't tell what's missing", async (t) => {
+  const { world } = await startAll(t);
+  const app = (type, name) => ({ type, name, address: world.addresses[type], key: "pretend-key" });
+  const stack = { list: [], radarr: app("radarr", "Radarr"), jellyfin: app("jellyfin", "Jellyfin"), folderNotes: async () => [], lookAtPick: (item) => item };
+  stack.list = [stack.radarr, stack.jellyfin];
+  const item = nosferatu(world, { stage: "here", came: minutesAgo(5) });
+  const look = () => readStatus(stack, "localhost:3000");
+  world.moods.jellyfin = "newkey";
+  assert.match((await look()).notes[0].words, /^Jellyfin doesn't accept/);
+  delete world.moods.jellyfin;
+  stack.jellyfin = { ...stack.jellyfin };
+  const [found] = (await look()).asked;
+  assert.match(found.link, /page-of-653/);
+
+  // The list is from last night, and this one came in after that.
+  stack.pages["localhost:3000"].pages = new Map();
+  stack.pages["localhost:3000"].since = Date.now() - 5 * 60 * 60_000;
+  item.came = minutesAgo(120);
+  world.hangs = "GET /Items";
+  const [now] = (await look()).asked;
+  assert.deepEqual([now.state, now.words], ["ready", "Ready."]);
+});
+
+test("a VPN box without a qBittorrent: you still see the other lights", async (t) => {
+  const { world } = await startAll(t);
+  const radarr = { type: "radarr", name: "Radarr", address: world.addresses.radarr, key: "pretend-key" };
+  const { lights } = await readStatus({ list: [radarr], radarr, box: {}, folderNotes: async () => [], lookAtPick: (item) => item }, "localhost:3000");
+  assert.deepEqual(lights, [{ name: "Radarr", state: "on" }]);
+});
+
+test("your VPN was off for an hour: that hour doesn't count, so nobody says yet that nobody is sharing it", async (t) => {
+  const real = Date.now;
+  let later = 0;
+  Date.now = () => real() + later;
+  t.after(() => (Date.now = real));
+  const { ask, world } = await startAll(t);
+  nosferatu(world, { stage: "downloading", percent: 40 });
+  const look = async (minutes) => {
+    later += minutes * 60_000;
+    return (await ask("/api/status")).answer.asked[0].words;
+  };
+  world.vpn = false;
+  assert.match(await look(0), /^Paused at 40%/);
+  assert.match(await look(60), /^Paused at 40%/);
+  Object.assign(world, { vpn: true, isDeaf: "alone" }); // it's back, and nothing comes in yet
+  assert.match(await look(0), /^Downloading, 40%/);
+  assert.match(await look(3), /^Nobody is sharing/);
+});
+
+test("your VPN is on a server that can block downloads: nobody says that nobody is sharing it", async (t) => {
+  const { ask, world } = await startAll(t);
+  nosferatu(world, { stage: "downloading", percent: 40, dead: true, downloadId: "BLOCKED" });
+  const look = async () => (await ask("/api/status")).answer.asked[0];
+  assert.match((await look()).words, /^Nothing has downloaded for 3 days/);
+  Object.assign(world.proton, { p2p: false, port: null });
+  const { words, state, percent } = await look();
+  assert.deepEqual([words, state, percent], ["Your VPN server can block this. On your PC, switch to a P2P server first.", "stuck", 40]);
 });

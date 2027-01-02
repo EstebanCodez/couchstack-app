@@ -1,4 +1,6 @@
 // What only qBittorrent can tell: is the VPN on, and how far is each download right now?
+import { isIP } from "node:net";
+import { networkInterfaces } from "node:os";
 import { ask, isOnThisPC, Problem } from "./apps.js";
 
 // qBittorrent has no idea what a VPN is. It does know which network card it's tied to, and which cards there are right now.
@@ -46,11 +48,20 @@ export async function checkVpn(qbittorrent, pc) {
       note: { title: "Waiting for your VPN", words: "On your PC, the VPN page shows what to do." },
     };
   }
+  if (isTaken(card, settings)) {
+    return {
+      name: "VPN not set",
+      state: "off",
+      note: { title: `qBittorrent uses ${card.name}, and not Proton VPN`, words: "On your PC, turn on Proton VPN, or pick the VPN that you want on the VPN page." },
+    };
+  }
   // Next to a card, qBittorrent can have one fixed address. 0.0.0.0 and :: mean all of them, and then it also goes out around your
   // VPN, with the right card picked and all. So does one that isn't your VPN's.
   const fixed = settings.current_interface_address;
-  const isOff = addresses.every(isMadeUp) || isUnplugged(card, cards, pc);
-  if (["0.0.0.0", "::"].includes(fixed) || (fixed && !isOff && !addresses.includes(fixed))) {
+  const isOff = addresses.every(isMadeUp) || isUnplugged(card, cards, qbittorrent, pc);
+  // Is your VPN off? Then an old address of its own does nothing. One of another card still goes out.
+  const goesAround = isOff ? await hasAddress(qbittorrent, cards.filter((one) => one !== card), fixed) : !addresses.includes(fixed);
+  if (["0.0.0.0", "::"].includes(fixed) || (fixed && goesAround)) {
     return {
       name: "VPN not set",
       state: "off",
@@ -90,20 +101,36 @@ export const noCard = "not-picked-yet";
 const addressesOf = (qbittorrent, card) =>
   ask(qbittorrent, `/api/v2/app/networkInterfaceAddressList?iface=${encodeURIComponent(card)}`, { seconds: 4 });
 
+// Can't we ask that? Then it counts as yes, because "paused" has to be true.
+async function hasAddress(qbittorrent, cards, address) {
+  if (!address) return false;
+  const all = await Promise.all(cards.map((card) => addressesOf(qbittorrent, card.value))).catch(() => null);
+  return !all || all.flat().includes(address);
+}
+
 // Windows gives a card that's connected to nothing an address like this, so it has something.
 const isMadeUp = (address) => /^(169\.254\.|fe80)/i.test(address);
 
 // An old VPN can leave its card behind, with an address and all. qBittorrent can't tell that it isn't connected, but this PC can.
-// Does this PC know none of the cards? Then qBittorrent runs somewhere else, and we can't tell either.
-function isUnplugged(card, cards, pc) {
+// Does qBittorrent run somewhere else, or does this PC know none of the cards? Then we can't tell either.
+function isUnplugged(card, cards, qbittorrent, pc) {
+  if (isElsewhere(qbittorrent)) return false; // two PCs can both have an Ethernet, and that says nothing about the VPN over there
   const up = pc.cardsUp() ?? [];
   return cards.some(({ name }) => up.includes(name)) && !up.includes(card.name);
+}
+
+// Only a number that isn't one of this PC's own is surely another PC. A name can be anything, also this PC.
+export function isElsewhere({ address }) {
+  const host = new URL(address).hostname.replace(/^\[|\]$/g, ""); // [::1] is an address too
+  const own = Object.values(networkInterfaces()).flat().map((one) => one.address);
+  return isIP(host) > 0 && !/^(127\.|0\.0\.0\.0$|::1?$|::ffff:)/.test(host) && !own.includes(host);
 }
 
 // Is this card a VPN? value starts with the kind of card, and that's the same word in every language. Windows says iftype53 when a
 // program made the card, and the others are from Linux. Some VPNs are the same kind as your own cable. Then the name tells.
 // A kind we don't know counts as your own line. Saying that your VPN is on when it isn't is the worst mistake we can make.
 const isVpn = ({ name, value }) =>
+  !value.startsWith("wireless") && // that's Wi-Fi, also when somebody calls it VPN
   (/^(iftype53|tun\d|utun|wg|proton|nord|mullvad|surfshark)/.test(value) || /vpn|tap|protun|wireguard/i.test(name)) && !forFriends.test(name);
 // These only connect your own computers to each other.
 const forFriends = /^(tailscale|netbird|zerotier|hamachi|radmin)/i;
@@ -111,7 +138,7 @@ const forFriends = /^(tailscale|netbird|zerotier|hamachi|radmin)/i;
 // The cards that can be your VPN. One that's switched off isn't on the list.
 async function findVpns(qbittorrent, pc) {
   const all = await ask(qbittorrent, "/api/v2/app/networkInterfaceList");
-  const cards = all.filter((card) => isVpn(card) && !isUnplugged(card, all, pc));
+  const cards = all.filter((card) => isVpn(card) && !isUnplugged(card, all, qbittorrent, pc));
   const addresses = await Promise.all(cards.map((card) => addressesOf(qbittorrent, card.value)));
   return cards.filter((card, i) => !addresses[i].every(isMadeUp));
 }
@@ -126,7 +153,8 @@ export async function readVpn(stack) {
   const card = cards.find((one) => one.value === picked);
   // Is qBittorrent still waiting for its first VPN? Or did Proton go on with another protocol, and does its card have another
   // name now? Then it's clear which one you want.
-  const isWaiting = picked === noCard || (!card && isProton({ name: settings.current_interface_name }));
+  const isWaiting = picked === noCard || (!card && isProton({ name: settings.current_interface_name })) || isTaken(card, settings);
+  if (stack.hasOldLines && light.state === "on") await hangUp(stack); // is that still going wrong? Then the page doesn't say that all is well
   const answer = { cards, light, picked, isWaiting, isComing, proton: !isComing && pc.has("proton"), hasFailed: Boolean(stack.protonFailed) };
   if (!answer.proton || !isOnThisPC(qbittorrent)) return answer;
   if (card && isProton(card) && light.state === "on") {
@@ -138,6 +166,10 @@ export async function readVpn(stack) {
 
 // The names of its cards, one for each kind of protocol.
 const isProton = ({ name }) => /^(ProtonVPN( TUN)?|ProTUN)$/i.test(name ?? "");
+
+// qBittorrent remembers a card by its number, and by the name it had. After an update, Proton's old number can belong to another VPN.
+// Other VPNs give their card a new name now and then, so this is only about Proton.
+const isTaken = (card, { current_interface_name: name }) => Boolean(card) && isProton({ name }) && !isProton(card);
 
 // Its installer goes on by itself after the five are there. Until that's over, you can't open it. An installer can get stuck
 // too, so after a quarter of an hour we stop believing it. Did it stop? Then you know right away if it worked.
@@ -161,7 +193,7 @@ export async function givePort(stack, now) {
   if (!now.more?.port || now.more.isSame) return now;
   await change(stack.qbittorrent, { listen_port: now.more.port, random_port: false, upnp: false });
   await findOthers(stack).catch(() => {}); // the look every minute does it too
-  return now;
+  return { ...now, more: { ...now.more, isSame: true } };
 }
 
 // Proton VPN is on this PC, and it's closed or behind another window.
@@ -178,9 +210,10 @@ export async function openProton({ pc }) {
 // From now on qBittorrent only uses this card. When it's gone, everything stops.
 // Somebody can have a fixed address in there too, like the one of an old VPN. That one would win, so it goes.
 export async function pickVpn(stack, value) {
-  const { cards, light } = await readVpn(stack);
+  const { cards, light, picked, isWaiting } = await readVpn(stack);
   if (!cards.some((card) => card.value === value)) throw new Problem("That VPN is gone. Turn it back on, and it shows up here again.", 400);
   if (light.state !== "on" && !light.paused) stack.hasOldLines = true; // until now they could go around it, or we can't tell
+  if (picked === value && isWaiting) await tieTo(stack.qbittorrent, again); // it has that number already. This way it also gets the new name
   await tieTo(stack.qbittorrent, value, { current_interface_address: "" });
   if (stack.hasOldLines) await hangUp(stack);
   await findOthers(stack).catch(() => {}); // the look every minute does it too

@@ -1,16 +1,19 @@
 // The translator. It turns what the apps say into sentences.
 import { withoutKeys } from "./apps.js";
 
+const stoppedIt = "qBittorrent stopped it, probably because the drive is full. Free up space on the drive your downloads go to, then click it in qBittorrent and press Start.";
+
 // What qBittorrent calls it, and what it means. "downloading" isn't here, because that one gets a number.
 const downloadWords = {
   metaDL: "Getting the details. That can take a few minutes.",
   stalledDL: "Nobody is sharing it right now. qBittorrent keeps trying.",
   queuedDL: "Waiting for its turn.",
-  stoppedDL: "Paused in qBittorrent. Resume it there.",
+  stoppedDL: "Paused in qBittorrent. Press Start there.",
   checkingDL: "Checking the files that are already here.",
   checkingResumeData: "Checking the files that are already here.",
-  error: "qBittorrent stopped it, probably because the drive is full. Free up space, then resume it in qBittorrent.",
-  missingFiles: "Its files are gone, or that drive isn't plugged in.",
+  blocked: "Your VPN server can block this. On your PC, switch to a P2P server first.", // that's our own word
+  error: stoppedIt,
+  missingFiles: "qBittorrent can't find its files. If they're on a drive that isn't plugged in, plug it in and press Start there. Or pick another copy.",
 };
 
 // The same, for next to a big number. There's less room there.
@@ -26,7 +29,7 @@ const translations = [
   ["Not enough free space", "Your drive is full. Free up space and it'll continue."],
   ["already imported at", `The rest wasn't in this download, or can't be used. ${swapIt}`],
   ["No files found are eligible for import", `Downloaded, but APP can't use it. ${swapIt}`],
-  ["qBittorrent is reporting an error", "qBittorrent stopped it, probably because the drive is full. Free up space, then resume it in qBittorrent."],
+  ["qBittorrent is reporting an error", stoppedIt],
   ["Manual Import required", `Downloaded, but APP isn't sure what it is. ${pickIt}`],
   ["Automatic import is not possible", `Downloaded, but APP isn't sure what it is. ${pickIt}`],
   ["Single episode file contains all episodes", `Downloaded, but APP can't tell which episode is which. ${pickIt}`],
@@ -42,7 +45,7 @@ const oldNews = /stalled with no connections|downloading metadata|magnet link/;
 // Something wrong with the app itself. Then nothing can start, whatever you ask for.
 export const troubles = {
   DownloadClientCheck: "APP can't reach qBittorrent, so this can't start. On your PC, open Setup.",
-  IndexerSearchCheck: "None of APP's search sites work right now. On your PC, open Setup.",
+  IndexerSearchCheck: "APP has no search sites that work, so it can't find anything. On your PC, open Setup.",
 };
 
 // One movie or show. The first question that gets a yes decides.
@@ -51,7 +54,7 @@ export function describe({ app, here, lines, health, wanted, out, searching, jus
   if (here) return describeSecond({ app, lines: started, downloads, paused });
   if (started.length) return describeDownload({ app, lines: started, downloads, paused });
   if (!wanted) return { words: `On the list, but ${app} isn't looking for it.`, state: "idle" };
-  if (!out) return { words: "Not out yet. The search starts when it is.", state: "waiting" };
+  if (!out) return { words: `Not out yet. Once it is, ${app} downloads the first good copy.`, state: "waiting" };
 
   const trouble = health.map((one) => troubles[one.source]).find(Boolean);
   if (trouble === troubles.DownloadClientCheck && downloads === null) return { words: "Waiting for qBittorrent to answer.", state: "stuck" }; // the note at the top says what to do
@@ -79,10 +82,12 @@ const nothingMissing = /already imported at|episodes expected in this release/;
 
 // You have it, and you picked another copy. So there can be a download too. The old one stays until the new one is in.
 function describeSecond({ app, lines, downloads, paused }) {
-  const isGoing = downloads instanceof Map || (downloads === null && lines.some((line) => line.trackedDownloadState === "downloading")); // null: no answer
-  const isQuiet = !lines.length || !isGoing || lines.some((line) => messagesOf(line).some((text) => notBetter.test(text) || nothingMissing.test(text)));
-  if (isQuiet) return { words: "Ready.", state: "ready" };
-  return secondWords(describeDownload({ app, lines, downloads, paused }));
+  const isOver = (line) => messagesOf(line).some((text) => notBetter.test(text) || nothingMissing.test(text));
+  const over = new Set(lines.filter(isOver).map((line) => line.downloadId)); // an old one like that says nothing about the others
+  const rest = lines.filter((line) => !over.has(line.downloadId));
+  const isGoing = downloads instanceof Map || (downloads === null && rest.some((line) => line.trackedDownloadState === "downloading")); // null: no answer
+  if (!rest.length || !isGoing) return { words: "Ready.", state: "ready" };
+  return secondWords(describeDownload({ app, lines: rest, downloads, paused }));
 }
 export const secondWords = ({ words, left, state, ...more }) => ({ ...more, words: `Ready. Other copy: ${words}`, left: `Another copy. ${left ?? words}`, state: "ready", second: state }); // second: what that other one is doing
 
@@ -106,7 +111,7 @@ export function describeDownload({ app, lines, downloads, paused }) {
   const busy = going.find((one) => one.state === "downloading") ?? going[0];
   const quiet = (Date.now() / 1000 - busy.last_activity) / 60; // minutes since the last piece came in
   if (["metaDL", "stalledDL"].includes(busy.state) && quiet > 1440) {
-    const advice = "If your PC and VPN were on, nobody is sharing this copy. On your PC, click Pick another copy.";
+    const advice = "If your PC and VPN were on, open the VPN page on your PC. If nothing is wrong there, nobody is sharing this copy, so click Pick another copy.";
     return { words: `Nothing has downloaded for ${amount(quiet)}. ${advice}`, state: "stuck", percent };
   }
   const still = (Date.now() / 1000 - busy.since) / 60; // minutes that it's doing this

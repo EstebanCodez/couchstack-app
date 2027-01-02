@@ -114,6 +114,7 @@ function draw(now, cards) {
 // You had a few of them already, and now setup does the rest. So what the check-up said about them isn't true anymore.
 function clearLeft() {
   check.classList.add("later");
+  left.classList.remove("still");
   for (const card of left.querySelectorAll("[data-card]:not(.done, .coming)")) {
     card.classList.remove("extra");
     change(card.querySelector("h3"), card.first[0]);
@@ -293,8 +294,10 @@ function checkLeft(cards, isOpen) {
     start.classList.toggle("quiet", !isReady);
   };
   // At the end the line below the title goes, and all the rest moves up. So that slides too, like in finish().
-  if (isOpen && isFirst && isReady && !title.matches(".done")) document.startViewTransition(drawTop).ready.catch(() => {});
-  else drawTop();
+  if (isOpen && isFirst && isReady && !title.matches(".done")) {
+    left.classList.add("still");
+    document.startViewTransition(drawTop).ready.catch(() => {});
+  } else drawTop();
 }
 
 // This one is a press, so you don't have to go to another page for it.
@@ -376,7 +379,7 @@ form.addEventListener("submit", async (event) => {
   event.preventDefault();
   const button = event.submitter;
   const problemLine = form.querySelector(".problem");
-  button.disabled = true; // right away, so pressing Enter twice starts it once
+  button.disabled = back.disabled = true; // right away, so pressing Enter twice starts it once
   button.textContent = "Loading...";
   say(problemLine, "");
   try {
@@ -388,7 +391,7 @@ form.addEventListener("submit", async (event) => {
     say(problemLine, problem.message);
     problemLine.scrollIntoView({ block: "nearest" }); // it's below the button, so it can be outside your window
   }
-  button.disabled = false;
+  button.disabled = back.disabled = false;
   button.textContent = "Set it all up";
   if (document.activeElement === document.body) button.focus({ preventScroll: true }); // it lost your keyboard while it was off
 });

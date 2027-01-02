@@ -241,7 +241,8 @@ export function makeCopies(stack) {
     const mine = picks.get(name);
     if (!mine) return row;
     const own = downloads instanceof Map ? downloads.get(mine.id) : undefined; // how it's doing in qBittorrent, until it's done there
-    if (own) mine.isGone = own.state === "gone"; // somebody deleted it there
+    // Somebody deleted it there. Or you have it already, and cleaned up your downloads.
+    if (own) mine.isGone = own.state === "gone" || (own.state === "missingFiles" && row.state === "ready");
     const isComing = own && !mine.isGone;
     if (isComing && row.kind === "show" && row.percent !== undefined && !row.second) return row; // that can be another episode, so don't forget this one
     if (isComing && row.percent === undefined) Object.assign(mine, { at: Date.now(), old: row.came }); // old: the file you have now
@@ -255,7 +256,7 @@ export function makeCopies(stack) {
     const app = row.kind === "movie" ? "Radarr" : "Sonarr";
     const isHere = row.state === "ready";
     if (isHere && !own && mine.old) return { ...row, ...secondWords({ words: "Moving to your library.", state: "waiting", percent: 100 }) };
-    if (!own && mine.isBack && !isHere) return { ...row, looked: undefined, words: "Moving to your library.", state: "waiting", percent: 100 };
+    if (!own && mine.isBack && !isHere) return { ...row, looked: undefined, ...describeDownload({ app, lines: [{ downloadId: mine.id }], downloads, paused }) };
     if (!own) return { ...row, looked: undefined, words: isHere ? "Ready. The copy you picked is downloading." : "Downloading the copy you picked.", state: isHere ? "ready" : "waiting", second: "waiting" };
     const now = describeDownload({ app, lines: [{ downloadId: mine.id }], downloads, paused });
     return { ...row, looked: undefined, ...(isHere ? secondWords(now) : now), second: now.state };

@@ -107,6 +107,15 @@ test("Radarr stopped and started again in the middle of a download: then it isn'
   assert.equal(back(0.2, false).state, "searching");
 });
 
+test("an old download that Sonarr doesn't want says nothing about the one you picked", () => {
+  const old = { downloadId: "OLD", statusMessages: [{ title: "a", messages: ["Not an upgrade for existing episode file(s)."] }] };
+  const look = (lines) => describe({ app: "Sonarr", here: true, lines, health: [], downloads: new Map([["NEW", { state: "downloading", size: 100, amount_left: 60, eta: 60 }]]) });
+  assert.equal(look([old]).words, "Ready.");
+  const { words, percent } = look([old, { downloadId: "NEW" }]);
+  assert.match(words, /^Ready\. Other copy: Downloading, 40%/);
+  assert.equal(percent, 40);
+});
+
 test("qBittorrent's words become ours", () => {
   assert.match(movie({ download: { state: "stalledDL" } }).words, /^Nobody is sharing/);
   assert.match(movie({ download: { state: "metaDL", size: -1 } }).words, /^Getting the details/);

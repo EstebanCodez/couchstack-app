@@ -42,7 +42,8 @@ function draw(status, mine) {
   drawDownloads();
   hurry(coming);
   document.querySelector("#nothing").hidden = status.lights.length > 0; // no app, so nothing to find movies with
-  say(document.querySelector("#rest"), status.more ? `And ${status.more} more, in Radarr and Sonarr.` : "");
+  const from = ["Radarr", "Sonarr"].filter((app) => status.lights.some(({ name }) => name === app)).join(" and ");
+  say(document.querySelector("#rest"), status.more ? `And ${status.more} more, in ${from}.` : "");
 }
 
 // Downloaded, and not in your Library yet? Radarr and Sonarr only look for that once a minute, and Jellyfin waits a minute too.
@@ -66,7 +67,7 @@ function drawDownloads() {
     if (isNew("asked", list)) drawList(list);
   }
   const isEmpty = !list.length && document.querySelector("#going").hidden;
-  if (downloads.hidden !== isEmpty) glide([...results.children], () => (downloads.hidden = isEmpty));
+  if (downloads.hidden !== isEmpty && !results.matches(":active")) glide([...results.children], () => (downloads.hidden = isEmpty));
 }
 
 // Only a row with something new in it gets made again. Was the keyboard on that one? Then put it back: on the same button,
@@ -74,14 +75,18 @@ function drawDownloads() {
 function drawList(items) {
   const old = document.activeElement;
   const id = old.closest("#asked li")?.id;
+  const idOf = ({ kind, number }) => `${kind}-${number}`;
+  for (const row of [...asked.children]) if (!items.some((item) => idOf(item) === row.id)) row.remove();
   items.forEach((item, i) => {
-    const row = asked.children[i];
-    const changed = isNew(`row ${i}`, item);
-    if (!row) asked.append(makeRow(item));
-    else if (changed) row.replaceWith(makeRow(item));
+    let row = document.getElementById(idOf(item));
+    if (isNew(`row ${idOf(item)}`, item) || !row) {
+      const next = makeRow(item);
+      row?.replaceWith(next);
+      row = next;
+    }
+    if (asked.children[i] !== row) asked.insertBefore(row, asked.children[i] ?? null);
   });
-  while (asked.children.length > items.length) asked.lastElementChild.remove();
-  if (old.isConnected) return; // it's still there
+  if (document.activeElement === old) return; // it's still there
   const row = document.getElementById(id) ?? document.querySelector(`#going[data-id="${id}"]`);
   const same = row?.querySelector(`${old.localName}${old.className && `.${old.className}`}:not([hidden])`) ?? row;
   same?.focus({ preventScroll: true });
@@ -141,7 +146,10 @@ function makeRow(item) {
     words.textContent = item.words;
     try {
       await ask(address, { kind: item.kind, number: item.number });
-      if (item.state === "unseen") tell(words, "Jellyfin is looking now. This can take a few minutes.");
+      if (item.state === "unseen") {
+        tell(words, isLooking);
+        setTimeout(() => words.textContent === isLooking && (words.textContent = item.words), 300_000); // those few minutes are over
+      }
       await refresh();
     } catch (problem) {
       const here = document.getElementById(row.id) ?? row; // maybe this row got made again while you waited
@@ -151,6 +159,8 @@ function makeRow(item) {
   });
   return row;
 }
+
+const isLooking = "Jellyfin is looking now. This can take a few minutes.";
 
 // How it went, in the row. An alert, so a screen reader says it out loud too.
 function tell(line, text) {

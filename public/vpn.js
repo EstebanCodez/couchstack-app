@@ -18,6 +18,7 @@ const isFirst = document.querySelector("nav").matches(".first"); // your first t
 back.hidden = !isFirst && !sessionStorage.left; // you came from "Set it all up", and it isn't all done
 if (isFirst) back.textContent = "Back";
 let last = ""; // what it said the last time
+let shown = ""; // the buttons that are on the page
 let wasComing = false; // did you see Proton VPN being installed?
 let isOpened = false; // did you open Proton VPN? Then you go on in there
 
@@ -29,7 +30,7 @@ const protonLater = { title: "Turn on Proton VPN", words: "You can do this as so
 const protonFailed = { title: "Proton VPN didn't install", words: "Get it from its own website. When it's on, it shows up here." };
 const opened = "Continue in Proton VPN. This page shows when it's on.";
 const itsOff = { title: "Your VPN is off", words: "Turn it back on, and your downloads continue. If you switched VPNs, turn on the new one." };
-const anotherOne = { title: "The VPN you picked is off", words: "Your downloads are waiting, but another VPN is on. If it's yours, click it." };
+const anotherOne = { title: "The VPN you picked is off", words: "Turn it back on, and your downloads continue. Another VPN is on too. Only click it if you want your downloads to go through that one." };
 const serverGood = { title: "You're on a P2P server", words: "It allows downloads." };
 const serverBad = { title: "Switch to a P2P server", words: "The one you're on can block downloads. In Proton VPN, open Countries, then P2P, and connect to one of those. You need a paid plan for that." };
 const speedOn = { title: "Port forwarding is on", words: "Couchstack keeps qBittorrent on the right port." };
@@ -52,7 +53,7 @@ async function look(card, isQuiet) {
     const isSame = last === JSON.stringify(answer);
     if (isQuiet && (isSame || list.inert)) return; // nothing new, or you clicked something in the meantime
     last = JSON.stringify(answer);
-    const { cards, light, picked, proton, isComing, hasFailed, next } = answer;
+    const { cards, light, picked, proton, isComing, isWaiting, hasFailed, next } = answer;
     if (next && !card) {
       list.inert = others.inert = false;
       return look(next); // it's clear which one is yours, so you don't have to click
@@ -63,10 +64,13 @@ async function look(card, isQuiet) {
     const isAway = light.paused && picked !== "not-picked-yet"; // you picked one, and it's off now
     const rest = cards.filter((one) => !isOn || one !== mine); // yours works? Then the others can go behind a click
     const isHere = document.activeElement === back; // somebody got there with the Tab key, and it's about to move
-    list.replaceChildren(...(isOn ? [] : rest).map(makeButton));
-    others.querySelector(".buttons").replaceChildren(...(isOn ? rest : []).map(makeButton));
     others.hidden = !isOn || !rest.length;
-    others.open = false;
+    if (shown !== JSON.stringify([isOn, rest])) { // or else leave them, because you can be on one of them
+      shown = JSON.stringify([isOn, rest]);
+      list.replaceChildren(...(isOn ? [] : rest).map(makeButton));
+      others.querySelector(".buttons").replaceChildren(...(isOn ? rest : []).map(makeButton));
+      others.open = false;
+    }
     const isNone = !isOn && !cards.length;
     if (isAway) light.note = rest.length ? anotherOne : itsOff;
     else if (isNone) light.note = isComing ? protonLater : proton ? protonWaits : hasFailed ? protonFailed : light.paused ? waitsForOne : noneHere;
@@ -78,7 +82,9 @@ async function look(card, isQuiet) {
     help.hidden = isOn || isComing;
     showMore(answer.more);
     open.querySelector("button").classList.toggle("quiet", isGood);
-    open.hidden = !(proton && (isNone || (wasComing && !isOn) || more.querySelector("li:not(.done, [hidden])")));
+    const needsProton = !isOn && (isAway ? isWaiting : isNone || wasComing); // the one you picked is off? Then only when that's Proton VPN
+    open.hidden = !(proton && (needsProton || more.querySelector("li:not(.done, [hidden])")));
+    for (const button of list.querySelectorAll("button")) button.classList.toggle("quiet", needsProton && proton); // the bright one is what you need
     placeBack(isGood);
     if (isHere) back.focus({ preventScroll: true });
     // Words that go softer and brighter mean: this page is busy. So they're only here while it looks for a VPN.
@@ -91,7 +97,8 @@ async function look(card, isQuiet) {
     say(message, "");
     got.hidden = true; // that's about another problem, like the others below
     showNow(false, "", { note: { title: headline.replace(/\.$/, ""), words: rest.join(" ") } });
-    help.hidden = open.hidden = more.hidden = true;
+    help.hidden ||= !help.open; // its first step is to close qBittorrent, and you still need the rest
+    open.hidden = more.hidden = true;
     placeBack(false);
     if (!card) last = problem.message;
   }
@@ -159,7 +166,7 @@ function makeButton({ name, value }) {
 open.querySelector("button").addEventListener("click", async () => {
   try {
     await ask("/api/proton", {});
-    if (now.matches(".good")) return; // it's on, and you're in there for the port or the kill switch
+    if (now.matches(".good")) return say(message, ""); // it's on, and you're in there for the port or the kill switch
     isOpened = true;
     say(message, opened);
   } catch (problem) {
