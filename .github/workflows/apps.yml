@@ -1,0 +1,30 @@
+# Newer versions of qBittorrent and Jellyfin, on a real Windows computer. The steps are in ../apps-test.mjs.
+name: Newer apps
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/apps-test.mjs"
+      - ".github/workflows/apps.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: apps
+  cancel-in-progress: true
+
+jobs:
+  apps:
+    runs-on: windows-2025
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - run: node .github/apps-test.mjs
