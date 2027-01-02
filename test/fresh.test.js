@@ -29,8 +29,9 @@ async function startEmpty(t, missing) {
   const begin = (more) => all.ask("/api/fresh", { ...you, drive: "D:", ...more });
   async function finish(peek = () => {}) {
     let now = await look();
-    for (let i = 0; now.busy; i++) {
-      assert.ok(i < 600, `it stays busy forever: ${JSON.stringify(now.steps)}`); // 80 is normal
+    const start = performance.now(); // some tests here change what Date says
+    while (now.busy) {
+      assert.ok(performance.now() - start < 60_000, `it stays busy forever: ${JSON.stringify(now.steps)}`); // a second is normal. A slow disk needs ten
       peek(now);
       await wait(5);
       now = await look();
