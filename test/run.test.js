@@ -12,6 +12,7 @@ const wide = 340;
 
 const movie = { kind: "movie", number: 1, title: "Nosferatu" };
 const going = (percent) => ({ ...movie, state: "downloading", percent, words: "", left: "About 6 minutes left." });
+const moving = { ...movie, state: "waiting", percent: 100, words: "Moving to your library." };
 const ready = { ...movie, state: "ready", words: "Ready.", came: "2026-12-02T20:00:00Z" };
 const see = (...items) => tell(items, {}, () => {});
 
@@ -25,6 +26,23 @@ function look() {
   if (feet === 0 && left < wide) assert.ok(middle >= -2 && middle <= wide + 2, `he walks on nothing, at ${middle}`);
   if (last && left < wide) assert.ok(Math.hypot(left - last[0], top - last[1]) < 110, `he was at ${last}, and now he's at ${left},${top}`);
   last = [left, top];
+}
+
+// The last piece is in. Within two seconds he's dancing in the middle of the bar, and within ten he's gone.
+async function dances() {
+  const poses = new Set();
+  let started;
+  let seconds = 0;
+  while (!field.hidden) {
+    await page.pass(0.05, look);
+    seconds += 0.05;
+    if (last?.[0] !== wide / 2 - 40) continue;
+    started ??= seconds;
+    poses.add(canvas.key);
+  }
+  assert.ok(started < 2, `he starts after ${started} s`);
+  assert.ok(seconds < 10, `he's gone after ${seconds} s`);
+  assert.ok(poses.size > 6, `that's a dance: ${poses.size}`);
 }
 
 test("he brings all of it, and the number waits for him", async () => {
@@ -54,38 +72,63 @@ test("he brings all of it, and the number waits for him", async () => {
   }
   assert.ok(filled() > 38);
 
-  // It's all here, and it isn't in the library yet. So he dances until it is, and he never stands there staring.
-  const moving = { ...movie, state: "waiting", percent: 100, words: "Moving to your library." };
+  // All of it is here, and it isn't in the library yet. He dances right away, and goes home. He never stands there staring.
   see(moving);
-  await page.pass(25, look);
-  assert.deepEqual([page.words(), page.number()], ["Almost there.", "100%"]);
-  const poses = new Set();
-  let same = 0;
-  for (let i = 0; i < 12; i++) {
-    see(moving);
-    await page.pass(5, () => {
-      look();
-      assert.equal(last[0], wide / 2 - 40, "in the middle");
-      same = poses.has(canvas.key) && canvas.key === look.before ? same + 1 : 0;
-      poses.add((look.before = canvas.key));
-      assert.ok(same < 20, "he stands still");
-    });
-  }
-  assert.ok(poses.size > 15, `more than one dance: ${poses.size}`);
-  see({ ...moving, state: "stuck", words: "There's no room." });
-  for (let i = 0; i < 8; i++) await page.pass(1, look), see({ ...moving, state: "stuck", words: "There's no room." });
-  const pose = canvas.key;
-  await page.pass(2, look);
-  assert.equal(canvas.key, pose, "something's wrong, so there's nothing to dance about");
+  let seconds = 0;
+  while (filled() < 100) await page.pass(0.05, look), assert.ok((seconds += 0.05) < 30);
+  await dances();
+  await page.pass(60, look);
+  assert.equal(field.hidden, true); // he sleeps, and it can take as long as it wants
+  assert.deepEqual([page.going.hidden, page.words(), page.number(), page.going.className], [false, "Almost there.", "100%", ""]);
+  const sizes = bar.pieces.map(({ size }) => size);
 
   see(ready);
-  await page.pass(3, look);
-  assert.equal(page.number(), "Ready");
-  const sizes = bar.pieces.map(({ size }) => size);
+  await page.pass(1, look);
+  assert.deepEqual([page.words(), page.number(), field.hidden], ["It's in your Library.", "Ready", true]);
   assert.equal(filled(), 100);
   assert.ok(new Set(sizes).size > 2, `big ones and small ones: ${sizes}`);
-  await page.pass(15, look);
-  assert.deepEqual([page.going.hidden, field.hidden], [true, true]); // he's back on the search box
+  await page.pass(6, look);
+  assert.deepEqual([page.going.hidden, field.hidden], [true, true]);
+});
+
+test("it's in while he still dances: it says so right away, and he goes home", async () => {
+  see(moving);
+  await page.pass(3, look);
+  assert.equal(page.number(), "100%");
+  see(ready);
+  assert.deepEqual([page.words(), page.number(), field.hidden], ["It's in your Library.", "Ready", false]);
+  await page.pass(7, look);
+  assert.deepEqual([page.going.hidden, field.hidden], [false, true]); // you get a moment to press Watch
+  await page.pass(5, look);
+  assert.equal(page.going.hidden, true);
+});
+
+test("he's home already, and you pick another copy: he comes back for it", async () => {
+  see(moving);
+  await page.pass(12, look);
+  assert.deepEqual([page.number(), field.hidden], ["100%", true]);
+  see(going(20));
+  await page.pass(8, look);
+  assert.deepEqual([page.number(), field.hidden], ["20%", false]);
+  see(moving);
+  await page.pass(45, look);
+  assert.deepEqual([page.number(), field.hidden], ["100%", true]); // and he dances for that one too
+  see({ ...movie, state: "stuck", words: "Your drive is full." });
+  await page.pass(1, look);
+  assert.equal(page.going.hidden, true); // it won't go in. So it's in the list, with the reason
+});
+
+test("Radarr stops at 100%: nothing to dance about, so he goes home", async () => {
+  see(going(98));
+  await page.pass(3, look);
+  tell([], { movie: true }, () => {});
+  see({ ...moving, isLost: true });
+  let isDancing = false;
+  await page.pass(20, () => (look(), (isDancing ||= last?.[0] === wide / 2 - 40)));
+  assert.deepEqual([isDancing, field.hidden, page.going.hidden], [false, true, false]);
+  see();
+  await page.pass(2, look);
+  assert.equal(page.going.hidden, true);
 });
 
 test("a slow download: he's gone a bit longer, and then he comes with a small one", async () => {

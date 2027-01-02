@@ -73,18 +73,28 @@ async function follow(isNew, drawList) {
     if (!bar.isOver) await say("Found one.", helper.find);
     else if (item.looked) await say("No good download found.", helper.shake);
   }
-  while (isIn() ? filled() < 100 : isBusy()) {
+  let isHome = false;
+  while (isBusy()) {
     bar.isHollow = true;
     drawWords();
-    await helper.bring();
+    if (filled() < 100) {
+      if (isHome) await helper.start(true); // you picked another copy, so there's work again
+      isHome = false;
+      await helper.bring();
+    } else if (!isHome) { // all of it is here. He dances and goes home, also when your library isn't ready for it
+      sayReady();
+      if (!isStuck()) await helper.cheer();
+      await helper.goHome();
+      isHome = true;
+    } else if (!isIn()) await until(() => isIn() || !isBusy() || filled() < 100);
+    else break;
   }
   if (isIn()) {
-    await say("It's in your Library.", celebrate);
-    row.className = "done gone";
-    await helper.goHome();
+    sayReady();
+    await leave();
     close(drawList);
   } else {
-    const way = helper.goHome(); // it goes back to the list right away, while he's on his way
+    const way = isHome || helper.goHome(); // it goes back to the list right away, while he's on his way
     close(drawList);
     await way;
   }
@@ -129,22 +139,33 @@ function update() {
   bar.isStuck = quiet > 5; // half a minute. A download often stops for a moment
   if (filled() > bar.percent) fill(bar.percent); // you picked another copy, so it starts again
   if (ready() > 50) fill(bar.percent - 20); // you were on another tab for a while
+  sayReady(); // he can still be dancing
+  drawWords();
+}
+
+// It's all in the bar, and you can watch it.
+function sayReady() {
+  if (!isIn() || filled() < 100 || row.matches(".done")) return;
+  row.className = "done";
+  number.textContent = "Ready";
+  if (!isCalm.matches) bar.wave = 0; // a light goes through the bar
   drawWords();
 }
 
 function drawWords() {
   if (row.matches(".gone")) return; // it's leaving
-  line.textContent = note ?? (bar.percent < 100 || item.isLost ? (item.left ?? item.words) : "Almost there.");
   const isDone = row.matches(".done");
+  const own = bar.percent < 100 || item.isLost ? (item.left ?? item.words) : "Almost there.";
+  line.textContent = isDone ? "It's in your Library." : (note ?? own);
   row.className = isDone ? "done" : bar.isStuck && !note ? "stuck" : "";
   // Nothing to tell yet? Then the words go softer and brighter.
   line.className = !isDone && !bar.isStuck && (bar.isLooking || bar.percent === 100) ? "busy" : "";
   track.ariaValueNow = bar.percent; // what a screen reader says
   swap.href = `copies.html?kind=${item.kind}&number=${item.number}`;
   const hadKeyboard = document.activeElement === swap;
-  swap.hidden = onPhone || row.matches(".done") || !["downloading", "stuck"].includes(doing(item));
+  swap.hidden = onPhone || isDone || !["downloading", "stuck"].includes(doing(item));
   if (hadKeyboard && swap.hidden) row.focus({ preventScroll: true });
-  watch.hidden = !row.matches(".done") || !item.link;
+  watch.hidden = !isDone || !item.link;
   watch.href = item.link ?? "";
 }
 
@@ -160,16 +181,15 @@ onTick((passed) => {
   return isUp;
 });
 
-async function celebrate() {
-  row.className = "done";
-  drawWords();
-  number.textContent = "Ready";
-  if (!isCalm.matches) bar.wave = 0;
-  await helper.cheer();
+// It stays for a moment, and then it goes to your Library.
+async function leave() {
+  await wait(4000);
   let most = 60_000; // are you about to press Watch? Then it stays a bit longer
   const isNear = `${onPhone ? "" : ":hover, "}:has(:focus-visible)`; // a phone thinks that your last tap is a mouse
   await until((passed) => (most -= passed) < 0 || !row.matches(isNear));
   await fly(poster);
+  row.className = "done gone";
+  await wait(600);
 }
 
 // Is he off, or do you not want things to move? Then the bar fills up by itself: the last piece grows, until it's big enough.

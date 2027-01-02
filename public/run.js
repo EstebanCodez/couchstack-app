@@ -144,11 +144,8 @@ export function makeRunner(rex) {
 
   const dance = () => {
     lastDance = pick(Object.keys(dances).filter((name) => name !== lastDance));
-    const { ms, moves } = dances[lastDance];
-    pose(each(ms, moves));
-    return ms * moves.length; // how long it takes, and then it starts again
+    pose(each(dances[lastDance].ms, dances[lastDance].moves));
   };
-  const toMiddle = () => walk(0.5 - 20 / bar.wide);
 
   // Every tick: his next picture, and where it goes.
   onTick((passed) => {
@@ -239,11 +236,6 @@ export function makeRunner(rex) {
         pose(scenes.stand);
         return until(() => bar.isOver || !bar.isStuck || ready() >= 1);
       }
-      if (filled() === 100) { // it's all in the bar, and not in your library yet. So he dances until it is
-        await toMiddle();
-        let time = 3 * dance(); // and then another one
-        return until((passed) => (time -= passed) < 0 || bar.isOver || bar.isStuck || filled() < 100);
-      }
       await walk(1 - 26 / bar.wide);
       await jump(true);
       const last = bar.pieces.at(-1)?.size ?? 0;
@@ -263,7 +255,7 @@ export function makeRunner(rex) {
     },
 
     async cheer() {
-      await toMiddle();
+      await walk(0.5 - 20 / bar.wide);
       await play(scenes.cheer.slice(0, 5));
       dance();
       await wait(5200);
