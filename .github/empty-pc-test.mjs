@@ -279,8 +279,8 @@ await step("a movie from the library folder to Ready", async () => {
   const bars = "-f lavfi -i testsrc=duration=660:size=320x240:rate=1 -f lavfi -i sine=duration=660 -pix_fmt yuv420p".split(" ");
   await start(`${process.env.ProgramFiles}\\Jellyfin\\Server\\ffmpeg.exe`, [...bars, path.join(folder, "Night of the Living Dead (1968) 480p.mkv")]);
   await ask("Radarr", "/api/v3/command", { name: "DownloadedMoviesScan", path: folder, importMode: "Copy" });
-  const start = Date.now();
-  const age = () => `${Math.round((Date.now() - start) / 1000)} s`;
+  const began = Date.now();
+  const age = () => `${Math.round((Date.now() - began) / 1000)} s`;
   const said = []; // what the page says, and since when
   await until("Ready", async () => {
     const { asked } = await app.inPage('fetch("/api/status").then((reply) => reply.json())');
