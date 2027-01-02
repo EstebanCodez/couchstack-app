@@ -138,6 +138,9 @@ const pick = async () => ours.pickVpn(stack, (await ours.readVpn(stack)).cards.f
 let card;
 // Somebody who was downloading before there was a VPN. The other one is on this PC too, at the address of its home line.
 const lines = async () => (await ps('Get-NetTCPConnection -OwningProcess (Get-Process qbittorrent).Id -State Established, SynSent -ErrorAction SilentlyContinue | ForEach-Object { "$($_.LocalAddress) $($_.State) $($_.RemoteAddress):$($_.RemotePort)" }')).split(/\r?\n/).filter((one) => one && !/^(127\.|::1 )/.test(one));
+// qBittorrent's own questions to the web, about a newer version and which address is in which country. Those aren't downloads.
+const itsOwn = /(^|\.)(qbittorrent\.org|db-ip\.com|fosshub\.com|github\.io|githubusercontent\.com|github\.com)$/;
+const nameOf = async (ip) => (await ps(`(Get-DnsClientCache | Where-Object { $_.Data -eq '${ip}' } | Select-Object -ExpandProperty Entry -Unique) -join ' '`)) || ip;
 const fromHome = (list) => list.filter((one) => ![me, "2001:db8:9::2"].includes(one.split(" ")[0]));
 await step("you were downloading already, and then you pick your VPN: it hangs up on everybody", async () => {
   const friends = new Set();
@@ -158,14 +161,22 @@ await step("you were downloading already, and then you pick your VPN: it hangs u
   await until("everybody gone", () => olds.every((one) => one.destroyed), 10);
   const gone = age();
   // Sites that never answer: Windows keeps trying those for 21 seconds. Nobody is there, so nobody hears it. Somebody who did answer has to be gone.
-  const story = [];
+  const story = [], asked = {};
   for (let left; (left = fromHome(await lines())).length; await wait(1000)) {
+    const bad = [];
+    for (const one of left.filter((one) => / Established /.test(one))) {
+      const ip = one.split(" ")[2].replace(/:\d+$/, "");
+      asked[ip] ??= await nameOf(ip);
+      if (!asked[ip].split(" ").some((name) => itsOwn.test(name))) bad.push(`${one} (${asked[ip]})`);
+    }
+    if (bad.length) throw new Error(`Still from home: ${bad.join(", ")}`);
     story.push(`${age()}: ${left.join(", ")}`);
-    if (left.some((one) => / Established /.test(one)) || Date.now() - since > 40_000) throw new Error(`Still from home. ${story.join(" | ")}`);
+    if (left.every((one) => / Established /.test(one))) break; // only its own are left
+    if (Date.now() - since > 40_000) throw new Error(`It keeps trying from home. ${story.at(-1)}`);
   }
   friend.close();
   for (const one of friends) one.destroy();
-  return `before: ${before.join(", ")}. The friend was gone after ${gone}, and everything from home after ${age()}. In between: ${[story[0], story.at(-1)].join(" | ")}`;
+  return `before: ${before.join(", ")}. The friend was gone after ${gone}, and every download from home after ${age()}. In between: ${story[0]}. Its own questions, not about downloads: ${JSON.stringify(asked)}`;
 });
 await step("your VPN is on and picked", async () => {
   card = (await ask(app, "/api/v2/app/preferences")).current_network_interface;
