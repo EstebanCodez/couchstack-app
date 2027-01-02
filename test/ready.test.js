@@ -55,6 +55,26 @@ test("you add it, and it's in before the minute is over: you still hear it, and 
   assert.deepEqual(world.told, ["Ready to watch"]);
 });
 
+test("it's in before the minute is over, and Jellyfin needs longer: you hear it when Jellyfin has it", async (t) => {
+  const { world, minute } = await begin(t);
+  await minute();
+  const mine = put(world, movie(world, "Nosferatu"), { wanted: true, ...now, came: new Date().toISOString(), unseen: true });
+  await minute();
+  assert.equal(world.told, undefined);
+  mine.unseen = false;
+  await minute();
+  assert.deepEqual(world.told, ["Ready to watch"]);
+});
+
+test("Couchstack starts while Jellyfin is still looking for something old: that's no news", async (t) => {
+  const { world, minute } = await begin(t);
+  const mine = put(world, movie(world, "Nosferatu"), { wanted: true, ...now, unseen: true });
+  await minute();
+  mine.unseen = false;
+  await minute();
+  assert.equal(world.told, undefined);
+});
+
 test("a whole season is one message, and not six. And the next season says that there's more", async (t) => {
   const { world, minute } = await begin(t);
   const mine = put(world, show(world, "Pioneer One"), { wanted: true, seasons: [1], stage: "downloading", percent: 10 });

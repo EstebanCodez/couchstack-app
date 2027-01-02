@@ -2,24 +2,25 @@
 import { isIn, readStatus } from "./status.js";
 
 export function makeReady({ stack, tell }) {
-  const coming = new Map(); // what isn't here yet, and the date of its newest file when we first saw that
+  const coming = new Map(); // what isn't here yet, and the date of the newest file that you had before
   const here = new Map(); // the same date, for what was complete already
   let lastLook = Infinity; // the first time, nothing is news
 
   return async function lookForReady() {
     const now = Date.now();
+    const isFresh = ({ came }) => new Date(came) > lastLook; // it came in after the last time
     const { asked } = await readStatus(stack, "localhost");
     const news = [];
     for (const item of asked) {
       const name = `${item.kind} ${item.number}`;
       if (!isIn(item)) {
-        if (!coming.has(name)) coming.set(name, item.came);
+        if (!coming.has(name)) coming.set(name, isFresh(item) ? here.get(name) : item.came); // Jellyfin can need longer than we do
         continue;
       }
       // No new file? Then it stopped, and what you had is still what you have. Was it done so fast that we never saw it coming?
       // Then its date tells.
       const before = coming.get(name);
-      const isNew = coming.has(name) ? before !== item.came : here.get(name) !== item.came && new Date(item.came) > lastLook;
+      const isNew = coming.has(name) ? before !== item.came : here.get(name) !== item.came && isFresh(item);
       const isMore = here.has(name) || (item.kind === "movie" && Boolean(before));
       if (isNew) news.push({ ...item, isMore });
       coming.delete(name);
