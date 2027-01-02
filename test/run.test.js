@@ -195,8 +195,7 @@ test("nothing comes in for ten minutes: he doesn't stand there, he goes home to 
   assert.equal(page.number(), "30%");
   see(going(100));
   await page.pass(2, look);
-  for (let i = 0; i < 8 && filled() < 100; i++) await page.pass(5, look);
-  await page.pass(0.5, look);
+  for (let i = 0; i < 800 && filled() < 100; i++) await page.pass(0.05, look); // in small steps, or you miss a part of his dance
   await dances(); // once
   see(ready);
   await page.pass(20, () => assert.equal(field.hidden, true));
