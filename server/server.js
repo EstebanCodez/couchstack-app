@@ -9,6 +9,7 @@ import { makeFresh } from "./fresh.js";
 import { refuse } from "./guard.js";
 import { makeHurry } from "./hurry.js";
 import { lookNow } from "./jellyfin.js";
+import { makeLeftovers } from "./leftovers.js";
 import { bringBack, isHalfGone, lookInside, readLibrary, remove } from "./library.js";
 import { watchReleases } from "./newer.js";
 import { makePhoneDoor } from "./phone.js";
@@ -90,6 +91,9 @@ export function start({
   // Once a minute, also when nobody has the page open. No qBittorrent? Then this does nothing.
   const lookForStuck = makeStuck({ stack, inTurn, tell });
   setInterval(() => syncProton(stack).then(() => lookAgain(stack)).then((isFine) => isFine && lookForStuck()).catch(() => {}), 60_000).unref();
+
+  const clearLeftovers = makeLeftovers({ stack, inTurn });
+  setInterval(() => clearLeftovers().catch(() => {}), 60_000).unref();
 
   const hurry = makeHurry(stack);
   // What you can ask from the couch, on a phone too.

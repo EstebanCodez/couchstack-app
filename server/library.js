@@ -217,7 +217,7 @@ async function hasOwnFolder({ app, item }) {
   const isIn = (inside, outside) => plain(inside).startsWith(plain(outside));
   return roots.some(({ path }) => isIn(item.path, path)) && !roots.some(({ path }) => isIn(path, item.path));
 }
-const plain = (path) => `${path.replaceAll("\\", "/").replace(/\/+$/, "").toLowerCase()}/`;
+export const plain = (path) => `${path.replaceAll("\\", "/").replace(/\/+$/, "").toLowerCase()}/`;
 
 // Radarr and Sonarr can have a recycle bin of their own, and qBittorrent can use the one from Windows.
 async function findBins({ qbittorrent }, app) {

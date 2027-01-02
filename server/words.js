@@ -21,13 +21,14 @@ const shortWords = { metaDL: "Getting the details." };
 
 // When a copy is no good, this is how you swap it.
 const swapIt = "On your PC, click Pick another copy.";
+const findRest = "Give it ten minutes to find the rest. If it doesn't, click Pick another copy on your PC."; // see leftovers.js
 const pickIt = "In APP, open Activity > Queue and click the Manual Import button in its row (the person icon). Make sure the box in front of your file is checked. If something in that row is red, click it and fill it in. Then click Import.";
 
 // A piece of what Radarr or Sonarr says when a finished file won't go into your library.
 // Met a new one? Add a line.
 const translations = [
   ["Not enough free space", "Your drive is full. Free up space and it'll continue."],
-  ["already imported at", `The rest wasn't in this download, or can't be used. ${swapIt}`],
+  ["already imported at", `The rest wasn't in this download, or can't be used. ${findRest}`],
   ["No files found are eligible for import", `Downloaded, but APP can't use it. ${swapIt}`],
   ["qBittorrent is reporting an error", stoppedIt],
   ["Manual Import required", `Downloaded, but APP isn't sure what it is. ${pickIt}`],
@@ -36,7 +37,7 @@ const translations = [
   ["Caution: Found", `That's not a video. It can be a virus, so don't open it. ${swapIt}`],
   ["Sample", `That was only a short clip. ${swapIt}`],
   ["movies expected in this release", `Downloaded, but APP can't use it. ${swapIt}`],
-  ["episodes expected in this release", `Episodes are missing in this copy, or can't be used. ${swapIt}`],
+  ["episodes expected in this release", `Episodes are missing in this copy, or can't be used. ${findRest}`],
 ];
 
 // Radarr asks qBittorrent once a minute. So when a download is in, it can still be saying what it saw before that.
@@ -78,7 +79,7 @@ export function describe({ app, here, lines, health, wanted, out, searching, jus
 export const notBetter = /^Not an? (upgrade|quality revision upgrade|Custom Format upgrade) for existing/;
 
 // Episodes missing in that download? You have them all now, so that's over.
-const nothingMissing = /already imported at|episodes expected in this release/;
+export const nothingMissing = /already imported at|episodes expected in this release/;
 
 // You have it, and you picked another copy. So there can be a download too. The old one stays until the new one is in.
 function describeSecond({ app, lines, downloads, paused }) {

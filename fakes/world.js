@@ -143,7 +143,8 @@ export const queueLine = (item) => ({
   added: item.found ?? item.asked, // when it found this copy
   trackedDownloadState: item.stage === "moving" ? "importing" : "downloading",
   size: 10_000,
-  statusMessages: item.said ? [{ title: item.title, messages: [item.said] }] : [],
+  // One for each file. That something is missing isn't about a file, so then it's only a title.
+  statusMessages: [item.said ?? []].flat().map((text) => (/expected in this release/.test(text) ? { title: text, messages: [] } : { title: item.title, messages: [text] })),
 });
 
 // How the same download looks from qBittorrent. It writes the id in small letters.

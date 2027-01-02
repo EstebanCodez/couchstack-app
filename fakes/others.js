@@ -92,7 +92,15 @@ export function startQbittorrent({ port, world }) {
 // It's all in, and Radarr or Sonarr didn't get to it yet. Then it's still in qBittorrent.
 const finished = (world) => world.list.flatMap((item) => [item, item.other && { ...item, ...item.other }])
   .filter((item) => item?.stage === "moving" || (item?.stage === "downloading" && item.percent === 100))
-  .map((item) => ({ ...download(world, { percent: 100, ...item }), state: "stalledUP" }));
+  .map((item) => ({
+    ...download(world, { percent: 100, ...item }),
+    state: item.shared === undefined || item.goesOn ? "stalledUP" : "stoppedUP", // it stops after five minutes, or sooner when you do that yourself
+    seeding_time: (item.shared ?? 0) * 60, // in seconds. shared is in minutes
+    max_seeding_time: 5,
+    ratio: 0.1,
+    max_ratio: -1,
+    content_path: item.place ?? "C:\\data\\downloads\\Copy",
+  }));
 
 // Jellyfin's first screens. Anybody can fill them in, once. As long as they're there, it tells everybody about itself too.
 function firstScreens(world) {
