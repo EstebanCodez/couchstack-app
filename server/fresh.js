@@ -146,11 +146,11 @@ async function getPrograms(job, say) {
   if (!wanted.length) return;
   for (const { type, name } of missing) {
     if (["radarr", "sonarr", "prowlarr"].includes(type)) await pc.keepInside(name, pc.doorsOf(type)[0]);
-  }
-  // Somebody can open qBittorrent while the others are still on their way. Without these it would start downloading without a VPN.
-  if (wanted.includes("qbittorrent")) {
-    await pc.writeFirstSettings(who, noCard, places.downloads, true);
-    job.isSafe = true;
+    // Somebody can open it while the others are still on their way. Without these settings it would download without a VPN.
+    if (type === "qbittorrent") {
+      await pc.writeFirstSettings(who, noCard, places.downloads, true);
+      job.isSafe = true;
+    }
   }
   const isHere = (app) => pc.has(app.type);
   let isGoing = false; // it only starts after you click Yes. Until then there's nothing to count, and the page tells you to click it

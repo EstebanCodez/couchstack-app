@@ -25,7 +25,7 @@ test("another website can't add a movie", async (t) => {
   assert.equal(world.list.length, 0);
 
   // It can't keep us busy with questions either.
-  const statusFrom = async (place, path = "/api/status") => (await fetch(home + path, { headers: { "Sec-Fetch-Site": place } })).status;
+  const statusFrom = async (place, path = "/api/search?q=phantom") => (await fetch(home + path, { headers: { "Sec-Fetch-Site": place } })).status;
   for (const place of ["cross-site", "same-site"]) assert.equal(await statusFrom(place), 403, place);
   for (const place of ["same-origin", "none"]) assert.equal(await statusFrom(place), 200, place);
   assert.equal(await statusFrom("cross-site", "/"), 200); // a link to your page still works
