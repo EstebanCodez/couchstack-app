@@ -1,0 +1,31 @@
+# Does anything of qBittorrent ever leave by your home line, when it is tied to your VPN? The steps are in ../leak-test.mjs.
+name: Nothing around your VPN
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/leak-test.mjs"
+      - ".github/workflows/leak.yml"
+      - "server/qbittorrent.js"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: leak
+  cancel-in-progress: true
+
+jobs:
+  leak:
+    runs-on: windows-2025
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - run: node .github/leak-test.mjs
