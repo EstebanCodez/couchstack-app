@@ -16,9 +16,9 @@ const kinds = {
 // takes room in qBittorrent. So it stays on the page until you've pressed Remove again.
 const unfinished = new Map();
 export const isHalfGone = () => unfinished.size > 0;
-// Did you ask for it again in the meantime? Then somebody looks for it, and it starts from nothing.
 // To delete something, qBittorrent has to stop first. Does that go wrong halfway? Then the next try still knows which ones were going.
 const stopped = new Set();
+// Did you ask for it again in the meantime? Then somebody looks for it, and it starts from nothing.
 const sizeOf = (kind, item, bytes) => bytes || (!item.monitored && unfinished.get(`${kind} ${item[kinds[kind].number]}`)) || 0;
 
 // Everything that's on your drive. Something you asked for that isn't here yet stays on the Search page.

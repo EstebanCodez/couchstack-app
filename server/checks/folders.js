@@ -130,7 +130,7 @@ export function nearlyFull(app, folder, all) {
   const canCleanUp = isOnThisPC(app) && /^c:/i.test(folder.path);
   // OneDrive can keep a movie for you without it taking up room here. So nothing has to go.
   const last = isInOneDrive(folder)
-    ? "in File Explorer, right-click something you don't watch now, and click Free up space. It stays in OneDrive, but it won't play until you download it again."
+    ? "in File Explorer, right-click something you don't watch now, and click Free up space. It stays in OneDrive, but it won't play until you download it again. If that makes no room, open Library, pick Largest, click something you've seen, then click Remove."
     : "open Library and pick Largest. Click something you've seen, then click Remove.";
   return {
     wrong: howFull(folder),

@@ -93,6 +93,20 @@ test("you pick your VPN, and qBittorrent doesn't answer one of the questions: it
   }
 });
 
+test("that pick went wrong halfway, and a new download started on your own line since then: the next pick hangs up on that one too", async (t) => {
+  t.mock.timers.enable({ apis: ["setInterval"] }); // the look every minute stays out of this
+  const { ask, world } = await startAll(t);
+  world.network.current_network_interface = "";
+  world.others = [{ hash: "aa", name: "Mine", state: "downloading" }];
+  world.hiccup = "POST /api/v2/torrents/start";
+  await ask("/api/vpn", { card: "vpn-card" });
+  world.network.current_network_interface = ""; // you undo it by hand
+  world.others.push({ hash: "bb", name: "New", state: "downloading" });
+  world.letGo = [];
+  await ask("/api/vpn", { card: "vpn-card" });
+  assert.deepEqual([[...new Set(world.letGo)].sort(), world.stopped], [["aa", "bb"], []]);
+});
+
 test("qBittorrent is stuck, because your VPN came on after it, or stopped for a moment: it gets woken up", async (t) => {
   t.mock.timers.enable({ apis: ["setInterval"] }); // here we say when a minute is over
   const { ask, world } = await startAll(t);

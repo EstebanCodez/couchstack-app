@@ -30,7 +30,7 @@ const protonLater = { title: "Turn on Proton VPN", words: "You can do this as so
 const protonFailed = { title: "Proton VPN didn't install", words: "Get it from its own website. When it's on, it shows up here." };
 const opened = "Continue in Proton VPN. This page shows when it's on.";
 const itsOff = { title: "Your VPN is off", words: "Turn it back on, and your downloads continue. If you switched VPNs, turn on the new one." };
-const anotherOne = { title: "The VPN you picked is off", words: "Turn it back on, and your downloads continue. Another VPN is on too. Only click it if you want your downloads to go through that one." };
+const anotherOne = { title: "The VPN you picked is off", words: "Turn it back on, and your downloads continue. If it's on already, click it below. Only click another VPN if you want your downloads to go through that one." };
 const serverGood = { title: "You're on a P2P server", words: "It allows downloads." };
 const serverBad = { title: "Switch to a P2P server", words: "The one you're on can block downloads. In Proton VPN, open Countries, then P2P, and connect to one of those. You need a paid plan for that." };
 const speedOn = { title: "Port forwarding is on", words: "Couchstack keeps qBittorrent on the right port." };
@@ -82,7 +82,7 @@ async function look(card, isQuiet) {
     help.hidden = isOn || isComing;
     showMore(answer.more);
     open.querySelector("button").classList.toggle("quiet", isGood);
-    const needsProton = !isOn && (isAway ? isWaiting : isNone || wasComing); // the one you picked is off? Then only when that's Proton VPN
+    const needsProton = !isOn && (isAway || mine ? isWaiting : isNone || wasComing); // the one you picked is off? Then only when that's Proton VPN
     open.hidden = !(proton && (needsProton || more.querySelector("li:not(.done, [hidden])")));
     for (const button of list.querySelectorAll("button")) button.classList.toggle("quiet", needsProton && proton); // the bright one is what you need
     placeBack(isGood);
@@ -90,7 +90,7 @@ async function look(card, isQuiet) {
     // Words that go softer and brighter mean: this page is busy. So they're only here while it looks for a VPN.
     isOpened &&= isNone;
     if (isNone && !isComing && !proton && !hasFailed) loading(message, "Looking for your VPN...");
-    else say(message, isOpened ? opened : isNone || isOn || isAway ? "" : pickOne);
+    else say(message, isOpened ? opened : isNone || isOn || isAway || needsProton ? "" : pickOne);
   } catch (problem) {
     if (isQuiet && (last === problem.message || list.inert)) return;
     const [headline, ...rest] = problem.message.split(/(?<=\.) /); // the first sentence is the title

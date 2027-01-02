@@ -226,15 +226,16 @@ export async function pickVpn(stack, value) {
 // Does qBittorrent close halfway? Then we remember which ones were going, and the look every minute does the rest.
 async function hangUp(stack) {
   const { qbittorrent } = stack;
-  stack.going ??= (await ask(qbittorrent, "/api/v2/torrents/info")).filter(({ state }) => !/^(stopped|error|missing)/.test(state));
-  const { going } = stack;
+  const before = stack.going ?? []; // from the time that went wrong
+  const now = (await ask(qbittorrent, "/api/v2/torrents/info")).filter(({ state }) => !/^(stopped|error|missing)/.test(state));
+  const going = (stack.going = [...before, ...now.filter(({ hash }) => !before.some((one) => one.hash === hash))]);
   const tell = (what, some, more) =>
     some.length && ask(qbittorrent, `/api/v2/torrents/${what}`, { method: "POST", form: { hashes: some.map(({ hash }) => hash).join("|"), ...more } });
   const isForced = ({ state }) => state.startsWith("forced"); // you told it to go first, and a normal start would forget that
   try {
     await tell("stop", going);
   } catch (problem) {
-    if (problem.what === "closed") delete stack.going; // it never heard that. Next time we look again, because you can stop some yourself
+    if (problem.what === "closed") stack.going = before; // it never heard that. Next time we look again, because you can stop some yourself
     throw problem;
   }
   await tell("start", going.filter((one) => !isForced(one)));

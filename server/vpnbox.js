@@ -85,6 +85,7 @@ export function vpnLight({ here, inside, settings, port, wrongKey }) {
   return { name: "VPN on", state: "on" };
 }
 
-const gluetunKey = "Gluetun doesn't accept the saved key. Check GLUETUN_KEY in secrets.env, and restart Couchstack.";
+// The Windows app has its own copy of your keys.
+const gluetunKey = `Gluetun doesn't accept the saved key. ${process.versions.electron ? "Put the old GLUETUN_KEY back in secrets.env, and start the box again." : "Check GLUETUN_KEY in secrets.env, and restart Couchstack."}`;
 const off = (title, words) => ({ name: "VPN off", state: "off", note: { title, words } });
 const say = (words) => console.log(`${new Date().toLocaleTimeString()} ${words}`);
