@@ -1,6 +1,8 @@
 import test, { after } from "node:test";
 import assert from "node:assert/strict";
-import { chmod, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import childProcess from "node:child_process";
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { syncBuiltinESMExports } from "node:module";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { findApps } from "../server/finder.js";
@@ -66,10 +68,14 @@ test("Windows doesn't get qBittorrent: the settings you had come back", async (t
 test("your own qBittorrent is open, and Windows doesn't know its folder: nothing changes, and it says what to do", async (t) => {
   const file = `${APPDATA}\\qBittorrent\\qBittorrent.ini`;
   await writeFile(file, "mine");
-  await writeFile(path.join(folder, "tasklist"), "#!/bin/sh\necho 'qbittorrent.exe   1234 Console'\n");
-  await chmod(path.join(folder, "tasklist"), 0o755);
-  process.env.PATH = folder;
-  t.after(() => (process.env.PATH = ""));
+  // Here Windows says that it's open. No mock.method, because that one still asks the real Windows.
+  const { execFile } = childProcess;
+  childProcess.execFile = (program, words, options, done) => done(null, { stdout: program === "tasklist" ? "qbittorrent.exe   1234 Console" : "" });
+  syncBuiltinESMExports(); // so windows.js gets this one too
+  t.after(() => {
+    childProcess.execFile = execFile;
+    syncBuiltinESMExports();
+  });
   await assert.rejects(windows.writeFirstSettings({ name: "sam", password: "correcthorse" }, "not-picked-yet", "D:\\data\\downloads", true), /^Error: qBittorrent is open/);
   assert.equal(await readFile(file, "utf8"), "mine");
 });
