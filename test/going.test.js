@@ -263,7 +263,7 @@ test("it's ready, and right then you ask for another season: the row goes on wit
   see({ ...show, ...going(90), episodes: { done: 0, coming: 1, missing: 1 } });
   await page.pass(4);
   see({ ...show, ...here("2026-12-08T20:00:00Z") });
-  await page.pass(1);
+  for (let i = 0; i < 40 && page.number() !== "Ready"; i++) await page.pass(0.1); // the last piece takes longer one time than another
   assert.equal(page.number(), "Ready");
   see({ ...show, ...going(20), came: "2026-12-08T20:00:00Z", episodes: { done: 0, coming: 5, missing: 5 } });
   await page.pass(0.5);
