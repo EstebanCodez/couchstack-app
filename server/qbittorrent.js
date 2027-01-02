@@ -199,7 +199,7 @@ export async function lookAgain(stack) {
   // again. Take that card away and give it back, and it does.
   const isQuiet = line.dl_info_speed === 0; // is something coming in? Then we leave it alone
   const hasNoDoor = isQuiet && !box && light.state === "on" && line.connection_status === "disconnected";
-  // Not noCard, because that one means you never picked. Then Proton VPN could take the place of the VPN you did pick.
+  // Not noCard, because that one means you never picked.
   if (hasNoDoor) for (const card of ["looking-again", settings.current_network_interface]) await tieTo(qbittorrent, card);
 
   // 2. It has a door, and it knows nobody. That's fine when it started a moment ago, so we look twice. Still nobody after that? Then

@@ -51,7 +51,7 @@ export function start({
   stack.folderNotes = watchFolders();
   stack.pc = pc;
   if (stack.gluetun) stack.box = watchBox(stack, engine);
-  // Once a minute, also when nobody has the page open. No qBittorrent, or one in a box? Then this does nothing.
+  // Once a minute, also when nobody has the page open. No qBittorrent? Then this does nothing.
   setInterval(() => syncProton(stack).then(() => lookAgain(stack)).catch(() => {}), 60_000).unref();
   setInterval(() => bringBack(stack).catch(() => {}), 60_000).unref();
   setInterval(() => stopSeeding({ stack, seeding, save: saveSeeding }).catch(() => {}), 60_000).unref();

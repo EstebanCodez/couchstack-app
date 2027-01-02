@@ -7,6 +7,7 @@ import { setTimeout as wait } from "node:timers/promises";
 import { startAll } from "../fakes/all.js";
 import { makeBox } from "../fakes/box.js";
 import { movie, put } from "../fakes/world.js";
+import { lookAgain } from "../server/qbittorrent.js";
 import { until } from "../server/wait.js";
 
 const namesIn = ({ answer }) => answer.cards.map((card) => card.name);
@@ -67,6 +68,16 @@ test("qBittorrent is stuck, because your VPN came on after it, or stopped for a 
     t.mock.timers.tick(60_000); // a minute where all is well
     await wait(300);
   }
+
+  // One in a VPN box gets another port too, and then it's the same. Its card stays as it is.
+  const qbittorrent = { type: "qbittorrent", name: "qBittorrent", address: world.addresses.qbittorrent, key: "pretend-key" };
+  const inBox = { qbittorrent, box: { light: () => ({ name: "VPN on", state: "on" }) } };
+  Object.assign(world, { isDeaf: "alone", asked: undefined });
+  Object.assign(world.network, { current_network_interface: "tun0" });
+  await lookAgain(inBox);
+  assert.equal(world.asked, undefined);
+  await lookAgain(inBox);
+  assert.deepEqual([world.isDeaf, world.asked, world.network.current_network_interface], [false, "all", "tun0"]);
 });
 
 test("a fixed address that isn't your VPN's: the light doesn't say that it's on, and your pick takes it away", async (t) => {
