@@ -412,6 +412,25 @@ test("what Proton VPN writes down: only a port that's still good counts", async 
   assert.equal((await readProton(folder)).port, 36652);
 });
 
+test("does Proton VPN come back after a restart? That's two switches, in two files", async (t) => {
+  const { readProton } = await import("../server/proton.js");
+  const folder = await mkdtemp(path.join(tmpdir(), "proton-"));
+  t.after(() => rm(folder, { recursive: true }));
+  const write = (name, text) => writeFile(path.join(folder, "Storage", name), text);
+  const look = async () => (await readProton(folder)).comesBack;
+  assert.equal(await look(), true); // nothing written down? Then both are on, because that's how it starts out
+  await mkdir(path.join(folder, "Storage"));
+  await write("GlobalSettings.json", '{ "IsAutoLaunchEnabled": "false" }');
+  assert.equal(await look(), false);
+  await write("GlobalSettings.json", '{ "IsAutoLaunchEnabled": "true", "IsKillSwitchEnabled": "false" }');
+  assert.equal(await look(), true);
+  await write("UserSettings.old.json", '{ "IsAutoConnectEnabled": "false" }');
+  assert.equal(await look(), false);
+  await utimes(path.join(folder, "Storage", "UserSettings.old.json"), 1000, 1000);
+  await write("UserSettings.new.json", '{ "IsAutoConnectEnabled": true }'); // somebody else uses it now
+  assert.equal(await look(), true);
+});
+
 test("a Proton server that isn't for P2P: your VPN is on, nothing gets paused, and three pages say what to do", async (t) => {
   const { ask, world } = await startAll(t);
   put(world, movie(world, "Nosferatu"), { wanted: true, stage: "downloading", percent: 40 });

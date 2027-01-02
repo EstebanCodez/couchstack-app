@@ -39,6 +39,8 @@ const onlyThere = "It only works on a server from Countries, then P2P.";
 const killOn = { title: "The kill switch is on", words: "It cuts your internet if the VPN drops." };
 const killOff = { title: "Turn on the kill switch (recommended)", words: "In Proton VPN, click Kill switch on the right and pick Standard. It cuts your internet if the VPN drops." };
 
+const staysAway = { title: "Let Proton VPN start with your PC", words: "In Proton VPN, open Settings, then General, then Auto startup. Switch on Auto-launch and Auto-connect. Then your downloads go on by themselves after a restart." };
+
 // Asks which ones there are. With one that you click, it ties qBittorrent to that one first.
 // A quiet look happens by itself every five seconds. So there's no button for it, and you only notice when something changed.
 async function look(card, isQuiet) {
@@ -138,8 +140,8 @@ function placeBack(isGood) {
 // speed, and the kill switch is a second lock.
 function showMore(found) {
   more.hidden = !found;
-  const { p2p, port, killSwitch } = found ?? { p2p: true, port: 1, killSwitch: true }; // nothing to do in there
-  const [first, second, third] = more.children;
+  const { p2p, port, killSwitch, comesBack } = found ?? { p2p: true, port: 1, killSwitch: true }; // nothing to do in there
+  const [first, second, third, fourth] = more.children;
   fill(first, p2p, p2p ? serverGood : serverBad);
   first.hidden = typeof p2p !== "boolean"; // we can't tell. Then the line about the port says which servers are good
   fill(second, port, port ? speedOn : speedOff);
@@ -148,6 +150,8 @@ function showMore(found) {
   fill(third, killSwitch, killSwitch ? killOn : killOff);
   third.hidden = killSwitch === null; // we can't tell this one either. Then the line at the bottom says it
   if (found) extra.hidden = !third.hidden;
+  fill(fourth, false, staysAway);
+  fourth.hidden = comesBack !== false; // it does already? Then there's nothing to say
 }
 
 function fill(line, isDone, { title, words }) {

@@ -42,7 +42,7 @@ export async function startFakes(world, { anyPort = false } = {}) {
 // fresh means: a PC where our app has never run. It gets a real, empty folder for its settings.
 // without leaves one app out, like on the PC of somebody who doesn't use it.
 // phones are the ones you said yes to before, and phoneDoor changes how that door works.
-export async function startAll(t, { key = "pretend-key", box = null, fresh = false, without, phones, phoneDoor } = {}) {
+export async function startAll(t, { key = "pretend-key", box = null, fresh = false, without, phones, phoneDoor, login } = {}) {
   const world = Object.assign(makeWorld(), { box });
   const { servers, apps } = await startFakes(world, { anyPort: true });
   t.after(() => servers.forEach((server) => server.close())); // here already, for when your middleman can't start
@@ -58,6 +58,7 @@ export async function startAll(t, { key = "pretend-key", box = null, fresh = fal
       engine: pretendEngine(world),
       pc,
       tell: (title) => (world.told ??= []).push(title), // what Windows would show you
+      login, // what Windows knows about starting with your PC
       phoneDoor: { port: 0, homes: () => world.homes ?? [{ name: "Wi-Fi", address: "127.0.0.1" }], ...phoneDoor },
     });
     await once(door, "listening");

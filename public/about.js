@@ -1,29 +1,35 @@
-// The checkboxes on About. First the one under Updates. Only the installed app can update itself, so in your own browser it isn't there.
+// The checkboxes on About. Only the installed app can update itself and start with Windows. So in your own browser those two aren't there.
 import { ask, say } from "./ask.js";
 
-const part = document.querySelector("#updates");
-const box = part.querySelector("input");
-const problem = part.querySelector(".problem");
+makeBox("#updates", "/api/updates");
+makeBox("#startup", "/api/startup");
 
-function draw({ canInstall, isOn }) {
-  part.hidden = !canInstall;
-  box.checked = isOn;
-}
+// A checkbox that Couchstack keeps for you. address tells if you can choose, and if it's on now.
+function makeBox(name, address) {
+  const part = document.querySelector(name);
+  const box = part.querySelector("input");
+  const problem = part.querySelector(".problem");
 
-box.addEventListener("change", async () => {
-  say(problem, "");
-  box.disabled = true;
-  try {
-    draw(await ask("/api/updates", { isOn: box.checked }));
-  } catch (error) {
-    box.checked = !box.checked; // it wasn't saved, so don't say it was
-    say(problem, error.message);
+  function draw({ canChoose, isOn }) {
+    part.hidden = !canChoose;
+    box.checked = isOn;
   }
-  box.disabled = false;
-  if (document.activeElement === document.body) box.focus(); // a box that's off loses the keyboard
-});
 
-ask("/api/updates").then(draw).catch(() => {}); // Couchstack doesn't answer? Then there's nothing to choose
+  box.addEventListener("change", async () => {
+    say(problem, "");
+    box.disabled = true;
+    try {
+      draw(await ask(address, { isOn: box.checked }));
+    } catch (error) {
+      box.checked = !box.checked; // it wasn't saved, so don't say it was
+      say(problem, error.message);
+    }
+    box.disabled = false;
+    if (document.activeElement === document.body) box.focus(); // a box that's off loses the keyboard
+  });
+
+  ask(address).then(draw).catch(() => {}); // Couchstack doesn't answer? Then there's nothing to choose
+}
 
 // The T. rex. Like light and dark, your choice goes in a cookie, and theme.js reads it.
 const pet = document.querySelector("#pet input");

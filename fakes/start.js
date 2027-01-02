@@ -7,7 +7,7 @@ import { start as startApp } from "../server/server.js";
 import { startFakes } from "./all.js";
 import { swapIn } from "./copies.js";
 import { emptyPC } from "./empty.js";
-import { pretendPC } from "./pc.js";
+import { pretendLogin, pretendPC } from "./pc.js";
 import { connectAll } from "./settings.js";
 import { canDownload, movie, makeWorld, minutesAgo, put, show } from "./world.js";
 
@@ -31,6 +31,7 @@ connectAll(world);
 let app;
 let releases = null; // where it looks for a newer version: nowhere, until you type "new version"
 const phones = { away: "", list: [] };
+const login = pretendLogin(true); // and nothing starts with your PC either
 // Nothing gets installed here. It counts to 100, and then it's the newest one.
 const pretendInstaller = {
   async download(tell) {
@@ -64,6 +65,7 @@ async function startOurs(known) {
     phones,
     releases,
     installer: releases && pretendInstaller,
+    login,
   });
   await once(app, "listening");
 }
@@ -121,6 +123,7 @@ Now make things go wrong. Type one of these and press Enter:
   port off         port on           port forwarding in Proton VPN. Each time you get another one
   kill off         kill on           its kill switch
   p2p off          p2p on            a server that isn't for downloads, and one that is
+  auto off         auto on           it starts with your PC
   radarr closed    radarr slow    radarr rubbish    radarr ok
   The other names work too: sonarr, prowlarr, qbittorrent, jellyfin.
   stuck            the last thing you asked for won't go into your library
@@ -145,6 +148,7 @@ const commands = {
   port: (state) => (world.proton.port = state === "off" ? null : 30_000 + Math.floor(Math.random() * 30_000)),
   kill: (state) => (world.proton.killSwitch = state !== "off"),
   p2p: (state) => (world.proton.p2p = state !== "off"),
+  auto: (state) => (world.proton.comesBack = state !== "off"),
   stuck: () => Object.assign(world.list.at(-1) ?? {}, {
     stage: "moving",
     percent: 100,
@@ -191,6 +195,7 @@ const behind = {
   port: ["off", "on"],
   kill: ["off", "on"],
   p2p: ["off", "on"],
+  auto: ["off", "on"],
   break: [...Object.keys(breaks), "all"],
   new: ["version"],
 };

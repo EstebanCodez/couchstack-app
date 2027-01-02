@@ -158,8 +158,8 @@ export async function readVpn(stack) {
   const answer = { cards, light, picked, isWaiting, isComing, proton: !isComing && pc.has("proton"), hasFailed: Boolean(stack.protonFailed) };
   if (!answer.proton || !isOnThisPC(qbittorrent)) return answer;
   if (card && isProton(card) && light.state === "on") {
-    const { port, killSwitch, p2p } = await pc.readProton();
-    return { ...answer, more: { port, killSwitch, p2p, isSame: port === settings.listen_port } };
+    const { port, killSwitch, p2p, comesBack } = await pc.readProton();
+    return { ...answer, more: { port, killSwitch, p2p, comesBack, isSame: port === settings.listen_port } };
   }
   return { ...answer, next: isWaiting ? cards.find(isProton)?.value : undefined };
 }
@@ -249,6 +249,7 @@ const change = (qbittorrent, settings) =>
   ask(qbittorrent, "/api/v2/app/setPreferences", { method: "POST", form: { json: JSON.stringify(settings) } });
 
 // qBittorrent can get stuck, in two ways. Once a minute we look if it is, and then we help.
+// Gives back true when all is well: your VPN is on, on a good server, and qBittorrent can reach others.
 export async function lookAgain(stack) {
   const { qbittorrent, box, pc } = stack;
   if (!qbittorrent) return;
@@ -274,6 +275,7 @@ export async function lookAgain(stack) {
   stack.alone = isQuiet && settings.dht && line.dht_nodes === 0 ? (stack.alone ?? 0) + 1 : 0;
   const isStuck = stack.alone === 2 || (stack.alone > 0 && stack.alone % 10 === 0);
   if (hasNoDoor || isStuck || stack.isHalfway) await findOthers(stack);
+  return !light.note && !hasNoDoor && !stack.alone;
 }
 
 const again = "looking-again"; // no card has this name

@@ -86,3 +86,9 @@ export function pretendPC(world) {
     },
   };
 }
+
+// Windows keeps a list of what starts with your PC.
+export function pretendLogin(isOn = false) {
+  const login = { turns: [], isOff: false, isOn: () => isOn, isBlocked: () => login.isOff, turn: (on) => login.turns.push((isOn = on)) };
+  return login;
+}

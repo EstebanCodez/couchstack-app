@@ -109,10 +109,10 @@ export function makeUpdate({ newer, installer, isBusy, isQuiet = () => false, up
       }
       return state();
     },
-    "GET /api/updates": () => ({ canInstall: Boolean(installer), isOn: !updates.isOff }),
+    "GET /api/updates": () => ({ canChoose: Boolean(installer), isOn: !updates.isOff }),
     "POST /api/updates": async ({ body }) => {
       await change({ isOff: !body.isOn, ...(body.isOn && { tried: null }) }); // you want it, so it may try again
-      return { canInstall: Boolean(installer), isOn: !updates.isOff };
+      return { canChoose: Boolean(installer), isOn: !updates.isOff };
     },
   };
 }

@@ -11,8 +11,9 @@ import { startLog } from "./log.js";
 import { keysInSafe } from "./safe.js";
 
 const icon = nativeImage.createFromPath(fileURLToPath(new URL("../public/icon.png", import.meta.url)));
-let win; // these three live up here. Inside a function, JavaScript may clean them up, and then the icon is gone
+let win; // these four live up here. Inside a function, JavaScript may clean them up, and then the icon is gone
 let tray;
+let menu;
 let note;
 let quitting = false;
 let asked = false; // did somebody ask for the window?
@@ -40,7 +41,7 @@ async function open() {
   const settings = await openSettings(folder, keysInSafe(folder));
   await takeAlong(settings);
 
-  const server = start({ port: 0, ...settings, installer, isWindowShut, tell }); // 0 means: any door that's free
+  const server = start({ port: 0, ...settings, installer, isWindowShut, tell, login }); // 0 means: any door that's free
   await once(server, "listening");
   const home = `http://127.0.0.1:${server.address().port}`;
 
@@ -141,25 +142,37 @@ function show() {
 // The icon next to the clock. Windows may hide it behind the small arrow there.
 const quietly = "--quietly";
 
+// Starting with Windows. Not installed yet? Then this would start an empty window every morning.
+const login = !app.isPackaged ? null : {
+  isOn: () => app.getLoginItemSettings().executableWillLaunchAtLogin,
+  isBlocked: () => app.getLoginItemSettings().launchItems.some((one) => !one.enabled), // somebody switched it off in Windows itself
+  turn(isOn) {
+    app.setLoginItemSettings({ openAtLogin: isOn, args: [quietly] });
+    if (menu) menu.getMenuItemById("login").checked = isOn; // you can do it on the page too
+  },
+};
+
 function makeTray(home) {
   const made = new Tray(icon.resize({ width: 32 }));
   made.setToolTip("Couchstack");
   made.on("click", show);
-  made.setContextMenu(Menu.buildFromTemplate([
+  menu = Menu.buildFromTemplate([
     { label: "Open", click: show },
     { label: "Setup", click: () => win.loadURL(`${home}/checkup.html`).then(show) },
     { label: "Phones", click: () => win.loadURL(`${home}/phones.html`).then(show) },
     { type: "separator" },
     {
+      id: "login",
       label: "Start with Windows",
       type: "checkbox",
-      enabled: app.isPackaged, // not installed yet? Then this would start an empty window every morning
-      checked: app.getLoginItemSettings().executableWillLaunchAtLogin,
-      click: (item) => app.setLoginItemSettings({ openAtLogin: item.checked, args: [quietly] }),
+      enabled: Boolean(login),
+      checked: Boolean(login) && login.isOn(),
+      click: (item) => login.turn(item.checked),
     },
     { label: "Open log folder", click: () => shell.openPath(app.getPath("logs")) },
     { type: "separator" },
     { label: "Quit", click: () => app.quit() },
-  ]));
+  ]);
+  made.setContextMenu(menu);
   return made;
 }

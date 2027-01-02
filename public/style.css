@@ -317,9 +317,9 @@ code { padding: 2px 6px; border: 1px solid var(--line); font: inherit; }
 #about > p { max-width: 70ch; }
 #about dl { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); gap: 12px; }
 #about dl div { padding: 16px 18px; border: 1px solid var(--line); background: var(--panel); }
-:is(#updates, #pet) { margin-top: 22px; padding-top: 22px; border-top: 1px solid var(--line); }
-:is(#updates, #pet) label { display: flex; align-items: center; gap: 12px; min-height: 46px; }
-:is(#updates, #pet) input { width: 22px; height: 22px; accent-color: var(--lamp); }
+:is(#updates, #pet, #startup) { margin-top: 22px; padding-top: 22px; border-top: 1px solid var(--line); }
+:is(#updates, #pet, #startup) label { display: flex; align-items: center; gap: 12px; min-height: 46px; }
+:is(#updates, #pet, #startup) input { width: 22px; height: 22px; accent-color: var(--lamp); }
 #about dt { font-weight: 500; }
 #about dd { margin: 4px 0 0; color: var(--soft); }
 #fine .lights { display: block; columns: 300px; column-gap: 28px; margin: 12px 0 14px; line-height: 1.9; }

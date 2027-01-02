@@ -19,7 +19,9 @@ import { search } from "./search.js";
 import { stopSeeding } from "./seeding.js";
 import { openSettings, usualFolder } from "./settings.js";
 import { addShow, listSeasons, lookForShow } from "./sonarr.js";
+import { makeStartup } from "./startup.js";
 import { readStatus } from "./status.js";
+import { makeStuck } from "./stuck.js";
 import { makeUpdate } from "./update.js";
 import { watchBox } from "./vpnbox.js";
 import { windows } from "./windows.js";
@@ -39,7 +41,7 @@ export function start({
   seeding = {}, saveSeeding = async () => {},
   updates = {}, saveUpdates = async () => {},
   first = {}, saveFirst = async () => {},
-  engine, pc = { ...thisPC, ...windows }, releases, installer, isWindowShut = () => false, tell, phoneDoor,
+  engine, pc = { ...thisPC, ...windows }, releases, installer, isWindowShut = () => false, tell, login, phoneDoor,
 }) {
   const stack = {};
   // Give each app its key, and make them easy to find: stack.radarr, stack.sonarr and so on.
@@ -53,8 +55,6 @@ export function start({
   stack.folderNotes = watchFolders();
   stack.pc = pc;
   if (stack.gluetun) stack.box = watchBox(stack, engine);
-  // Once a minute, also when nobody has the page open. No qBittorrent? Then this does nothing.
-  setInterval(() => syncProton(stack).then(() => lookAgain(stack)).catch(() => {}), 60_000).unref();
   setInterval(() => bringBack(stack).catch(() => {}), 60_000).unref();
   setInterval(() => stopSeeding({ stack, seeding, save: saveSeeding }).catch(() => {}), 60_000).unref();
   const copies = makeCopies(stack);
@@ -65,11 +65,14 @@ export function start({
     finishPicked().catch(() => {});
     copies.recall().catch(() => {}); // Sonarr can start later than we do
   }, 15_000).unref();
+  const { turnOn, ...startup } = makeStartup({ login, stack, first, save: saveFirst, tell });
+  turnOn(true).catch(console.error);
   const saveAndFill = async (app, isFresh) => { // isFresh: it has brand-new settings, also when it was here before
     if (!stack.list.length) await saveFirst(); // your first app. So next time we still know that setup isn't over
     const isNew = app.type === "qbittorrent" && (isFresh || app.address !== stack.qbittorrent?.address);
     await save(app);
     fill();
+    await turnOn().catch(console.error); // your app is connected, and that's what you came for
     if (!isNew) return;
     seeding.isSet = false; // and on your drive, because you can quit before it's done
     await saveSeeding();
@@ -83,6 +86,10 @@ export function start({
     turns.set(what, mine);
     return mine;
   };
+
+  // Once a minute, also when nobody has the page open. No qBittorrent? Then this does nothing.
+  const lookForStuck = makeStuck({ stack, inTurn, tell });
+  setInterval(() => syncProton(stack).then(() => lookAgain(stack)).then((isFine) => isFine && lookForStuck()).catch(() => {}), 60_000).unref();
 
   const hurry = makeHurry(stack);
   // What you can ask from the couch, on a phone too.
@@ -126,6 +133,7 @@ export function start({
     "POST /api/checkup": () => runCheckup(stack),
     "POST /api/fix": ({ body }) => fix(stack, body.id),
     ...update,
+    ...startup,
     ...fresh,
     "POST /api/first": firstTime.job,
     "GET /api/vpn": async () => givePort(stack, await readVpn(stack)), // you're looking, so don't wait for that minute

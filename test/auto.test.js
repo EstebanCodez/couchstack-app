@@ -178,5 +178,5 @@ test("your choice is still there the next time", async () => {
 test("in your browser there's nothing to choose, and nothing happens", async () => {
   const made = makeUpdate({ newer: async () => ({ version: "0.2.0" }), isBusy: () => false, isQuiet: () => true });
   await made.byItself();
-  assert.equal(made["GET /api/updates"]().canInstall, false);
+  assert.equal(made["GET /api/updates"]().canChoose, false);
 });

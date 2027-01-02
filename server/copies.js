@@ -83,6 +83,9 @@ function warningFor(rejections) {
   return [...new Set(words)].join(" ") || null;
 }
 
+// Would Radarr or Sonarr take this one by themselves? And does somebody share it?
+export const isGood = (release, mine) => isUsable(release, mine) && release.seeders > 0 && !warningFor(release.rejections ?? []);
+
 // What's going on with it now: what Radarr or Sonarr has in its queue, its diary, and what qBittorrent has that isn't in that queue.
 // It needs a while before a new one is in there, and one that Sonarr had before never is.
 async function lookNow(stack, { app, words, item }) {

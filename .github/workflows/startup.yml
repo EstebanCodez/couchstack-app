@@ -1,0 +1,34 @@
+# Is the app back after a restart, and is it gone from Windows' list when you remove it? The steps are in ../startup-test.mjs.
+name: Starts with Windows
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/startup-test.mjs"
+      - ".github/workflows/startup.yml"
+      - "server/startup.js"
+      - "desktop/uninstall.nsh"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: startup
+  cancel-in-progress: true
+
+jobs:
+  startup:
+    runs-on: windows-2025
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - run: npm ci
+      - run: npx electron-builder --win --publish never
+      - run: node .github/startup-test.mjs

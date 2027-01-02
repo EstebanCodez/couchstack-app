@@ -60,8 +60,10 @@ export function copiesOf(world, app) {
     "GET /api/v3/release": async ({ params }) => {
       world.searched = (world.searched ?? 0) + 1;
       if (world.secondsEach || world.slowSites) await new Promise((done) => setTimeout(done, world.slowSites ?? 2000));
-      const item = byId(params.get(isMovie ? "movieId" : "seriesId"));
-      const all = (world.copies ?? (isMovie ? movieCopies : showCopies)).map(describe(item, Number(params.get("seasonNumber"))));
+      const episode = Number(params.get("episodeId")); // one episode? Its number says which show and which season
+      const item = byId(episode ? Math.floor(episode / 10_000) : params.get(isMovie ? "movieId" : "seriesId"));
+      const season = episode ? Math.floor((episode % 10_000) / 100) : Number(params.get("seasonNumber"));
+      const all = (world.copies ?? (isMovie ? movieCopies : showCopies)).map(describe(item, season));
       world.found = new Map(all.map((one) => [one.guid, { item, ...one }]));
       return [200, all];
     },
@@ -81,10 +83,12 @@ export function copiesOf(world, app) {
     "DELETE /api/v3/queue/:id": ({ id, params }) => {
       const item = byId(Math.floor(id / 10));
       world.stoppedOne = { id, isGone: params.get("removeFromClient") === "true", isBlocked: params.get("blocklist") === "true", isQuiet: params.get("skipRedownload") === "true" };
+      if (params.get("skipRedownload") === "false") (world.again ??= []).push(item.title); // then it looks for another one by itself
       if (id % 10) delete item.other;
       else Object.assign(item, { stage: "looking", percent: 0, said: undefined, rare: true });
       return [200, {}];
     },
+    "GET /api/v3/config/downloadclient": () => [200, { autoRedownloadFailed: !world.noRetry }],
     // What's in a download that they didn't want by themselves.
     "GET /api/v3/manualimport": ({ params }) => {
       const item = mine().find((one) => one.other?.downloadId === params.get("downloadId"));
