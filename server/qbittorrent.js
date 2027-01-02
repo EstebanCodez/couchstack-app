@@ -180,8 +180,9 @@ export async function openProton({ pc }) {
 export async function pickVpn(stack, value) {
   const { cards, light } = await readVpn(stack);
   if (!cards.some((card) => card.value === value)) throw new Problem("That VPN is gone. Turn it back on, and it shows up here again.", 400);
+  if (light.state !== "on" && !light.paused) stack.hasOldLines = true; // until now they could go around it, or we can't tell
   await tieTo(stack.qbittorrent, value, { current_interface_address: "" });
-  if (light.state === "off" && !light.paused) await hangUp(stack.qbittorrent); // until now they could go around it
+  if (stack.hasOldLines) await hangUp(stack);
   await findOthers(stack).catch(() => {}); // the look every minute does it too
   stack.protonFailed = false; // you have one now
   return readVpn(stack);
@@ -189,14 +190,24 @@ export async function pickVpn(stack, value) {
 
 // Was it downloading already? Everybody it was talking to stays on your own line, because another card only counts for new ones.
 // A download that stops lets go of everybody. So stop them, and start them again. The ones you stopped yourself stay that way.
-async function hangUp(qbittorrent) {
-  const going = (await ask(qbittorrent, "/api/v2/torrents/info")).filter(({ state }) => !/^(stopped|error|missing)/.test(state));
+// Does qBittorrent close halfway? Then we remember which ones were going, and the look every minute does the rest.
+async function hangUp(stack) {
+  const { qbittorrent } = stack;
+  stack.going ??= (await ask(qbittorrent, "/api/v2/torrents/info")).filter(({ state }) => !/^(stopped|error|missing)/.test(state));
+  const { going } = stack;
   const tell = (what, some, more) =>
     some.length && ask(qbittorrent, `/api/v2/torrents/${what}`, { method: "POST", form: { hashes: some.map(({ hash }) => hash).join("|"), ...more } });
   const isForced = ({ state }) => state.startsWith("forced"); // you told it to go first, and a normal start would forget that
-  await tell("stop", going);
+  try {
+    await tell("stop", going);
+  } catch (problem) {
+    if (problem.what === "closed") delete stack.going; // it never heard that. Next time we look again, because you can stop some yourself
+    throw problem;
+  }
   await tell("start", going.filter((one) => !isForced(one)));
   await tell("setForceStart", going.filter(isForced), { value: true });
+  stack.hasOldLines = false;
+  delete stack.going;
 }
 
 const tieTo = (qbittorrent, card, more) => change(qbittorrent, { current_network_interface: card, ...more });
@@ -207,9 +218,11 @@ const change = (qbittorrent, settings) =>
 export async function lookAgain(stack) {
   const { qbittorrent, box, pc } = stack;
   if (!qbittorrent) return;
+  await finishLooking(stack);
   const light = box ? box.light() : await checkVpn(qbittorrent, pc);
   if (light.paused) stack.alone = 1; // is your VPN back at the next look? Then one look is enough
   if (light.state !== "on") return; // not sure that your VPN is on? Then nothing in here happens
+  if (stack.hasOldLines) await hangUp(stack); // you picked your VPN, and that went wrong halfway
   const [line, settings] = await Promise.all([ask(qbittorrent, "/api/v2/transfer/info"), ask(qbittorrent, "/api/v2/app/preferences")]);
 
   // 1. It has no door. After a restart of your PC, it's often there before your VPN is, and on Windows it never looks for its card
@@ -217,13 +230,25 @@ export async function lookAgain(stack) {
   const isQuiet = line.dl_info_speed === 0; // is something coming in? Then we leave it alone
   const hasNoDoor = isQuiet && !box && line.connection_status === "disconnected";
   // Not noCard, because that one means you never picked.
-  if (hasNoDoor) for (const card of ["looking-again", settings.current_network_interface]) await tieTo(qbittorrent, card);
+  if (hasNoDoor) for (const card of [again, settings.current_network_interface]) await tieTo(qbittorrent, card);
 
   // 2. It has a door, and it knows nobody. That's fine when it started a moment ago, so we look twice. Still nobody after that? Then
   // it can be your VPN that keeps them out, so we only try again every ten minutes.
   stack.alone = isQuiet && settings.dht && line.dht_nodes === 0 ? (stack.alone ?? 0) + 1 : 0;
   const isStuck = stack.alone === 2 || (stack.alone > 0 && stack.alone % 10 === 0);
   if (hasNoDoor || isStuck || stack.isHalfway) await findOthers(stack);
+}
+
+const again = "looking-again"; // no card has this name
+
+// Did qBittorrent close right between those two? Then it's still waiting for that made-up card. It does remember the name of the last
+// real one.
+async function finishLooking({ qbittorrent, box, pc }) {
+  if (box) return;
+  const { current_network_interface: card, current_interface_name: name } = await ask(qbittorrent, "/api/v2/app/preferences");
+  if (card !== again) return;
+  const last = (await findVpns(qbittorrent, pc)).find((one) => one.name === name);
+  if (last) await tieTo(qbittorrent, last.value);
 }
 
 // Did your VPN stop for a moment, or does qBittorrent have another card or port? Then it gets a new door, and it forgets everybody
@@ -244,17 +269,28 @@ async function findOthers(stack) {
 let downloads = new Map(); // the last answer
 export async function readDownloads(qbittorrent) {
   try {
-    const going = await ask(qbittorrent, "/api/v2/torrents/info?filter=downloading", { seconds: 4 });
-    downloads = new Map(going.map((one) => {
+    const all = await ask(qbittorrent, "/api/v2/torrents/info", { seconds: 4 });
+    const before = downloads;
+    downloads = new Map(all.filter(isUnfinished).map((one) => {
       const id = one.hash.toUpperCase();
       const state = withoutForce(one);
-      return [id, { ...one, state, since: sinceWhen(downloads.get(id), state) ?? one.last_activity }];
+      return [id, { ...one, state, since: sinceWhen(before.get(id), state) ?? one.last_activity }];
     }));
+    // It was coming in, and now qBittorrent doesn't have it anymore. That isn't the same as done. Radarr needs a minute to see it.
+    const ids = new Set(all.map(({ hash }) => hash.toUpperCase()));
+    for (const [id, one] of before) {
+      const isNews = one.state !== "gone";
+      if (!ids.has(id) && (isNews || Date.now() / 1000 - one.since < 120)) downloads.set(id, isNews ? { ...one, state: "gone", since: Date.now() / 1000 } : one);
+    }
     return downloads;
   } catch {
     return null; // can't tell
   }
 }
+
+// All its words for a download that's coming in end with DL, and the ones that are done end with UP. Right after qBittorrent starts,
+// or when something is wrong, it has other words. Then how far it is tells.
+const isUnfinished = ({ state, progress }) => /DL$|^downloading$/.test(state) || (progress < 1 && !/UP$|^uploading$/.test(state));
 
 // Since when is it doing this? qBittorrent has a clock too, but that one stands still when nothing comes in.
 function sinceWhen(before, state) {

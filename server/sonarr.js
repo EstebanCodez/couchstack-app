@@ -88,6 +88,8 @@ export async function listShows(sonarr, { downloads, paused }) {
     const here = count("episodeFileCount"); // the ones you have
     const lines = queue.filter((line) => line.seriesId === show.id);
     const looked = latest(...[...missing.records, ...undated].filter((one) => one.seriesId === show.id).map((one) => one.lastSearchTime));
+    const isSearching = searches.get(show.id)?.isBusy;
+    const coming = Math.max(1, lines.filter((line) => line.downloadId).length); // a line for each episode
     const how = describe({
       app: sonarr.name,
       here: asked > 0 && here >= asked,
@@ -95,7 +97,7 @@ export async function listShows(sonarr, { downloads, paused }) {
       health,
       wanted: show.monitored && (asked > 0 || (seasons.length > 0 && !show.ended)),
       out: asked > 0,
-      searching: searches.get(show.id)?.isBusy,
+      searching: isSearching,
       justStarted,
       looked,
       added: show.added,
@@ -112,6 +114,7 @@ export async function listShows(sonarr, { downloads, paused }) {
       poster: posterOf(show),
       asked: latest(show.added, looked, searches.get(show.id)?.since),
       found: latest(...lines.map((line) => line.added)),
+      episodes: { here, coming, missing: Math.max(coming, lines.length, isSearching ? asked - here : 0) }, // for the bar. Is it still searching? Then it can find them all
       came: latest(...arrived.filter((one) => one.seriesId === show.id).map((one) => one.date)),
       ...how,
     };

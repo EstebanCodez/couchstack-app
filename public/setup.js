@@ -15,7 +15,7 @@ async function look(event) {
   again.textContent = "Refreshing...";
   again.disabled = true;
   list.inert = true; // most rows get made again, so don't type in them now
-  loading(message, "Scanning this PC...");
+  if (!list.children.length) loading(message, "Scanning this PC..."); // later the button says it
   try {
     const apps = await ask("/api/find", {});
     const rows = [...list.children];
@@ -151,8 +151,12 @@ function count() {
 }
 
 onward.addEventListener("click", async () => {
-  await ask("/api/first", { step: "rest" });
-  location.href = "fresh.html";
+  try {
+    await ask("/api/first", { step: "rest" });
+    location.href = "fresh.html";
+  } catch (problem) {
+    message.textContent = problem.message;
+  }
 });
 
 again.addEventListener("click", look);

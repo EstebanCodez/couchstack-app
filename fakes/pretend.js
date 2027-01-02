@@ -1,5 +1,6 @@
 // What all five pretend apps have in common: they check the key, then look up the answer in a list.
 import http from "node:http";
+import { once } from "node:events";
 import { readFileSync } from "node:fs";
 import { text } from "node:stream/consumers";
 
@@ -14,13 +15,16 @@ export function pretend({ port, name, world, key, answers }) {
     const mood = world.moods[name];
     if (mood === "closed") return req.socket.destroy(); // hang up, like nobody's home
     if (mood === "slow") await fiveSeconds(res);
+    if (world.hangs === `${req.method} ${pathname}`) await once(res, "close"); // it never answers this one. The rest works
     if (res.destroyed) return; // whoever asked has given up
 
     if (mood === "rubbish") return send(200, "<html>oops</html>", "text/html");
     if (mood === "starting") return send(503, "<html>Loading</html>", "text/html"); // like Jellyfin, when your PC has only now started
 
     // In a test you can let one question go wrong, like "DELETE /api/v3/movie/1".
-    if (world.trips === `${req.method} ${pathname}`) return send(500, '{ "message": "Oops" }');
+    const isHiccup = world.hiccup === `${req.method} ${pathname}`; // and this one goes wrong only once
+    if (isHiccup) delete world.hiccup;
+    if (isHiccup || world.trips === `${req.method} ${pathname}`) return send(500, '{ "message": "Oops" }');
     const answer = answers[`${req.method} ${pathname}`] ?? answers[`${req.method} ${pathname.replace(/\/\d+$/, "/:id")}`];
     if (!answer) return send(404, "");
     const hasKey = mood !== "newkey" && Object.values(req.headers).some((one) => [key].flat().includes(one));

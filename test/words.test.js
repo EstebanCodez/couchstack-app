@@ -210,3 +210,43 @@ test("a season in loose episodes: one that's done still counts, until it's in", 
   const noIdea = new Map([["B", { ...half, state: "metaDL", size: -1, amount_left: 0 }]]);
   assert.equal(movie({ lines: [line("A"), line("B")], downloads: noIdea }).percent, 99); // never done while there's still one going
 });
+
+// A pretend qBittorrent with one list, and what your page says about the download in it. wait is how many minutes pass first.
+async function watch(t, hash) {
+  let now = Date.now();
+  let list = [];
+  t.mock.timers.enable({ apis: ["Date"], now });
+  const first = { hash, size: 100, amount_left: 60, progress: 0.4, eta: 360, last_activity: now / 1000 };
+  const server = createServer((_, res) => res.end(JSON.stringify(list))).listen(0);
+  t.after(() => server.close());
+  await once(server, "listening");
+  const app = { name: "qBittorrent", type: "qbittorrent", address: `http://localhost:${server.address().port}`, key: "x" };
+  return async (change, wait = 0) => {
+    t.mock.timers.setTime((now += wait * 60_000));
+    list = change ? [{ ...first, ...change }] : [];
+    return movie({ line: { downloadId: hash.toUpperCase() }, downloads: await readDownloads(app) });
+  };
+}
+
+test("qBittorrent doesn't have it anymore: that isn't the same as done, so there's no 100%", async (t) => {
+  const look = await watch(t, "lost");
+  const gone = ["It's not in qBittorrent anymore.", undefined, "stuck", true];
+  const four = ({ words, percent, state, isLost }) => [words, percent, state, isLost];
+  assert.equal((await look({ state: "downloading" })).percent, 40);
+  for (const wait of [0.1, 0.5, 1]) assert.deepEqual(four(await look(null, wait)), gone);
+  assert.notDeepEqual(four(await look(null, 1)), gone, "after two minutes Radarr knows it too");
+  assert.equal((await look({ state: "downloading" })).percent, 40);
+  assert.equal((await look({ state: "stalledUP", progress: 1, amount_left: 0 })).percent, 100); // and this one is done
+});
+
+test("qBittorrent just started, or something is wrong with it: the number stays, and it says what's going on", async (t) => {
+  const look = await watch(t, "stopped");
+  const seen = [];
+  for (const state of ["downloading", "checkingResumeData", "error", "missingFiles"]) {
+    const { words, percent, isLost } = await look({ state });
+    assert.deepEqual([percent, isLost], [40, undefined], state);
+    seen.push(words);
+  }
+  assert.equal(new Set(seen).size, 4, "each has its own words");
+  assert.doesNotMatch(seen.slice(1).join(), /^Downloading|Moving|undefined/);
+});

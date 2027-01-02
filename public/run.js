@@ -165,6 +165,7 @@ export function makeRunner(rex) {
 
   function show() {
     const [right, down] = way ? way.path(way.gone / way.time) : place();
+    box.hidden = place === offScreen && !way; // or you'd see him in the air when you make the window wider
     const whole = (number) => Math.round(number * devicePixelRatio) / devicePixelRatio; // never half a pixel, or he gets blurry
     box.style.transform = `translate(${whole(right)}px, ${whole(down - 32 * bar.pixel)}px)`;
     draw(him, moves[at], Math.floor(filled() * 0.06 + 0.001));

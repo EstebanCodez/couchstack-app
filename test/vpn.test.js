@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { mkdir, mkdtemp, readFile, rm, utimes, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, rm, utimes, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { setTimeout as wait } from "node:timers/promises";
@@ -72,6 +72,25 @@ test("no VPN on this PC: that's up to you, so it can wait. Is there one, and nob
   world.vpn = false;
   const card = await look();
   assert.deepEqual([card.later, card.wrong], [true, "Your downloads don't go through a VPN."]);
+});
+
+test("you pick your VPN, and qBittorrent doesn't answer one of the questions: it still hangs up on everybody, and starts again", async (t) => {
+  for (const question of ["GET /api/v2/app/preferences", "GET /api/v2/torrents/info", "POST /api/v2/torrents/stop", "POST /api/v2/torrents/start", "POST /api/v2/torrents/setForceStart"]) {
+    await t.test(question, async (t) => {
+      t.mock.timers.enable({ apis: ["setInterval"] });
+      const { ask, world } = await startAll(t);
+      world.network.current_network_interface = "";
+      const { hash } = await one(world, "Nosferatu");
+      world.others = [{ hash: "aa", name: "Mine", state: "forcedUP" }, { hash: "bb", name: "Old", state: "stoppedUP" }];
+      await ask("/api/vpn");
+      world.hiccup = question;
+      await ask("/api/vpn", { card: "vpn-card" }); // it can say that something went wrong
+      t.mock.timers.tick(60_000); // and a minute later it's fine
+      await wait(300);
+      assert.equal((await ask("/api/vpn")).answer.light.name, "VPN on");
+      assert.deepEqual([[...new Set(world.letGo)].sort(), world.stopped, world.forced], [[hash, "aa"].sort(), [], ["aa"]]);
+    });
+  }
 });
 
 test("qBittorrent is stuck, because your VPN came on after it, or stopped for a moment: it gets woken up", async (t) => {
@@ -395,4 +414,22 @@ test("from Proton's own folder to an answer. It remembers your server, because t
   assert.equal(await look(), null);
   await write(logLine("Status updated to Disconnected."));
   assert.equal(await look(), null);
+});
+
+test("qBittorrent closed while it was looking for your VPN again: it gets its own card back, whatever VPN that is", async (t) => {
+  const { pc, world } = await startAll(t);
+  world.cards.push({ name: "NordLynx", value: "nord-card", addresses: ["10.5.0.2"] }, { name: "Ethernet", value: "eth-card", addresses: ["192.168.1.22"] });
+  const qbittorrent = { type: "qbittorrent", name: "qBittorrent", address: world.addresses.qbittorrent, key: "pretend-key" };
+  const box = { light: () => ({ name: "VPN on", state: "on" }) };
+  const again = "looking-again";
+  for (const [name, card, more] of [
+    ["NordLynx", "nord-card"], ["ProtonVPN", "vpn-card"],
+    ["Ethernet", again], ["", again], ["Something else", again], // not your VPN? Then it keeps waiting
+    ["ProtonVPN", again, { box }], // in a VPN box it isn't ours
+  ]) {
+    world.network.current_network_interface = again;
+    world.tiedName = name;
+    await lookAgain({ qbittorrent, pc, ...more });
+    assert.equal(world.network.current_network_interface, card, `${name}${more ? " in a box" : ""}`);
+  }
 });

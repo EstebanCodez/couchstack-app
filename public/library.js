@@ -135,5 +135,7 @@ part("#yes").addEventListener("click", async () => {
 
 load();
 document.addEventListener("visibilitychange", () => {
-  if (!document.hidden && !box.open) load();
+  if (document.hidden || box.open) return;
+  news = ""; // you've read that
+  load();
 });

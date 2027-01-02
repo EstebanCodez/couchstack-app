@@ -83,8 +83,12 @@ export async function remove(stack, kind, number) {
   const bytes = sizeOf(kind, item, files.reduce((sum, file) => sum + file.size, 0));
 
   const key = `${kind} ${number}`;
+  const wasHalfGone = unfinished.has(key);
   unfinished.set(key, bytes);
-  await deleteFiles(mine, files, qbittorrent, torrents);
+  await deleteFiles(mine, files, qbittorrent, torrents).catch((problem) => {
+    if (problem.isWhole && !wasHalfGone) unfinished.delete(key); // nothing happened, so there's nothing to finish
+    throw problem;
+  });
   try {
     await tell(qbittorrent, "start", staying.filter(isRunning)); // the others in there still get shared
     await tell(qbittorrent, "delete", going, { deleteFiles: "true" });
@@ -95,7 +99,7 @@ export async function remove(stack, kind, number) {
   }
   unfinished.delete(key);
   if (isItsOwn) clearFolder(app, item.path).catch(() => {}); // nobody has to wait for that
-  if (kind === "show") for (const id of ids) if (!staying.some((one) => one.hash === id)) thrownOut.add(id);
+  if (kind === "show") for (const id of ids) if (!staying.some((one) => one.hash === id)) thrownOut.set(id, number);
   // It asks qBittorrent only once a minute. Until then it thinks that the download is still there, and you can't add this one again.
   await ask(app, "/api/v3/command", { method: "POST", send: { name: "RefreshMonitoredDownloads" } }).catch(() => {});
   if (jellyfin) await lookNow(jellyfin).catch(() => {}); // or it stays on your TV for a while. It finds out by itself later
@@ -118,7 +122,9 @@ async function deleteFiles(mine, files, qbittorrent, torrents) {
   const { app, words, item } = mine;
   const lookFor = (monitored) => ask(app, `/api/v3/${words.list}/editor`, { method: "PUT", send: { [words.ids]: [item.id], monitored } });
   const running = torrents.filter(isRunning);
-  await lookFor(false);
+  await lookFor(false).catch((problem) => {
+    throw Object.assign(problem, { isWhole: problem.what !== "slow" }); // it said no, so nothing happened yet
+  });
   let left = files;
   try {
     await tell(qbittorrent, "stop", running);
@@ -138,16 +144,19 @@ async function deleteFiles(mine, files, qbittorrent, torrents) {
     // Is all of it still here? Then put everything back the way it was.
     const isWhole = left.length === files.length && problem.what !== "slow";
     if (isWhole) await Promise.allSettled([lookFor(item.monitored), tell(qbittorrent, "start", running)]);
-    if (problem.what !== "broken") throw problem;
+    if (problem.what !== "broken") throw Object.assign(problem, { isWhole });
     const help = "If somebody is watching it, or it's open in another program, close it there and try again.";
-    if (isWhole) throw new Problem(`${app.name} can't delete it. ${help}`);
+    if (isWhole) throw Object.assign(new Problem(`${app.name} can't delete it. ${help}`), { isWhole });
     throw new Problem(`${files.length - left.length} of the ${files.length} files are gone, and ${app.name} can't delete the rest. ${help}`);
   }
 }
 
 // Did you throw a show away, and then you want it back? Sonarr can get the same download again. But until it restarts, it thinks
 // that one is done already, and never puts it in your library. That's a mistake in Sonarr. So once it's in, we tell it to look.
-const thrownOut = new Set();
+const thrownOut = new Map(); // which show it was
+// And until then Sonarr doesn't say that it's coming in either. Is one of them busy in qBittorrent? Then that's it.
+export const comesBack = (number, downloads) => [...thrownOut].filter(([, show]) => show === number).map(([id]) => id.toUpperCase()).find((id) => downloads.has(id) && downloads.get(id).state !== "gone");
+
 export async function bringBack({ sonarr, qbittorrent }) {
   if (!thrownOut.size) return;
   for (const { hash, progress, content_path: path } of await ask(qbittorrent, "/api/v2/torrents/info")) {

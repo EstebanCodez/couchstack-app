@@ -1,6 +1,6 @@
 // Pick another copy: every copy that Radarr or Sonarr can find of one movie or season, and getting the one you want.
 import { ask, Problem } from "./apps.js";
-import { hasOthers, tell } from "./library.js";
+import { comesBack, hasOthers, tell } from "./library.js";
 import { latest } from "./radarr.js";
 import { checkSize } from "./room.js";
 import { describeDownload, inBytes, secondWords, troubles } from "./words.js";
@@ -234,6 +234,8 @@ export function makeCopies(stack) {
   // Until it does, the row on the Search page says this. And when it's done, it still has to get into your library.
   function lookAt(row, { downloads, paused }) {
     const name = `${row.kind} ${row.number}`;
+    const back = row.kind === "show" && row.percent === undefined && !row.second && downloads instanceof Map && !picks.has(name) && comesBack(row.number, downloads);
+    if (back) picks.set(name, { at: Date.now(), id: back, isBack: true }); // you threw it away, and added it again
     const mine = picks.get(name);
     if (!mine) return row;
     const isGoing = row.percent === undefined && !row.second && downloads instanceof Map && downloads.has(mine.id);
@@ -247,6 +249,7 @@ export function makeCopies(stack) {
     const app = row.kind === "movie" ? "Radarr" : "Sonarr";
     const isHere = row.state === "ready";
     if (isHere && !isGoing && mine.old) return { ...row, ...secondWords({ words: "Moving to your library.", state: "waiting", percent: 100 }) };
+    if (!isGoing && mine.isBack && !isHere) return { ...row, looked: undefined, words: "Moving to your library.", state: "waiting", percent: 100 };
     if (!isGoing) return { ...row, looked: undefined, words: isHere ? "Ready. The copy you picked is downloading." : "Downloading the copy you picked.", state: isHere ? "ready" : "waiting", second: "waiting" };
     const now = describeDownload({ app, lines: [{ downloadId: mine.id }], downloads, paused });
     return { ...row, looked: undefined, ...(isHere ? secondWords(now) : now), second: now.state };

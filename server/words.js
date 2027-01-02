@@ -8,6 +8,9 @@ const downloadWords = {
   queuedDL: "Waiting for its turn.",
   stoppedDL: "Paused in qBittorrent. Resume it there.",
   checkingDL: "Checking the files that are already here.",
+  checkingResumeData: "Checking the files that are already here.",
+  error: "qBittorrent stopped it, probably because the drive is full. Free up space, then resume it in qBittorrent.",
+  missingFiles: "Its files are gone, or that drive isn't plugged in.",
 };
 
 // The same, for next to a big number. There's less room there.
@@ -92,8 +95,10 @@ export function describeDownload({ app, lines, downloads, paused }) {
   if (!downloads) return { words: "Waiting for qBittorrent to answer.", state: "stuck", isLost: true }; // on the page, its bar stays where it was
 
   const ids = new Set(lines.map((line) => line.downloadId)); // a Set keeps each one once
-  const going = [...ids].map((id) => downloads.get(id)).filter(Boolean);
-  if (!going.length) return describeMove(app, lines); // qBittorrent is done with it
+  const known = [...ids].map((id) => downloads.get(id)).filter(Boolean);
+  if (!known.length) return describeMove(app, lines); // qBittorrent is done with it
+  const going = known.filter(({ state }) => state !== "gone");
+  if (!going.length) return { words: "It's not in qBittorrent anymore.", state: "stuck", isLost: true };
 
   const done = [...ids].filter((id) => !downloads.has(id)).map((id) => lines.find((line) => line.downloadId === id).size ?? 0); // episodes that are done
   const percent = percentOf(going, done);

@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Set it all up</title>
   <link rel="icon" href="icon.svg">
+  <link rel="preload" href="plex-sans.woff2" as="font" type="font/woff2" crossorigin>
   <script src="theme.js"></script>
   <link rel="stylesheet" href="style.css">
   <script type="module" src="fresh.js"></script>
@@ -54,6 +55,7 @@
       <label class="tick"><input type="checkbox" required> I know that qBittorrent shares what it downloads with other people, and I'm responsible for what I share. I accept the apps' licenses.</label>
       <div class="buttons">
         <button aria-describedby="asks">Set it all up</button>
+        <button id="back" type="button" class="quiet" hidden>Back</button>
         <p id="asks">When Windows asks about Windows PowerShell, click Yes to install the apps.</p>
         <p class="soft">It takes a few minutes. After that, all five start with your PC.</p>
       </div>

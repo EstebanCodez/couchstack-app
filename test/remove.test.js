@@ -4,8 +4,9 @@ import test from "node:test";
 import { startAll } from "../fakes/all.js";
 import { torrentsOf } from "../fakes/shelf.js";
 import { movie, put, show } from "../fakes/world.js";
-import { bringBack } from "../server/library.js";
+import * as library from "../server/library.js";
 
+const { bringBack } = library;
 const GB = 1024 ** 3;
 const nosferatu = { kind: "movie", number: 653 };
 const pioneer = { kind: "show", number: 170551 };
@@ -35,6 +36,22 @@ test("remove a show: all of its episodes", async (t) => {
   assert.equal((await ask("/api/remove", pioneer)).answer.words, "Pioneer One was deleted. That freed up 7.2 GB.");
   assert.deepEqual([world.list, torrentsOf(world)], [[], []]);
   assert.equal(world.askedSonarr, true);
+});
+
+test("a new version waits for a Delete that's halfway, and not for one that never started", async (t) => {
+  const { ask, world } = await startAll(t);
+  here(world);
+  const after = async (change) => {
+    Object.assign(world, { locked: false, trips: undefined, ...change });
+    await ask("/api/remove", nosferatu);
+    return library.isHalfGone();
+  };
+  assert.equal(await after({ trips: "PUT /api/v3/movie/editor" }), false);
+  assert.equal(await after({ locked: true }), false); // somebody is watching it
+  assert.equal(await after({ trips: "POST /api/v2/torrents/stop" }), false);
+  assert.equal(await after({ trips: "POST /api/v2/torrents/delete" }), true); // the file is gone, and the download isn't
+  assert.equal(await after({ trips: "PUT /api/v3/movie/editor" }), true, "it was halfway already");
+  assert.equal(await after({}), false);
 });
 
 test("somebody is watching it: nothing goes, and everything is back the way it was", async (t) => {
@@ -207,4 +224,24 @@ test("you want a show back that you threw away: Sonarr gets a push once it's in,
   delete world.scanned;
   await bringBack(stack);
   assert.equal(world.scanned, undefined);
+});
+
+test("you want a show back that you threw away, and it's coming in: you see that, also when Sonarr doesn't", async (t) => {
+  const { ask, world } = await startAll(t);
+  const mine = () => put(world, show(world, "Pioneer One"), { wanted: true, seasons: [1], pack: "AGAIN", looked: new Date(Date.now() - 20 * 60_000).toISOString() });
+  Object.assign(mine(), { stage: "here" });
+  await ask("/api/remove", pioneer);
+  mine();
+  const row = async () => {
+    const { words, percent } = (await ask("/api/status")).answer.asked[0];
+    return [words, percent];
+  };
+  assert.deepEqual(await row(), ["No good download found.", undefined]);
+  const torrent = { hash: "again", state: "downloading", progress: 0.4, size: 100, amount_left: 60, eta: 360, last_activity: Date.now() / 1000, content_path: "C:\\data\\downloads\\P" };
+  world.others = [torrent];
+  assert.deepEqual(await row(), ["Downloading, 40%. About 6 minutes left.", 40]);
+  world.others = [{ ...torrent, state: "stalledUP", progress: 1, amount_left: 0 }];
+  assert.deepEqual(await row(), ["Moving to your library.", 100]);
+  await ask("/api/hurry", { kind: "show" }); // your page sees that, and tells us
+  assert.equal(world.scanned?.downloadClientId, "AGAIN");
 });

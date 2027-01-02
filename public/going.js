@@ -13,9 +13,9 @@ export const rex = makeRex(document.querySelector(".find"));
 let all; // every download, and what came in lately
 let item; // the one that's on top
 let oldFile; // when its last file came in, before this download
-let before; // how far it was, the last time
-let inBefore; // a season can come in as loose episodes. This part of the bar is for the ones that are in
-let lastFile; // when the last one of those came in
+let wereHere; // how many episodes you had before it
+let last; // what measure() got, the last time
+let least; // the number doesn't go below this
 let quiet; // how many answers in a row said that nothing comes in
 let note; // what it says instead of its own words
 let isFree = true; // is he done with the last one?
@@ -27,7 +27,9 @@ const isStuck = () => item.isLost || doing(item) === "stuck";
 const isLate = ({ state, came }) => state === "unseen" && Date.now() - new Date(came) > 180_000;
 const isHere = () => item.came && item.came !== oldFile && ["ready", "unseen"].includes(doing(item)); // the file is in
 const isIn = () => isHere() && (doing(item) === "ready" || isLate(item)); // and you can watch it
-const isBusy = () => item.isLost || item.percent !== undefined || item.state === "searching" || isHere();
+const isBusy = () => !isPassed() && (item.isLost || item.percent !== undefined || item.state === "searching" || isHere());
+// It doesn't move, and another one does. Then that one goes on top.
+const isPassed = () => bar.isStuck && all.some((one) => doing(one) === "downloading");
 
 // One that's coming in goes on top. Is there none? Then one that it's looking for, or else one that waits for something.
 const ways = [(one) => doing(one) === "downloading", ({ state }) => state === "searching", ({ percent }) => percent !== undefined];
@@ -51,8 +53,9 @@ async function follow(isNew, drawList) {
   item = first();
   if (!item) return;
   isFree = false;
-  oldFile = lastFile = item.came;
-  before = inBefore = 0;
+  oldFile = item.came;
+  wereHere = item.episodes?.here;
+  last = {};
   quiet = 5; // it doesn't come in yet? Then he waits for it
   empty();
   number.textContent = "";
@@ -70,7 +73,7 @@ async function follow(isNew, drawList) {
 
   if (bar.isLooking) {
     await say(item.words, helper.look); // he finishes his round, also when it's found already
-    if (!bar.isOver) await say("Found one.", helper.find);
+    if (!bar.isOver && !item.isLost) await say("Found one.", helper.find);
     else if (item.looked) await say("No good download found.", helper.shake);
   }
   let isHome = false;
@@ -118,14 +121,16 @@ async function say(words, work) {
   note = null;
 }
 
-// How far it is. Is an episode in? Then Sonarr only counts the others, and its number goes back. Ours doesn't.
-function measure({ percent, came }) {
+// How far it is. A season can come in as loose episodes. Then the ones that are in count too, and the ones that Sonarr still looks for.
+function measure({ percent, second, episodes = { here: 0, coming: 1, missing: 1 } }) {
   if (percent === undefined) return bar.percent;
-  if (percent < before && came !== lastFile) inBefore = (bar.percent - percent) / (100 - percent);
-  else if (percent < before - 3) inBefore = 0; // you picked another copy
-  if (percent < before) lastFile = came;
-  before = percent;
-  return Math.floor(100 * inBefore + (1 - inBefore) * percent + 0.001);
+  const { here, coming, missing } = episodes;
+  const isSame = String([here, coming, missing]) === last.counts;
+  if ((second && !last.second) || (isSame && percent < last.percent - 3)) least = 0; // you picked another copy
+  else if (!isSame) least = bar.percent < 100 ? bar.percent : 0; // one more, or one less. Only a full bar goes back for that
+  last = { percent, second, counts: String([here, coming, missing]) };
+  const done = second ? 0 : Math.max(0, here - (wereHere ?? here));
+  return Math.max(least, Math.floor((100 * done + coming * percent) / (done + missing) + 0.001));
 }
 
 // What the answer means for the bar
@@ -134,9 +139,9 @@ function update() {
   title.textContent = item.title; // you can add a season while the first one comes in
   bar.percent = isHere() ? 100 : measure(item);
   bar.isLooking = item.state === "searching";
-  bar.isOver = isIn() || !isBusy();
   quiet = isStuck() ? quiet + 1 : 0;
   bar.isStuck = quiet > 5; // half a minute. A download often stops for a moment
+  bar.isOver = isIn() || !isBusy();
   if (filled() > bar.percent) fill(bar.percent); // you picked another copy, so it starts again
   if (ready() > 50) fill(bar.percent - 20); // you were on another tab for a while
   sayReady(); // he can still be dancing

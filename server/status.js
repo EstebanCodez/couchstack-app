@@ -1,4 +1,5 @@
 // Everything the page shows under the search box: the lights, the red notes and what you asked for.
+import { setTimeout as wait } from "node:timers/promises";
 import { isAwake, wakeUp } from "./apps.js";
 import { findPages } from "./jellyfin.js";
 import { checkVpn, readDownloads } from "./qbittorrent.js";
@@ -20,12 +21,15 @@ export async function readStatus(stack, host) {
   const [lights, downloads] = await Promise.all([readLights(stack), qbittorrent ? readDownloads(qbittorrent) : "not connected"]);
   const isOn = (app) => lights.find((light) => light.name === app?.name)?.state === "on";
 
-  // Only ask who's awake. One app that hangs would keep you waiting for all the others.
+  // Only ask who's awake. One app that hangs would keep you waiting for all the others. And your phone gives up after 15 seconds.
   const how = { downloads, paused: lights.some((light) => light.paused) };
-  const answers = await Promise.allSettled([
-    isOn(radarr) ? listMovies(radarr, how) : [],
-    isOn(sonarr) ? listShows(sonarr, how) : [],
+  const quick = (app) => ({ ...app, seconds: 8 });
+  const [movies, shows, { value: full = [] }] = await Promise.allSettled([
+    isOn(radarr) ? listMovies(quick(radarr), how) : [],
+    isOn(sonarr) ? listShows(quick(sonarr), how) : [],
+    stack.folderNotes([radarr, sonarr].filter(isOn).map(quick)),
   ]);
+  const answers = [movies, shows];
   const asked = answers
     .flatMap((answer) => answer.value ?? [])
     .map((item) => stack.lookAtPick(item, how))
@@ -42,8 +46,7 @@ export async function readStatus(stack, host) {
   const first = asked.toSorted((a, b) => isMoving(b) - isMoving(a)).slice(0, most); // twenty others that wait can't push out a download
   const shown = asked.filter((item) => first.includes(item) || isNew(item));
   const ready = shown.filter((item) => item.state === "ready");
-  const lost = ready.length && isOn(jellyfin) ? await addLinks(ready, jellyfin, host) : [];
-  const full = await stack.folderNotes([radarr, sonarr].filter(isOn));
+  const lost = ready.length && isOn(jellyfin) ? await addLinks(ready, stack, host) : [];
 
   return {
     lights: lights.map(({ name, state }) => ({ name, state })),
@@ -89,9 +92,10 @@ async function lightFor(app) {
 }
 
 // Gives back what went wrong, as a list of notes. No link then, but "Ready." is still true.
-async function addLinks(items, jellyfin, host) {
+async function addLinks(items, stack, host) {
   try {
-    const pages = await findPages(jellyfin, host);
+    const pages = await pagesOf(stack, host);
+    if (!pages) return []; // it's still busy, and we have no old list
     for (const item of items) {
       item.link = pages.get(`${item.kind} ${item.number}`) ?? pages.get(`${item.kind} ${item.folder}`);
       if (!item.link && !item.second) Object.assign(item, { words: whyNot(item), state: "unseen" });
@@ -100,6 +104,19 @@ async function addLinks(items, jellyfin, host) {
   } catch (problem) {
     return [{ title: "Can't check Jellyfin", words: problem.message }];
   }
+}
+
+// A big library can take Jellyfin a while. The rest of your page doesn't wait for that, so until then the last list is good enough.
+async function pagesOf(stack, host) {
+  const mine = ((stack.pages ??= {})[host] ??= {}); // on your phone the links are different
+  if (!mine.asking) {
+    mine.asking = findPages(stack.jellyfin, host)
+      .then((last) => Object.assign(mine, { last, problem: null }), (problem) => Object.assign(mine, { problem }))
+      .finally(() => (mine.asking = null));
+  }
+  await Promise.race([mine.asking, wait(3000, null, { ref: false })]);
+  if (mine.problem) throw mine.problem;
+  return mine.last;
 }
 
 // Something new can take Jellyfin a while. After an hour there's something else going on.

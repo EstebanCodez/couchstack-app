@@ -8,6 +8,7 @@ const message = document.querySelector("#message");
 const form = document.querySelector("#fresh");
 const drives = document.querySelector("#drives");
 const yours = document.querySelector("#yours"); // your VPN
+const noVpn = yours.querySelector("p").textContent; // what it says when there's none on this PC
 const bar = document.querySelector("#bar");
 const rex = makeRex(bar.querySelector(".floor")); // he stands at the end of the bar, and dances while it comes his way
 const list = document.querySelector("#steps");
@@ -21,6 +22,7 @@ const signIn = document.querySelector("#signin"); // did you create a name and p
 const retry = document.querySelector("#retry");
 const ready = document.querySelector("#ready");
 const halfway = document.querySelector("#halfway");
+const back = document.querySelector("#back"); // out of the form, when one of those two got you there
 const go = document.querySelector("#go"); // the first time only: on to the whole app
 const start = document.querySelector("#start");
 const check = document.querySelector("#check");
@@ -85,7 +87,7 @@ function draw(now, cards) {
   title.classList.remove("busy"); // it knows what's there
   change(title, headline); // only when it's new, so it's read out loud once
   change(message, words);
-  if (now.vpn) fillVpn(now.vpn, now.isComing); // before you see it
+  if (!now.busy) fillVpn(now.vpn, now.isComing); // before you see it
   show(...parts);
   go.hidden = !(now.first === "rest" && parts.includes(left));
   if (now.first === "apps") drawMine(now, parts);
@@ -97,7 +99,7 @@ function draw(now, cards) {
   awake.hidden = !sessionStorage.sleeps; // it never sleeps? Then there's nothing to say about it
   if (now.busy) drawBar(now.steps);
   drawSteps(now.steps);
-  if (!form.drive) fillDrives(now.drives); // while it's busy there are none, so then it waits
+  if (!form.drive) fillDrives(now.drives, now.lastDrive); // while it's busy there are none, so then it waits
   sessionStorage.halfway = now.halfway || now.steps.some((step) => step.state !== "done") ? "yes" : ""; // a note for Apps
   sessionStorage.left = parts.includes(left) && !now.busy ? "yes" : ""; // and one for Apps and VPN, so you can get back here
   title.classList.toggle("done", parts.includes(left) && !isNew);
@@ -227,11 +229,11 @@ function drawSteps(steps) {
 async function lookAgain(asked) {
   if (left.hidden || left.matches(".soon")) return; // soon: it isn't your turn yet
   const cards = await (asked ?? askCards());
-  if (cards.length && !left.hidden) checkLeft(cards); // you can click on to something else while it looks
+  if (cards.length && !left.hidden) checkLeft(cards, true); // you can click on to something else while it looks
 }
 
-// What's left for you, and what the check-up says about it.
-function checkLeft(cards) {
+// What's left for you, and what the check-up says about it. isOpen: you're looking at it already.
+function checkLeft(cards, isOpen) {
   for (const { id, status, why, wrong, button, tip, address, todo, proton } of cards) {
     const card = left.querySelector(`[data-card="${id}"]`);
     if (!card) continue;
@@ -276,14 +278,19 @@ function checkLeft(cards) {
   const isReady = cards.length > 0 && !wrong.length && open.every((card) => card.matches(".later")); // later: only if you want to
   const isWaiting = isFirst && open.length > 0 && !next; // you did all you can, and Proton VPN is still on its way
   const [headline, words] = isReady ? ["Couchstack is ready", ""] : isWaiting ? almost : said;
-  change(title, headline);
-  change(message, words);
-  if (!isFirst) return;
-  fillBar(list.children.length);
-  if (isReady && !title.matches(".done")) rex.cheer();
-  title.classList.toggle("done", isReady); // the only checkmark up there, so it's the end when you see it
-  start.textContent = isReady ? "Start using Couchstack" : "Skip this for now";
-  start.classList.toggle("quiet", !isReady);
+  const drawTop = () => {
+    change(title, headline);
+    change(message, words);
+    if (!isFirst) return;
+    fillBar(list.children.length);
+    if (isReady && !title.matches(".done")) rex.cheer();
+    title.classList.toggle("done", isReady); // the only checkmark up there, so it's the end when you see it
+    start.textContent = isReady ? "Start using Couchstack" : "Skip this for now";
+    start.classList.toggle("quiet", !isReady);
+  };
+  // At the end the line below the title goes, and all the rest moves up. So that slides too, like in finish().
+  if (isOpen && isFirst && isReady && !title.matches(".done")) document.startViewTransition(drawTop).ready.catch(() => {});
+  else drawTop();
 }
 
 // This one is a press, so you don't have to go to another page for it.
@@ -315,8 +322,9 @@ function send(card, words, href, textContent) {
 }
 
 // There's a VPN on this PC already. Is it Proton? Then there's nothing to get. Is it another one? Two can get in each other's
-// way, so then you have to ask for Proton yourself.
-function fillVpn(name, isComing) {
+// way, so then you have to ask for Proton yourself. Did Proton not make it after all? Then it's like there never was one.
+function fillVpn(vpn, isComing) {
+  const name = vpn ?? "";
   const box = form.proton;
   const words = yours.querySelector("p");
   const isProton = name === "Proton VPN";
@@ -324,24 +332,33 @@ function fillVpn(name, isComing) {
   if (isProton) {
     box.checked = false;
     words.textContent = `Proton VPN is ${isComing ? "still installing" : "on this PC already"}.`;
-  } else if (!yours.dataset.name) {
-    box.checked = false;
-    words.textContent = `${name} is on this PC already, so you can use that one. Proton VPN is recommended, and needs a paid plan.`;
+  } else if (name !== (yours.dataset.name ?? "")) {
+    box.checked = !name;
+    words.textContent = name ? `${name} is on this PC already, so you can use that one. Proton VPN is recommended, and needs a paid plan.` : noVpn;
   }
   yours.dataset.name = name; // the page asks more than once, and what you clicked has to stay
+  yours.dataset.coming = isComing ? "yes" : "";
 }
 
-// A line for each drive, and the one with the most room is picked. Is there only one? Then there's nothing to ask.
-function fillDrives(all) {
+// It can be there by now, or it didn't install. No answer? Then the form stays as it is.
+async function askVpn() {
+  const now = await ask("/api/fresh").catch(() => ({}));
+  if (now.can && !now.busy) fillVpn(now.vpn, now.isComing);
+}
+
+// A line for each drive, and the one with the most room is picked. Did you pick one the last time? Then it's that one again,
+// so everything stays together. Is there only one? Then there's nothing to ask.
+function fillDrives(all, last) {
   const inGB = (bytes) => Math.floor(bytes / 1024 ** 3);
   if (all.length === 1) drives.querySelector("h3").textContent = `Your movies and shows go to ${all[0].name}\\data. That drive has ${inGB(all[0].free)} GB left.`;
+  const isThere = all.some(({ name }) => name === last); // you can unplug a drive
   for (const { name, free } of all) {
     const label = document.createElement("label");
     const dot = document.createElement("input");
     dot.type = "radio";
     dot.name = "drive";
     dot.value = name;
-    dot.checked = all.every((other) => other.free <= free);
+    dot.checked = isThere ? name === last : all.every((other) => other.free <= free);
     label.className = "tick";
     label.hidden = all.length === 1;
     label.append(dot, `${name}\\data, ${inGB(free)} GB free`);
@@ -371,8 +388,14 @@ form.addEventListener("submit", async (event) => {
 });
 
 for (const button of [retry, halfway]) {
-  button.addEventListener("click", () => {
-    const isNew = button.textContent === "Install what's missing"; // then nothing ran before, or it got to the end
+  button.addEventListener("click", async () => {
+    const words = button.textContent;
+    const isNew = words === "Install what's missing"; // then nothing ran before, or it got to the end
+    button.disabled = true;
+    button.textContent = "Loading...";
+    await askVpn();
+    button.disabled = false;
+    button.textContent = words;
     title.textContent = isNew ? "Install what's missing" : "Finish setup";
     say(message, isNew ? "Apps you have already keep their own passwords." : "It goes on where it stopped. Use the same drive as last time.");
     if (!isNew) {
@@ -382,9 +405,13 @@ for (const button of [retry, halfway]) {
     title.classList.remove("done");
     show(form);
     go.hidden = mine.hidden = true;
+    back.hidden = false;
     form.querySelector("input:invalid").focus(); // on to the first box that's still empty
   });
 }
+
+// Nothing started yet, so the page opens again the way it was.
+back.addEventListener("click", () => location.reload());
 
 // From here on it's the whole app, with the menu.
 start.addEventListener("click", async () => {
@@ -394,18 +421,23 @@ start.addEventListener("click", async () => {
 });
 
 // Something went wrong, and nothing up there caught it? Then say what. Was it busy? Then ask again, because a PC that
-// falls asleep halfway loses one question.
+// falls asleep halfway loses one question. Did the very first question go wrong? Then there's nothing here yet, so ask that again too.
 addEventListener("unhandledrejection", ({ reason }) => {
   title.classList.remove("busy", "done");
   if (title.textContent !== reason.message) title.textContent = reason.message;
-  if (!list.children.length) return;
+  if (!list.children.length && said.length) return;
   say(message, "");
   show(); // nothing moves while it isn't running
-  setTimeout(look, 1000);
+  early = null; // that answer is old by then
+  setTimeout(look, said.length ? 1000 : 3000);
 });
 
 // Prowlarr opens next to this page. So when you come back, look if there's one more to check off.
 addEventListener("focus", () => lookAgain());
 // A site needs a moment to get from Prowlarr to Radarr, and Proton VPN can still be installing.
-setInterval(() => document.hidden || lookAgain(), 10_000);
+setInterval(() => {
+  if (document.hidden) return;
+  lookAgain();
+  if (!form.hidden && yours.dataset.coming) askVpn();
+}, 10_000);
 look();

@@ -14,8 +14,7 @@ tip.querySelector("#how").textContent = isApple
 
 tip.querySelector("button").addEventListener("click", () => {
   remember();
-  tip.hidden = true;
-  document.querySelector("#box").focus(); // the button is gone, so the keyboard goes on in the search box
+  tip.hidden = true; // no focus on the search box, because then a phone's keyboard jumps up
 });
 
 // An icon only works on a phone that's paired, so wait for that.

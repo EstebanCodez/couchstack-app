@@ -29,7 +29,8 @@ const placesOn = (drive) => ({
 });
 
 export function makeFresh({ stack, save, pc, first, tell = () => {} }) {
-  const { isWhole, protonSince } = first.last();
+  const { isWhole, protonSince, drive } = first.last();
+  let lastDrive = drive; // the apps that are done look there, so the page picks that one again
   let list = isWhole ? steps.map(({ name }) => ({ name, state: "done" })) : []; // the steps, and how far each one is
   stack.protonSince = protonSince; // you closed Couchstack, and it was still on its way. Is it here now?
   let busy = false;
@@ -45,7 +46,7 @@ export function makeFresh({ stack, save, pc, first, tell = () => {} }) {
     const isComing = isGoing || undefined;
     const vpn = !drives ? undefined : isComing || pc.has("proton") ? "Proton VPN" : other;
     const known = missing.filter((app) => stack[app.type]).map((app) => app.name); // these worked before. Did you uninstall them, or are they only closed?
-    return { can: Boolean(drives), drives: drives ?? [], known, missing: missing.map((app) => app.name), busy, steps: list, vpn, isComing, prowlarr: stack.prowlarr?.address, ...first.now() };
+    return { can: Boolean(drives), drives: drives ?? [], known, missing: missing.map((app) => app.name), busy, steps: list, vpn, isComing, lastDrive, prowlarr: stack.prowlarr?.address, ...first.now() };
   }
 
   // It's not on this PC, and nobody is at its door, or somebody else is. Did you uninstall it once? Then its settings are
@@ -73,12 +74,14 @@ export function makeFresh({ stack, save, pc, first, tell = () => {} }) {
         console.error(error);
         throw new Problem(`Couldn't make folders on drive ${drive}. It may be full or locked. Fix that or pick another drive, then try again.`, 400);
       });
-      await first.begin(stack.protonSince); // so you can go on where you were, also when your PC stops halfway
+      const isAgain = first.last().halfway || list.some((step) => step.state !== "done"); // it didn't get to the end last time
+      await first.begin(drive, stack.protonSince); // so you can go on where you were, also when your PC stops halfway
+      lastDrive = drive;
       stack.protonFailed = false; // that was the last time
       const isHere = !stack.qbittorrent || isOnThisPC(stack.qbittorrent); // downloads on another PC? Then this one may sleep
       sleeps = isHere && (await pc.sleepsAfter().catch(() => 0)) > 0;
       list = steps.map((step) => ({ name: step.name, state: "waiting" }));
-      goDown({ stack, save, pc, first, missing, ours, noLogin, who: { name, password }, places, proton: Boolean(proton) && !pc.has("proton") });
+      goDown({ stack, save, pc, first, missing, ours, noLogin, who: { name, password }, places, isAgain, proton: Boolean(proton) && !pc.has("proton") });
     } catch (error) {
       busy = false;
       throw error;
@@ -96,7 +99,7 @@ export function makeFresh({ stack, save, pc, first, tell = () => {} }) {
       } catch (error) {
         // Did it need something that went wrong above it? Then this one isn't wrong itself. It waits for the next time.
         const waits = error.what === "later" || (step === steps.at(-1) && list.some((one) => one.state === "problem")); // the last one needs all the others
-        Object.assign(line, waits ? { state: "waiting", words: "" } : { state: "problem", words: wordsFor(error) });
+        Object.assign(line, waits ? { state: "waiting", words: "" } : { state: "problem", words: wordsFor(error, job.isAgain) });
       }
     }
     const isDone = list.every((step) => step.state === "done");
@@ -131,8 +134,10 @@ export function makeFresh({ stack, save, pc, first, tell = () => {} }) {
   return { "GET /api/fresh": look, "POST /api/fresh": ({ body }) => begin(body), isBusy: () => busy };
 }
 
-function wordsFor(error) {
+function wordsFor(error, isAgain) {
   if (!(error instanceof Problem)) console.error(error); // a mistake in our own code, or Windows said no
+  // It can be one that we got you the last time, and that took the password from then.
+  if (error.what === "key" && isAgain) return "It has another password. If you used a different one the first time, try again with that one. Otherwise, connect it under Apps, then come back and try again.";
   if (error.what === "key") return "You already had this app, with its own password. Connect it under Apps, then come back and try again.";
   if (error.what === "closed") return "It isn't running. Open it, or restart the PC it's on. Then try again.";
   return error instanceof Problem ? error.message : ourFault;

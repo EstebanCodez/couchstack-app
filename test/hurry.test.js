@@ -36,3 +36,24 @@ test("there's no Jellyfin: then there's nobody to tell", async (t) => {
   assert.deepEqual(await ask("/api/hurry", { kind: "show", isIn: true }), { number: 200, answer: {} });
   assert.equal(world.askedSonarr, undefined);
 });
+
+test("a new episode of a show you have: Jellyfin looks once, and again for the next one", async (t) => {
+  const { ask, world } = await startAll(t);
+  const start = Date.now();
+  const clock = t.mock.method(Date, "now");
+  // When it's now, and when the newest file got here. Both in seconds.
+  const looks = async (now, came) => {
+    clock.mock.mockImplementation(() => start + now * 1000);
+    world.refreshed = false;
+    await ask("/api/hurry", { isIn: true, came: new Date(start + came * 1000).toISOString() });
+    return world.refreshed;
+  };
+  assert.equal(await looks(60, 0), true);
+  for (const now of [80, 600, 3000]) assert.equal(await looks(now, 0), false, "it looked after that one got here");
+  assert.equal(await looks(3100, 3050), true);
+  assert.equal(await looks(3120, 3050), false);
+  world.setup.jellyfin.isLooking = true; // it's in the middle of it, and you can't see if it had this one
+  assert.equal(await looks(3200, 3180), false);
+  world.setup.jellyfin.isLooking = false;
+  assert.equal(await looks(3500, 3180), true, "then it's told once it's done, however long that took");
+});

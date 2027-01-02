@@ -8,7 +8,8 @@ export function refuse(req, names) {
   // Somebody else's page never gets to see an answer, but it could keep us busy. Our files are for everybody.
   const { origin, host, "sec-fetch-site": from = "none" } = req.headers;
   const stranger = "You came from another page";
-  if (req.url.startsWith("/api/") && !["same-origin", "none"].includes(from)) return stranger;
+  const path = URL.parse(req.url, "http://localhost")?.pathname ?? ""; // the door reads it the same way, and //x/api/status is a question too
+  if (path.startsWith("/api/") && !["same-origin", "none"].includes(from)) return stranger;
 
   // Only looking? Then the rest doesn't matter, because looking never changes anything.
   if (req.method === "GET") return null;

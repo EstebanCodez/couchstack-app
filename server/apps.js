@@ -29,7 +29,7 @@ export const ourFault = `Something went wrong in Couchstack. Try again. If it ke
 
 // Ask an app something. Gives back its answer, or throws a Problem that says what's wrong.
 // send is for JSON. form is for the few questions where qBittorrent wants a form instead.
-export async function ask(app, path, { method = "GET", send, form, seconds = 30, extra } = {}) {
+export async function ask(app, path, { method = "GET", send, form, seconds = app.seconds ?? 30, extra } = {}) {
   const { headers } = kinds[app.type];
   const { status, text } = await knock(app, path, seconds, {
     method,

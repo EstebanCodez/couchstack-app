@@ -128,6 +128,7 @@ button:disabled, [inert] button, [inert] .button { border-color: var(--line); ba
 
 /* The lights at the bottom, and the red notes */
 footer .lights { min-height: 23px; margin-bottom: 18px; font-size: 15px; }
+footer:has(.lights:empty) { visibility: hidden; } /* your downloads come in above it, and they'd push it down while you look */
 .lights { display: flex; flex-wrap: wrap; gap: 6px 20px; color: var(--soft); }
 .lights li { display: flex; align-items: center; gap: 8px; }
 .lights li::before { content: ""; width: 9px; height: 9px; background: var(--edge); forced-color-adjust: none; }
@@ -238,6 +239,7 @@ nav { align-items: baseline; }
 @media (prefers-reduced-motion: reduce) { #update::before { animation: none; } } /* some people get dizzy when things move, and tell Windows so */
 nav a { padding: 6px 0; border-bottom: 2px solid transparent; text-decoration: none; }
 nav a:hover { border-color: var(--edge); }
+[data-phone] nav a:not([href="index.html"], [href="library.html"]) { display: none; }
 nav a[aria-current] { border-color: var(--lamp); color: var(--text); } /* you are here */
 header { align-items: baseline; }
 nav { flex: 1 1 560px; gap: 12px 16px; } /* the same room on every page, with or without the update button */
@@ -255,6 +257,7 @@ html { scrollbar-gutter: stable; } /* keeps room for the scrollbar, so nothing m
 body:has(.first) #theme, header:not(:has(nav)) #theme { margin-block: -12px -1px; }
 
 /* Apps: a line for each app. Does it need something from you? Then the steps and the boxes are below that */
+#message:has(.busy) ~ .later { display: none; } /* not before the list is there, or they'd jump */
 #apps > li { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-bottom: 10px; padding: 18px; border: 1px solid var(--line); background: var(--panel); }
 #apps h3 { display: flex; align-items: baseline; gap: 10px; }
 #apps h3::before { content: ""; width: 9px; height: 9px; background: var(--off); forced-color-adjust: none; }
@@ -262,11 +265,13 @@ body:has(.first) #theme, header:not(:has(nav)) #theme { margin-block: -12px -1px
 #apps .missing h3::before { background: var(--edge); }
 #apps :is(.closed, .slow, .strange) h3::before { content: "!"; content: "!" / "Not working:"; display: grid; place-items: center; width: 17px; height: 17px; margin: 0 -4px; color: var(--back); font: 700 14px/1 "Plex Sans", sans-serif; } /* the same sign as the lights on Search */
 #apps .words { flex: 1; display: grid; grid-template-columns: 130px 1fr; align-items: baseline; min-width: min(340px, 100%); } /* in every row, the words start at the same spot */
+@media (min-width: 605px) { #apps .found .words { min-width: 220px; } } /* it only says Connected, so in a narrow window both buttons still fit next to it */
 #apps .words p { max-width: 80ch; color: var(--soft); }
+#apps .open { min-width: 168px; } /* as wide as the longest one, so they line up */
 #apps ol, #apps form, #apps form p { flex-basis: 100%; margin: 0; }
 #apps ol { display: grid; grid-template-columns: minmax(0, 80ch); gap: 6px; padding-left: 24px; }
 #apps form { display: flex; flex-wrap: wrap; align-items: end; gap: 10px 12px; }
-@media (min-width: 701px) { #apps ol, #apps form { order: 1; } } /* the buttons stay next to the name, and the steps go below that */
+@media (min-width: 701px) { #apps ol, #apps form { order: 1; } #apps .words { align-content: center; min-height: 46px; } } /* the buttons stay next to the name, and the steps go below that */
 #apps label { flex: 1 1 220px; display: grid; gap: 4px; color: var(--soft); font-size: 16px; }
 #apps input, #away input, #allow input, #login input { min-width: 0; min-height: 46px; padding: 8px 12px; border: 1px solid var(--edge); background: var(--back); color: var(--text); font: inherit; }
 
@@ -318,7 +323,7 @@ code { padding: 2px 6px; border: 1px solid var(--line); font: inherit; }
 #fine .lights { display: block; columns: 300px; column-gap: 28px; margin: 12px 0 14px; line-height: 1.9; }
 
 /* Library: only covers, and a window for the one you click */
-.top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px 18px; }
+.top { display: flex; flex-wrap: wrap; align-items: baseline; gap: 10px 18px; min-height: 49px; } /* as high as with its button, which comes later */
 .top select { appearance: none; min-height: 46px; margin-left: auto; padding: 8px 42px 8px 14px; border: 1px solid var(--edge); background: linear-gradient(45deg, transparent calc(50% - 1px), currentColor calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 1px)) right 21px center / 6px 6px no-repeat, linear-gradient(-45deg, transparent calc(50% - 1px), currentColor calc(50% - 1px) calc(50% + 1px), transparent calc(50% + 1px)) right 15px center / 6px 6px no-repeat, var(--panel); color: var(--text); font: inherit; cursor: pointer; } /* the two slanted lines are the arrow */
 .top select[hidden] + button, .top h2 + button { margin-left: auto; }
 #quality:not([hidden]) + #sort { margin-left: 0; }
@@ -338,7 +343,7 @@ dialog:has(> .close) h2 { padding-right: 36px; } /* a long title stops before th
 #now.note { border: 1px dashed var(--off); }
 #got p, #now p, #more p { margin-top: 4px; color: var(--soft); }
 #got, #now.good, #now.next, #more li { position: relative; padding-left: 68px; }
-#now.good::before, #now.next::before, #more li::before { content: ""; position: absolute; left: 26px; top: 24px; width: 16px; height: 16px; border: 2px solid var(--soft); border-radius: 50%; }
+#now.good::before, #now.next::before, #more li::before { content: ""; position: absolute; left: 25px; top: 22px; width: 16px; height: 16px; border: 2px solid var(--soft); border-radius: 50%; }
 #got.done::before, #now.good::before, #more .done::before { content: "\200b" / "Done:"; position: absolute; left: 29px; top: 20px; width: 9px; height: 17px; border: solid var(--lamp); border-width: 0 3px 3px 0; border-radius: 0; rotate: 45deg; forced-color-adjust: none; }
 #more { padding: 0; list-style: none; }
 #more li, #got:not([hidden]) + #now { border-top: 0; }
@@ -363,7 +368,7 @@ fieldset, legend { padding: 0 0 8px; border: 0; }
 #bar progress { display: block; width: 100%; height: 8px; }
 #bar:has(.rex) { margin-top: 34px; } /* room for him */
 #bar .rex { right: -8px; }
-#bar p { font-size: 15px; white-space: nowrap; }
+#bar p { min-width: 91px; font-size: 15px; text-align: right; white-space: nowrap; } /* wide enough for Step 11 of 11, so the bar stays as long as it is */
 #bar progress::-webkit-progress-value { box-shadow: var(--glow); }
 #steps { display: grid; gap: 0; max-width: 760px; }
 #steps li { display: grid; grid-template-columns: 22px auto 1fr; gap: 16px; min-height: 48px; border-bottom: 1px solid var(--line); }
@@ -379,17 +384,20 @@ fieldset, legend { padding: 0 0 8px; border: 0; }
 #steps .off { grid-template-columns: 22px 1fr; padding: 10px 0; }
 #steps .off small { grid-column: 2; margin-top: -10px; text-align: left; }
 h2.done { padding-left: 45px; text-indent: -45px; } /* a second line starts below the first word, and not below the checkmark */
-h2.done::before { display: inline-block; width: 13px; height: 25px; margin: 0 20px 0 8px; border-width: 0 4px 4px 0; text-indent: 0; }
+h2.done::before { display: inline-block; width: 13px; height: 25px; margin: 0 20px 0 8px; border-width: 0 4px 4px 0; text-indent: 0; translate: 0 1px; }
 #left { gap: 10px; max-width: 760px; padding: 0; list-style: none; }
 #left li { display: grid; grid-template-columns: 30px 1fr auto; align-items: center; gap: 10px 14px; padding: 18px; border: 1px solid var(--line); background: var(--panel); }
 #left li::before { content: ""; justify-self: center; width: 16px; height: 16px; border: 2px solid var(--soft); border-radius: 50%; } /* still to do, like on the page VPN */
+#left .done::before { translate: 0 -3px; }
 #left p, #left .done h3 { color: var(--soft); }
+#left p { margin-top: 4px; } /* the same as on the page VPN */
+#left :is(a, button) { min-width: 150px; } /* they stand below each other, so one width for all */
 #left .done :is(p, a, button) { display: none; } /* it's done, so there's nothing left to press */
-#got.coming::before { position: absolute; left: 24px; top: 21px; }
+#got.coming::before { position: absolute; left: 22px; top: 19px; }
 #left .coming h3 { justify-self: start; animation: breathe 1s ease-in-out infinite alternate; }
 #left .coming a { display: none; }
 #left .here a { animation: arrive 0.6s ease-out; }
-#left .here:not(.done) p::before { content: "\200b" / "Done:"; display: inline-block; width: 6px; height: 11px; margin: 0 9px 1px 3px; border: solid var(--lamp); border-width: 0 2px 2px 0; rotate: 45deg; forced-color-adjust: none; animation: land 0.4s ease-out; }
+#left .here:not(.done) p::before { content: "\200b" / "Done:"; display: inline-block; width: 6px; height: 11px; margin: 0 9px 1px 3px; border: solid var(--lamp); border-width: 0 2px 2px 0; rotate: 45deg; translate: 0 3px; forced-color-adjust: none; animation: land 0.4s ease-out; }
 #left .extra { order: 1; } /* only if you want to, so it comes last */
 @media (max-width: 700px) {
   #left :is(a, button) { grid-column: 2; justify-self: start; }
@@ -415,12 +423,13 @@ h2.done::before { display: inline-block; width: 13px; height: 25px; margin: 0 20
 #title { view-transition-name: title; }
 #message { view-transition-name: message; }
 #bar { view-transition-name: bar; } /* this one stays where it is */
+#then { view-transition-name: then; }
 [data-card=vpn] { view-transition-name: vpn; }
 [data-card=sites] { view-transition-name: sites; }
 [data-card=awake] { view-transition-name: awake; }
 #old { view-transition-name: old; }
 #go { view-transition-name: go; }
-#title, #message, #steps, #left li { view-transition-class: row; }
+#title, #message, #then, #steps, #left li { view-transition-class: row; }
 #old, #go { view-transition-class: late; }
 ::view-transition-group(*) { animation-duration: 0.7s; }
 ::view-transition-old(.row) { animation-duration: 0.25s; } /* the old words are nearly gone when the new ones come. So you never read two at once */
@@ -431,12 +440,12 @@ h2.done::before { display: inline-block; width: 13px; height: 25px; margin: 0 20
 #steps .busy span { animation: breathe 1s ease-in-out infinite alternate; }
 #steps .busy::before, #got.coming::before, #left .coming::before { animation: turn 1s linear infinite; }
 #steps .on::before, h2.done::before, #got.done::before, #now.good::before { animation: land 0.4s ease-out; }
-#bar, #steps, #left, #old, #retry, #ready, #open { animation: arrive 0.6s ease-out; }
+#bar, #steps, #then, #left, #old, #retry, #ready, #open.buttons { animation: arrive 0.6s ease-out; }
 /* Some people get dizzy from things that move, and tell Windows so. For them nothing jumps or slides in, and the ring turns slower.
    It doesn't stand still, because then it looks like the app is stuck. Windows says the same when you use a PC from far away */
 @media (prefers-reduced-motion: reduce) {
   #steps .busy::before, #got.coming::before, #left .coming::before { animation-duration: 2.5s; }
-  #steps .on::before, h2.done::before, #got.done::before, #now.good::before, #left .here a, #left .here p::before, #bar, #steps, #left, #old, #retry, #ready, #open { animation-name: arrive-softly; }
+  #steps .on::before, h2.done::before, #got.done::before, #now.good::before, #left .here a, #left .here p::before, #bar, #steps, #then, #left, #old, #retry, #ready, #open.buttons { animation-name: arrive-softly; }
   ::view-transition-group(*) { animation-name: none; } /* the old page fades into the new one, and nothing slides */
 }
 @keyframes turn { to { rotate: 1turn; } }

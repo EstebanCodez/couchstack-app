@@ -79,14 +79,19 @@ export function startQbittorrent({ port, world }) {
         200,
         [
           ...world.list.flatMap((item) => [item, item.other && { ...item, ...item.other }])
-            .filter((item) => item?.stage === "downloading" && (item.percent < 100 || params.get("filter") !== "downloading")).map((item) => download(world, item)),
-          ...(params.get("filter") === "downloading" ? [] : torrentsOf(world)),
+            .filter((item) => item?.stage === "downloading" && item.percent < 100).map((item) => download(world, item)),
+          ...(params.get("filter") === "downloading" ? [] : [...finished(world), ...torrentsOf(world)]),
         ],
       ],
       ...seeds(world),
     },
   });
 }
+
+// It's all in, and Radarr or Sonarr didn't get to it yet. Then it's still in qBittorrent.
+const finished = (world) => world.list.flatMap((item) => [item, item.other && { ...item, ...item.other }])
+  .filter((item) => item?.stage === "moving" || (item?.stage === "downloading" && item.percent === 100))
+  .map((item) => ({ ...download(world, { percent: 100, ...item }), state: "stalledUP" }));
 
 // Jellyfin's first screens. Anybody can fill them in, once. As long as they're there, it tells everybody about itself too.
 function firstScreens(world) {

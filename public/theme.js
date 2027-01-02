@@ -14,6 +14,9 @@ use(saved());
 const rexNow = () => (document.cookie.split("; ").includes("rex=off") ? "off" : "on");
 root.dataset.rex = rexNow();
 
+// On a phone the menu only has the pages you want on the couch. This way the others don't flash by.
+root.toggleAttribute("data-phone", !["localhost", "127.0.0.1"].includes(location.hostname));
+
 // The button isn't on the page yet when this file starts.
 document.addEventListener("DOMContentLoaded", () => {
   const button = document.querySelector("#theme");

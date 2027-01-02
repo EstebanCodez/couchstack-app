@@ -122,6 +122,16 @@ test("a show says which seasons, and how far they are", async (t) => {
   assert.equal(await title(), "One Step Beyond, seasons 1 and 2");
 });
 
+test("the bar needs to know how many episodes still have to come, and not only the ones in qBittorrent", async (t) => {
+  const { ask, world } = await startAll(t);
+  const mine = put(world, show(world, "Pioneer One"), { wanted: true, seasons: [1], have: 2, looked: minutesAgo(3) });
+  const read = async () => (await ask("/api/status")).answer.asked[0].episodes;
+  Object.assign(mine, { other: { stage: "downloading", percent: 50, picked: [1], found: minutesAgo(2) } }); // one loose episode
+  assert.deepEqual(await read(), { here: 2, coming: 1, missing: 1 }); // it's done searching, so nobody waits for the others
+  Object.assign(mine, { searching: true, began: minutesAgo(0) });
+  assert.deepEqual(await read(), { here: 2, coming: 1, missing: 4 });
+});
+
 test("a show that's half here, one that isn't out yet, and one nobody is looking for", async (t) => {
   const { ask, world } = await startAll(t);
   const pioneer = put(world, show(world, "Pioneer One"), { wanted: true, seasons: [1], stage: "downloading", percent: 50, have: 2 });
@@ -426,4 +436,33 @@ test("another copy comes in, and Jellyfin doesn't know the movie: it still says 
   item.other = { stage: "downloading", percent: 40, release: "Nosferatu.1922.GOOD", size: 5 * GB, id: "F".repeat(40) };
   const [row] = (await ask("/api/status")).answer.asked;
   assert.match(row.words, /Other copy: Downloading, 40%/);
+});
+
+const timed = async (work) => {
+  const start = performance.now();
+  return { ...(await work()), took: performance.now() - start };
+};
+
+test("Jellyfin needs long for its list: your page doesn't wait for that, and keeps the links it had", async (t) => {
+  const { ask, world } = await startAll(t);
+  nosferatu(world, { stage: "here" });
+  const [before] = (await ask("/api/status")).answer.asked;
+  assert.match(before.link, /page-of-653/);
+  world.hangs = "GET /Items";
+  const { answer, took } = await timed(() => ask("/api/status"));
+  assert.ok(took < 6000, `it took ${took} ms, and your phone gives up after 15 seconds`);
+  assert.deepEqual([answer.asked[0], answer.notes], [before, []]);
+});
+
+test("Radarr is awake, and never answers: it's the only thing you miss, and not after half a minute", async (t) => {
+  const { ask, world } = await startAll(t);
+  put(world, show(world, "Pioneer One"), { wanted: true, seasons: [1], stage: "downloading", percent: 40 });
+  const limit = AbortSignal.timeout;
+  t.mock.method(AbortSignal, "timeout", (ms) => limit.call(AbortSignal, ms > 5000 ? ms / 20 : ms)); // the long ones go 20 times as fast here
+  for (const question of ["GET /api/v3/queue/details", "GET /api/v3/rootfolder"]) {
+    world.hangs = question;
+    const { answer, took } = await timed(() => ask("/api/status"));
+    assert.ok(took < 1000, `${question}: that's ${Math.round(took / 50)} seconds`);
+    assert.equal(answer.lights.length, 6, question);
+  }
 });

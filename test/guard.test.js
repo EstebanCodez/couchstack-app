@@ -61,3 +61,11 @@ test("the key never leaves the middleman", async (t) => {
     assert.ok(!text.includes("pretend-key"), path);
   }
 });
+
+test("another page can't get past it with an address that looks different", async (t) => {
+  const { home } = await startAll(t);
+  for (const path of ["//x/api/status", "//x/api/library", "/api/status", "/./api/status"]) {
+    const reply = await fetch(home + path, { headers: { "Sec-Fetch-Site": "cross-site" } });
+    assert.equal(reply.status, 403, path);
+  }
+});

@@ -45,12 +45,13 @@ function draw(status, mine) {
   say(document.querySelector("#rest"), status.more ? `And ${status.more} more, in Radarr and Sonarr.` : "");
 }
 
-// Downloaded, and not in your Library yet? Radarr, Sonarr and Jellyfin only look for that once a minute. So tell them to do it now.
+// Downloaded, and not in your Library yet? Radarr and Sonarr only look for that once a minute, and Jellyfin waits a minute too.
+// So tell them to do it now. Jellyfin also has to know when it's a new episode of something it has already.
 function hurry(items) {
-  for (const { kind, state, second = state, percent, came } of items) {
-    const isIn = second === "unseen" && Date.now() - new Date(came) < 180_000; // longer than that? Then it's something else
-    if (isIn || (second === "waiting" && percent === 100)) ask("/api/hurry", { kind, isIn }).catch(() => {});
-  }
+  const tell = (what) => ask("/api/hurry", what).catch(() => {});
+  for (const { kind, state, second = state, percent } of items) if (second === "waiting" && percent === 100) tell({ kind });
+  const [newest] = items.filter(({ second }) => !second).map(({ came }) => came).filter((came) => Date.now() - new Date(came) < anHour).sort().reverse();
+  if (newest) tell({ isIn: true, came: newest });
 }
 
 // Here's what's coming in. What you have is in your Library. Jellyfin gets an hour to find something new, before you have to do something about it.

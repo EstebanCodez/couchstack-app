@@ -47,6 +47,8 @@ async function startEmpty(t, missing) {
 
 // It couldn't start, because of something above it.
 const isWaiting = ({ state }) => state === "waiting";
+// What it says about a password that isn't the right one, after a first time that didn't get to the end.
+const notThatOne = "It has another password. If you used a different one the first time, try again with that one. ";
 
 // Some things may take minutes, and here that's too long. So in these tests a minute is over before you know it.
 function rush(t) {
@@ -524,7 +526,7 @@ test("qBittorrent opens too late, and then you fill in another password: once yo
   assert.match((await press())[0], /^Set up qBittorrent: Its web page doesn't open\./);
   mock.restore();
   await open("qbittorrent");
-  assert.match((await press({ password: "another one" }))[0], /^Set up qBittorrent: You already had this app, with its own password\. Connect it under Apps/);
+  assert.match((await press({ password: "another one" }))[0], /^Set up qBittorrent: .*connect it under Apps/i);
   await ask("/api/connect", { type: "qbittorrent", address: world.addresses.qbittorrent, key: "pretend-key" });
   assert.deepEqual(await press({ password: "another one" }), []);
   assert.deepEqual([world.setup.qbittorrent.who, world.network.save_path], [you, "D:\\data\\downloads"]);
@@ -542,9 +544,42 @@ test("you had qBittorrent last year, it opens too late, and then you make a typo
   assert.match((await press())[0], /^Set up qBittorrent: Its web page doesn't open\./);
   mock.restore();
   await pc.open("qbittorrent");
-  assert.match((await press({ password: "correcthorsr" }))[0], /^Set up qBittorrent: You already had this app, /);
+  assert.ok((await press({ password: "correcthorsr" }))[0].startsWith(`Set up qBittorrent: ${notThatOne}`));
   assert.deepEqual(await press(), []);
   assert.deepEqual(world.setup.qbittorrent.who, you);
+});
+
+test("something goes wrong, you close Couchstack, and then you fill in another password: it asks for the one from the first time", async (t) => {
+  const { pc, press, restart, world } = await startEmpty(t);
+  rush(t);
+  const { mock } = t.mock.method(pc, "open", async () => {});
+  assert.match((await press())[0], /^Set up qBittorrent: Its web page doesn't open\./);
+  mock.restore();
+  await pc.open("qbittorrent");
+  await restart();
+  assert.equal((await press({ password: "another one" }))[0], `Set up qBittorrent: ${notThatOne}Otherwise, connect it under Apps, then come back and try again.`);
+  assert.deepEqual(await press(), []);
+  assert.deepEqual(world.setup.qbittorrent.who, you);
+});
+
+test("you pick the smaller drive, and setup stops halfway: next time the page knows which one it was", async (t) => {
+  const { ask, begin, look, press, restart, world } = await startEmpty(t);
+  assert.equal((await look()).lastDrive, undefined); // so it picks the one with the most room
+  await begin({ drive: "E:" });
+  assert.equal((await look()).lastDrive, undefined); // that one isn't there, so nothing started
+  const stopped = stopAfter(t, "POST /Startup/User");
+  await begin({ drive: "C:" });
+  await stopped;
+  await restart();
+  assert.equal((await look()).lastDrive, "C:");
+  assert.deepEqual(await press({ drive: "C:" }), []);
+
+  // From the whole app you can press the button too. That one isn't your first time, so it only counts until you close Couchstack.
+  await ask("/api/first", { step: "over" });
+  await restart();
+  emptyPC(world, ["jellyfin"]);
+  await press({ drive: "D:" });
+  assert.equal((await look()).lastDrive, "D:");
 });
 
 test("your own qBittorrent takes the name and password you filled in: its folder and its VPN still stay yours", async (t) => {

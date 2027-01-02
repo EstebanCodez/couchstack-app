@@ -21,6 +21,7 @@ let last;
 function look() {
   if (field.hidden) return (last = null);
   const [left, top] = him.style.transform.match(/-?[\d.]+/g).map(Number);
+  if (him.hidden) assert.ok(left >= wide, `he's on your screen, at ${left}, and you can't see him`);
   const feet = top + 64 - (200 + floor * 2); // above the bar or below it. 0 is on it
   const middle = left + 40;
   if (feet === 0 && left < wide) assert.ok(middle >= -2 && middle <= wide + 2, `he walks on nothing, at ${middle}`);
@@ -192,6 +193,22 @@ test("qBittorrent checks the files that are there already: that goes up too", as
   see();
   await page.pass(10, look);
   assert.equal(field.hidden, true);
+});
+
+test("he's away to get a piece: you don't see him, also when the window gets wider", async () => {
+  see(going(3));
+  await page.pass(8, look);
+  let away = 0;
+  await page.pass(6, () => {
+    look();
+    if (him.hidden) away++;
+  });
+  assert.ok(away > 0);
+  see(going(30));
+  await page.pass(12, look);
+  assert.ok(filled() > 3); // and he came back with it
+  see();
+  await page.pass(10, look);
 });
 
 test("an answer comes in while he jumps home: the row stays away", async () => {
