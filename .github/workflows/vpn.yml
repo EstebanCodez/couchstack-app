@@ -1,0 +1,31 @@
+# The real qBittorrent on a real Windows, and a VPN that stops for a moment. The steps are in ../vpn-test.mjs.
+name: VPN comes back
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/vpn-test.mjs"
+      - ".github/workflows/vpn.yml"
+      - "server/qbittorrent.js"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vpn
+  cancel-in-progress: true
+
+jobs:
+  try-it:
+    runs-on: windows-2025
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - run: node .github/vpn-test.mjs
